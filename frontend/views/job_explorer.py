@@ -234,6 +234,16 @@ def render_quick_guide() -> None:
         )
 
 
+def _reset_job_filters() -> None:
+    """Callback to reset filter widgets and pagination before rerun."""
+    st.session_state["je_filter_title"] = ""
+    st.session_state["je_filter_company"] = ""
+    st.session_state["je_filter_location"] = ""
+    st.session_state["je_filter_remote"] = "All"
+    st.session_state["je_current_page"] = 1
+    st.session_state["je_last_filters"] = (None, None, None, None)
+
+
 def render_search_filters() -> Tuple[Optional[str], Optional[str], Optional[str], Optional[bool]]:
     """
     Render search inputs, remote selector, and Clear Filters action.
@@ -280,14 +290,12 @@ def render_search_filters() -> Tuple[Optional[str], Optional[str], Optional[str]
         )
     with col5:
         st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
-        if st.button("Clear Filters", key="btn_clear_job_filters", use_container_width=True):
-            st.session_state["je_filter_title"] = ""
-            st.session_state["je_filter_company"] = ""
-            st.session_state["je_filter_location"] = ""
-            st.session_state["je_filter_remote"] = "All"
-            st.session_state["je_current_page"] = 1
-            st.session_state["je_last_filters"] = (None, None, None, None)
-            st.rerun()
+        st.button(
+            "Clear Filters",
+            key="btn_clear_job_filters",
+            use_container_width=True,
+            on_click=_reset_job_filters,
+        )
 
     title_val = normalize_filter_text(st.session_state["je_filter_title"])
     company_val = normalize_filter_text(st.session_state["je_filter_company"])

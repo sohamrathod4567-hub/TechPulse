@@ -7,6 +7,8 @@ details adhering to a clean, light, user-friendly SaaS aesthetic.
 
 from __future__ import annotations
 
+from typing import Optional
+
 import streamlit as st
 
 from frontend.api.client import TechPulseClient
@@ -20,12 +22,17 @@ NAVIGATION_PAGES = (
 )
 
 
-def render_sidebar(client: TechPulseClient) -> str:
+def render_sidebar(
+    client: TechPulseClient,
+    is_healthy: Optional[bool] = None,
+) -> str:
     """
     Render the dashboard sidebar with navigation and backend status indicator.
 
     Args:
         client: Active TechPulseClient instance.
+        is_healthy: Optional pre-computed backend health status to avoid
+            duplicate /health requests during a single rerun.
 
     Returns:
         str: Name of the selected navigation page.
@@ -49,7 +56,8 @@ def render_sidebar(client: TechPulseClient) -> str:
         st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
 
         # Backend Connection Status Check
-        is_healthy = client.check_health()
+        if is_healthy is None:
+            is_healthy = client.check_health()
         api_url = client.base_url
 
         if is_healthy:

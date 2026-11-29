@@ -36,6 +36,7 @@ from frontend.api.client import (
     TechPulseClient,
 )
 from frontend.views.job_explorer import (
+    _reset_job_filters,
     apply_filter_change_reset,
     clear_job_explorer_cache,
     compute_pagination_state,
@@ -248,13 +249,32 @@ class TestFrontendJobExplorer(unittest.TestCase):
         with self.assertRaises(APIConnectionError):
             fetch_jobs_data(self.mock_client, limit=20, offset=0)
 
-    # 13. Refresh functionality
+    # 13. Refresh functionality & filter reset callback
     def test_clear_job_explorer_cache(self):
         """Verify clear_job_explorer_cache runs cleanly without error."""
         try:
             clear_job_explorer_cache()
         except Exception as exc:
             self.fail(f"clear_job_explorer_cache raised an unexpected exception: {exc}")
+
+    def test_reset_job_filters_callback(self):
+        """Verify _reset_job_filters resets all widget keys and pagination in session_state."""
+        fake_state = {
+            "je_filter_title": "Python",
+            "je_filter_company": "Acme",
+            "je_filter_location": "Paris",
+            "je_filter_remote": "Remote",
+            "je_current_page": 5,
+            "je_last_filters": ("Python", "Acme", "Paris", True),
+        }
+        with patch("frontend.views.job_explorer.st.session_state", fake_state):
+            _reset_job_filters()
+        self.assertEqual(fake_state["je_filter_title"], "")
+        self.assertEqual(fake_state["je_filter_company"], "")
+        self.assertEqual(fake_state["je_filter_location"], "")
+        self.assertEqual(fake_state["je_filter_remote"], "All")
+        self.assertEqual(fake_state["je_current_page"], 1)
+        self.assertEqual(fake_state["je_last_filters"], (None, None, None, None))
 
 
 if __name__ == "__main__":

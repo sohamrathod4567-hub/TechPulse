@@ -23,8 +23,6 @@ if str(PROJECT_ROOT) not in sys.path:
 import streamlit as st
 
 from frontend.api.client import (
-    APIConnectionError,
-    APIResponseError,
     TechPulseClient,
     get_api_client,
 )
@@ -138,6 +136,11 @@ def configure_page() -> None:
             div[data-testid="stRadio"] label:hover {
                 background-color: #f1f5f9;
             }
+            div[data-testid="stRadio"] label:has(input:checked) {
+                background-color: #eff6ff;
+                border-left: 3px solid #2563eb;
+                font-weight: 600;
+            }
 
             /* Subtle horizontal rule */
             hr {
@@ -203,10 +206,9 @@ def main() -> None:
     configure_page()
 
     client = get_api_client()
-    selected_page = render_sidebar(client)
-
-    # Check backend availability
     is_healthy = client.check_health()
+    selected_page = render_sidebar(client, is_healthy=is_healthy)
+
     if not is_healthy:
         render_disconnected_state(client.base_url)
         return
