@@ -147,6 +147,527 @@ def create_top_titles_chart(
     return fig
 
 
+def create_top_skills_chart(
+    skills_data: List[Dict[str, Any]],
+    max_items: int = 15,
+) -> go.Figure:
+    """
+    Generate an interactive horizontal bar chart of the top demanded technical skills.
+
+    Args:
+        skills_data: List of dicts with 'skill', 'category', and 'job_count' keys.
+        max_items: Maximum number of skills to display (default 15).
+
+    Returns:
+        go.Figure: Configured horizontal bar chart sorted descending from top.
+    """
+    if not skills_data:
+        return create_empty_chart("No skill demand data available yet.")
+
+    sorted_items = sorted(
+        skills_data,
+        key=lambda item: (-int(item.get("job_count", 0)), str(item.get("skill", ""))),
+    )[:max_items]
+
+    # Reverse so the highest-demand skill is placed at the top of the chart
+    reversed_items = list(reversed(sorted_items))
+    skills = [str(item.get("skill", "Unknown")) for item in reversed_items]
+    categories = [str(item.get("category", "Uncategorized")) for item in reversed_items]
+    counts = [int(item.get("job_count", 0)) for item in reversed_items]
+    custom_pairs = list(zip(skills, categories))
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=counts,
+            y=skills,
+            customdata=custom_pairs,
+            orientation="h",
+            marker=dict(
+                color=PRIMARY_BLUE,
+                line=dict(color=SECONDARY_BLUE, width=1),
+                opacity=0.9,
+            ),
+            text=counts,
+            textposition="auto",
+            textfont=dict(color="#ffffff", size=12, family=FONT_FAMILY),
+            hovertemplate=(
+                "<b>%{customdata[0]}</b><br>"
+                "Category: %{customdata[1]}<br>"
+                "Jobs Requiring Skill: %{x:,}<extra></extra>"
+            ),
+        )
+    )
+
+    chart_height = max(360, 28 * len(sorted_items) + 70)
+
+    fig.update_layout(
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=16, b=20),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        xaxis=dict(
+            title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_skills_by_category_chart(
+    categories_data: List[Dict[str, Any]],
+) -> go.Figure:
+    """
+    Generate a grouped horizontal bar chart comparing active skills, total associations,
+    and unique jobs across technical skill categories.
+
+    Args:
+        categories_data: List of dicts with 'category', 'skill_count',
+            'total_job_associations', and 'unique_jobs' keys.
+
+    Returns:
+        go.Figure: Configured grouped horizontal bar chart.
+    """
+    if not categories_data:
+        return create_empty_chart("No skill category data available yet.")
+
+    sorted_items = sorted(
+        categories_data,
+        key=lambda item: (-int(item.get("unique_jobs", 0)), str(item.get("category", ""))),
+    )
+    reversed_items = list(reversed(sorted_items))
+
+    categories = [str(item.get("category", "Unknown")) for item in reversed_items]
+    skill_counts = [int(item.get("skill_count", 0)) for item in reversed_items]
+    associations = [int(item.get("total_job_associations", 0)) for item in reversed_items]
+    unique_jobs = [int(item.get("unique_jobs", 0)) for item in reversed_items]
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            name="Unique Jobs",
+            x=unique_jobs,
+            y=categories,
+            orientation="h",
+            marker=dict(color=PRIMARY_BLUE, opacity=0.92),
+            hovertemplate="<b>%{y}</b><br>Unique Jobs: %{x:,}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name="Total Associations",
+            x=associations,
+            y=categories,
+            orientation="h",
+            marker=dict(color=CYAN_ACCENT, opacity=0.9),
+            hovertemplate="<b>%{y}</b><br>Total Associations: %{x:,}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name="Active Skills",
+            x=skill_counts,
+            y=categories,
+            orientation="h",
+            marker=dict(color=SLATE_ACCENT, opacity=0.9),
+            hovertemplate="<b>%{y}</b><br>Active Skills: %{x:,}<extra></extra>",
+        )
+    )
+
+    chart_height = max(380, 40 * len(sorted_items) + 80)
+
+    fig.update_layout(
+        barmode="group",
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=20, b=40),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="left",
+            x=0.0,
+            font=dict(color=MUTED_TEXT_COLOR, size=11, family=FONT_FAMILY),
+        ),
+        xaxis=dict(
+            title=dict(text="Count", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_category_coverage_chart(
+    categories_data: List[Dict[str, Any]],
+) -> go.Figure:
+    """
+    Generate a horizontal bar chart comparing unique job coverage per skill category.
+
+    Args:
+        categories_data: List of dicts with 'category', 'skill_count',
+            'total_job_associations', and 'unique_jobs' keys.
+
+    Returns:
+        go.Figure: Configured horizontal bar chart sorted by unique_jobs descending.
+    """
+    if not categories_data:
+        return create_empty_chart("No category coverage data available yet.")
+
+    sorted_items = sorted(
+        categories_data,
+        key=lambda item: (-int(item.get("unique_jobs", 0)), str(item.get("category", ""))),
+    )
+    reversed_items = list(reversed(sorted_items))
+
+    categories = [str(item.get("category", "Unknown")) for item in reversed_items]
+    unique_jobs = [int(item.get("unique_jobs", 0)) for item in reversed_items]
+    associations = [int(item.get("total_job_associations", 0)) for item in reversed_items]
+    skill_counts = [int(item.get("skill_count", 0)) for item in reversed_items]
+    custom_info = list(zip(categories, associations, skill_counts))
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=unique_jobs,
+            y=categories,
+            customdata=custom_info,
+            orientation="h",
+            marker=dict(
+                color=CYAN_ACCENT,
+                line=dict(color="#0284c7", width=1),
+                opacity=0.9,
+            ),
+            text=unique_jobs,
+            textposition="auto",
+            textfont=dict(color="#ffffff", size=12, family=FONT_FAMILY),
+            hovertemplate=(
+                "<b>%{customdata[0]}</b><br>"
+                "Unique Jobs: %{x:,}<br>"
+                "Total Associations: %{customdata[1]:,}<br>"
+                "Active Skills: %{customdata[2]:,}<extra></extra>"
+            ),
+        )
+    )
+
+    chart_height = max(360, 34 * len(sorted_items) + 70)
+
+    fig.update_layout(
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=16, b=20),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        xaxis=dict(
+            title=dict(text="Unique Jobs Covered", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_top_locations_chart(
+    locations_data: List[Dict[str, Any]],
+    max_items: int = 10,
+) -> go.Figure:
+    """
+    Generate an interactive horizontal bar chart of the top hiring locations.
+
+    Args:
+        locations_data: List of dicts with 'location' and 'job_count' keys.
+        max_items: Maximum number of locations to display (default 10).
+
+    Returns:
+        go.Figure: Configured horizontal bar chart sorted descending from top.
+    """
+    if not locations_data:
+        return create_empty_chart("No location data available yet.")
+
+    sorted_items = sorted(
+        locations_data,
+        key=lambda item: (-int(item.get("job_count", 0)), str(item.get("location", ""))),
+    )[:max_items]
+
+    reversed_items = list(reversed(sorted_items))
+    locations = [str(item.get("location", "Unknown")) for item in reversed_items]
+    counts = [int(item.get("job_count", 0)) for item in reversed_items]
+    display_labels = [
+        loc if len(loc) <= 30 else loc[:28] + "..." for loc in locations
+    ]
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=counts,
+            y=display_labels,
+            customdata=locations,
+            orientation="h",
+            marker=dict(
+                color=PRIMARY_BLUE,
+                line=dict(color=SECONDARY_BLUE, width=1),
+                opacity=0.9,
+            ),
+            text=counts,
+            textposition="auto",
+            textfont=dict(color="#ffffff", size=12, family=FONT_FAMILY),
+            hovertemplate="<b>%{customdata}</b><br>Openings: %{x:,}<extra></extra>",
+        )
+    )
+
+    chart_height = max(320, 32 * len(sorted_items) + 60)
+
+    fig.update_layout(
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=16, b=20),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        xaxis=dict(
+            title=dict(text="Number of Job Openings", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_skills_by_location_chart(
+    skills_data: List[Dict[str, Any]],
+    location_name: str = "",
+    max_items: int = 10,
+) -> go.Figure:
+    """
+    Generate an interactive horizontal bar chart of top demanded skills in a location.
+
+    Args:
+        skills_data: List of dicts with 'skill', 'category', and 'job_count' keys.
+        location_name: Selected geographic location label for empty state messaging.
+        max_items: Maximum number of skills to display (default 10).
+
+    Returns:
+        go.Figure: Configured horizontal bar chart sorted descending from top.
+    """
+    if not skills_data:
+        msg = (
+            f"No detected skills found for {location_name}."
+            if location_name
+            else "No detected skills found for this location."
+        )
+        return create_empty_chart(msg)
+
+    sorted_items = sorted(
+        skills_data,
+        key=lambda item: (-int(item.get("job_count", 0)), str(item.get("skill", ""))),
+    )[:max_items]
+
+    reversed_items = list(reversed(sorted_items))
+    skills = [str(item.get("skill", "Unknown")) for item in reversed_items]
+    categories = [str(item.get("category", "Uncategorized")) for item in reversed_items]
+    counts = [int(item.get("job_count", 0)) for item in reversed_items]
+    custom_pairs = list(zip(skills, categories))
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=counts,
+            y=skills,
+            customdata=custom_pairs,
+            orientation="h",
+            marker=dict(
+                color=CYAN_ACCENT,
+                line=dict(color="#0284c7", width=1),
+                opacity=0.9,
+            ),
+            text=counts,
+            textposition="auto",
+            textfont=dict(color="#ffffff", size=12, family=FONT_FAMILY),
+            hovertemplate=(
+                "<b>%{customdata[0]}</b><br>"
+                "Category: %{customdata[1]}<br>"
+                "Jobs Requiring Skill: %{x:,}<extra></extra>"
+            ),
+        )
+    )
+
+    chart_height = max(320, 32 * len(sorted_items) + 60)
+
+    fig.update_layout(
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=16, b=20),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        xaxis=dict(
+            title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_location_comparison_chart(
+    shared_skills: List[Dict[str, Any]],
+    location_a: str,
+    location_b: str,
+    max_items: int = 15,
+) -> go.Figure:
+    """
+    Generate a grouped horizontal bar chart comparing shared skill demand
+    between two locations.
+
+    Args:
+        shared_skills: List of dicts with 'skill', 'category', 'count_a', and 'count_b'.
+        location_a: Name of the first location.
+        location_b: Name of the second location.
+        max_items: Maximum number of shared skills to display (default 15).
+
+    Returns:
+        go.Figure: Configured grouped horizontal bar chart.
+    """
+    if not shared_skills:
+        return create_empty_chart(
+            f"No shared technical skills found between {location_a} and {location_b}."
+        )
+
+    sorted_items = sorted(
+        shared_skills,
+        key=lambda item: (
+            -(int(item.get("count_a", 0)) + int(item.get("count_b", 0))),
+            str(item.get("skill", "")),
+        ),
+    )[:max_items]
+
+    reversed_items = list(reversed(sorted_items))
+    skills = [str(item.get("skill", "Unknown")) for item in reversed_items]
+    counts_a = [int(item.get("count_a", 0)) for item in reversed_items]
+    counts_b = [int(item.get("count_b", 0)) for item in reversed_items]
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            name=location_a,
+            x=counts_a,
+            y=skills,
+            orientation="h",
+            marker=dict(color=PRIMARY_BLUE, opacity=0.92),
+            hovertemplate=f"<b>%{{y}}</b><br>{location_a}: %{{x:,}} jobs<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name=location_b,
+            x=counts_b,
+            y=skills,
+            orientation="h",
+            marker=dict(color=CYAN_ACCENT, opacity=0.9),
+            hovertemplate=f"<b>%{{y}}</b><br>{location_b}: %{{x:,}} jobs<extra></extra>",
+        )
+    )
+
+    chart_height = max(340, 36 * len(sorted_items) + 80)
+
+    fig.update_layout(
+        barmode="group",
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=20, b=40),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="left",
+            x=0.0,
+            font=dict(color=MUTED_TEXT_COLOR, size=11, family=FONT_FAMILY),
+        ),
+        xaxis=dict(
+            title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
 def create_top_companies_chart(
     companies_data: List[Dict[str, Any]],
     max_items: int = 10,
@@ -203,6 +724,527 @@ def create_top_companies_chart(
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
         xaxis=dict(
             title=dict(text="Number of Job Openings", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_top_skills_chart(
+    skills_data: List[Dict[str, Any]],
+    max_items: int = 15,
+) -> go.Figure:
+    """
+    Generate an interactive horizontal bar chart of the top demanded technical skills.
+
+    Args:
+        skills_data: List of dicts with 'skill', 'category', and 'job_count' keys.
+        max_items: Maximum number of skills to display (default 15).
+
+    Returns:
+        go.Figure: Configured horizontal bar chart sorted descending from top.
+    """
+    if not skills_data:
+        return create_empty_chart("No skill demand data available yet.")
+
+    sorted_items = sorted(
+        skills_data,
+        key=lambda item: (-int(item.get("job_count", 0)), str(item.get("skill", ""))),
+    )[:max_items]
+
+    # Reverse so the highest-demand skill is placed at the top of the chart
+    reversed_items = list(reversed(sorted_items))
+    skills = [str(item.get("skill", "Unknown")) for item in reversed_items]
+    categories = [str(item.get("category", "Uncategorized")) for item in reversed_items]
+    counts = [int(item.get("job_count", 0)) for item in reversed_items]
+    custom_pairs = list(zip(skills, categories))
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=counts,
+            y=skills,
+            customdata=custom_pairs,
+            orientation="h",
+            marker=dict(
+                color=PRIMARY_BLUE,
+                line=dict(color=SECONDARY_BLUE, width=1),
+                opacity=0.9,
+            ),
+            text=counts,
+            textposition="auto",
+            textfont=dict(color="#ffffff", size=12, family=FONT_FAMILY),
+            hovertemplate=(
+                "<b>%{customdata[0]}</b><br>"
+                "Category: %{customdata[1]}<br>"
+                "Jobs Requiring Skill: %{x:,}<extra></extra>"
+            ),
+        )
+    )
+
+    chart_height = max(360, 28 * len(sorted_items) + 70)
+
+    fig.update_layout(
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=16, b=20),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        xaxis=dict(
+            title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_skills_by_category_chart(
+    categories_data: List[Dict[str, Any]],
+) -> go.Figure:
+    """
+    Generate a grouped horizontal bar chart comparing active skills, total associations,
+    and unique jobs across technical skill categories.
+
+    Args:
+        categories_data: List of dicts with 'category', 'skill_count',
+            'total_job_associations', and 'unique_jobs' keys.
+
+    Returns:
+        go.Figure: Configured grouped horizontal bar chart.
+    """
+    if not categories_data:
+        return create_empty_chart("No skill category data available yet.")
+
+    sorted_items = sorted(
+        categories_data,
+        key=lambda item: (-int(item.get("unique_jobs", 0)), str(item.get("category", ""))),
+    )
+    reversed_items = list(reversed(sorted_items))
+
+    categories = [str(item.get("category", "Unknown")) for item in reversed_items]
+    skill_counts = [int(item.get("skill_count", 0)) for item in reversed_items]
+    associations = [int(item.get("total_job_associations", 0)) for item in reversed_items]
+    unique_jobs = [int(item.get("unique_jobs", 0)) for item in reversed_items]
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            name="Unique Jobs",
+            x=unique_jobs,
+            y=categories,
+            orientation="h",
+            marker=dict(color=PRIMARY_BLUE, opacity=0.92),
+            hovertemplate="<b>%{y}</b><br>Unique Jobs: %{x:,}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name="Total Associations",
+            x=associations,
+            y=categories,
+            orientation="h",
+            marker=dict(color=CYAN_ACCENT, opacity=0.9),
+            hovertemplate="<b>%{y}</b><br>Total Associations: %{x:,}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name="Active Skills",
+            x=skill_counts,
+            y=categories,
+            orientation="h",
+            marker=dict(color=SLATE_ACCENT, opacity=0.9),
+            hovertemplate="<b>%{y}</b><br>Active Skills: %{x:,}<extra></extra>",
+        )
+    )
+
+    chart_height = max(380, 40 * len(sorted_items) + 80)
+
+    fig.update_layout(
+        barmode="group",
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=20, b=40),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="left",
+            x=0.0,
+            font=dict(color=MUTED_TEXT_COLOR, size=11, family=FONT_FAMILY),
+        ),
+        xaxis=dict(
+            title=dict(text="Count", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_category_coverage_chart(
+    categories_data: List[Dict[str, Any]],
+) -> go.Figure:
+    """
+    Generate a horizontal bar chart comparing unique job coverage per skill category.
+
+    Args:
+        categories_data: List of dicts with 'category', 'skill_count',
+            'total_job_associations', and 'unique_jobs' keys.
+
+    Returns:
+        go.Figure: Configured horizontal bar chart sorted by unique_jobs descending.
+    """
+    if not categories_data:
+        return create_empty_chart("No category coverage data available yet.")
+
+    sorted_items = sorted(
+        categories_data,
+        key=lambda item: (-int(item.get("unique_jobs", 0)), str(item.get("category", ""))),
+    )
+    reversed_items = list(reversed(sorted_items))
+
+    categories = [str(item.get("category", "Unknown")) for item in reversed_items]
+    unique_jobs = [int(item.get("unique_jobs", 0)) for item in reversed_items]
+    associations = [int(item.get("total_job_associations", 0)) for item in reversed_items]
+    skill_counts = [int(item.get("skill_count", 0)) for item in reversed_items]
+    custom_info = list(zip(categories, associations, skill_counts))
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=unique_jobs,
+            y=categories,
+            customdata=custom_info,
+            orientation="h",
+            marker=dict(
+                color=CYAN_ACCENT,
+                line=dict(color="#0284c7", width=1),
+                opacity=0.9,
+            ),
+            text=unique_jobs,
+            textposition="auto",
+            textfont=dict(color="#ffffff", size=12, family=FONT_FAMILY),
+            hovertemplate=(
+                "<b>%{customdata[0]}</b><br>"
+                "Unique Jobs: %{x:,}<br>"
+                "Total Associations: %{customdata[1]:,}<br>"
+                "Active Skills: %{customdata[2]:,}<extra></extra>"
+            ),
+        )
+    )
+
+    chart_height = max(360, 34 * len(sorted_items) + 70)
+
+    fig.update_layout(
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=16, b=20),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        xaxis=dict(
+            title=dict(text="Unique Jobs Covered", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_top_locations_chart(
+    locations_data: List[Dict[str, Any]],
+    max_items: int = 10,
+) -> go.Figure:
+    """
+    Generate an interactive horizontal bar chart of the top hiring locations.
+
+    Args:
+        locations_data: List of dicts with 'location' and 'job_count' keys.
+        max_items: Maximum number of locations to display (default 10).
+
+    Returns:
+        go.Figure: Configured horizontal bar chart sorted descending from top.
+    """
+    if not locations_data:
+        return create_empty_chart("No location data available yet.")
+
+    sorted_items = sorted(
+        locations_data,
+        key=lambda item: (-int(item.get("job_count", 0)), str(item.get("location", ""))),
+    )[:max_items]
+
+    reversed_items = list(reversed(sorted_items))
+    locations = [str(item.get("location", "Unknown")) for item in reversed_items]
+    counts = [int(item.get("job_count", 0)) for item in reversed_items]
+    display_labels = [
+        loc if len(loc) <= 30 else loc[:28] + "..." for loc in locations
+    ]
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=counts,
+            y=display_labels,
+            customdata=locations,
+            orientation="h",
+            marker=dict(
+                color=PRIMARY_BLUE,
+                line=dict(color=SECONDARY_BLUE, width=1),
+                opacity=0.9,
+            ),
+            text=counts,
+            textposition="auto",
+            textfont=dict(color="#ffffff", size=12, family=FONT_FAMILY),
+            hovertemplate="<b>%{customdata}</b><br>Openings: %{x:,}<extra></extra>",
+        )
+    )
+
+    chart_height = max(320, 32 * len(sorted_items) + 60)
+
+    fig.update_layout(
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=16, b=20),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        xaxis=dict(
+            title=dict(text="Number of Job Openings", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_skills_by_location_chart(
+    skills_data: List[Dict[str, Any]],
+    location_name: str = "",
+    max_items: int = 10,
+) -> go.Figure:
+    """
+    Generate an interactive horizontal bar chart of top demanded skills in a location.
+
+    Args:
+        skills_data: List of dicts with 'skill', 'category', and 'job_count' keys.
+        location_name: Selected geographic location label for empty state messaging.
+        max_items: Maximum number of skills to display (default 10).
+
+    Returns:
+        go.Figure: Configured horizontal bar chart sorted descending from top.
+    """
+    if not skills_data:
+        msg = (
+            f"No detected skills found for {location_name}."
+            if location_name
+            else "No detected skills found for this location."
+        )
+        return create_empty_chart(msg)
+
+    sorted_items = sorted(
+        skills_data,
+        key=lambda item: (-int(item.get("job_count", 0)), str(item.get("skill", ""))),
+    )[:max_items]
+
+    reversed_items = list(reversed(sorted_items))
+    skills = [str(item.get("skill", "Unknown")) for item in reversed_items]
+    categories = [str(item.get("category", "Uncategorized")) for item in reversed_items]
+    counts = [int(item.get("job_count", 0)) for item in reversed_items]
+    custom_pairs = list(zip(skills, categories))
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=counts,
+            y=skills,
+            customdata=custom_pairs,
+            orientation="h",
+            marker=dict(
+                color=CYAN_ACCENT,
+                line=dict(color="#0284c7", width=1),
+                opacity=0.9,
+            ),
+            text=counts,
+            textposition="auto",
+            textfont=dict(color="#ffffff", size=12, family=FONT_FAMILY),
+            hovertemplate=(
+                "<b>%{customdata[0]}</b><br>"
+                "Category: %{customdata[1]}<br>"
+                "Jobs Requiring Skill: %{x:,}<extra></extra>"
+            ),
+        )
+    )
+
+    chart_height = max(320, 32 * len(sorted_items) + 60)
+
+    fig.update_layout(
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=16, b=20),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        xaxis=dict(
+            title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_location_comparison_chart(
+    shared_skills: List[Dict[str, Any]],
+    location_a: str,
+    location_b: str,
+    max_items: int = 15,
+) -> go.Figure:
+    """
+    Generate a grouped horizontal bar chart comparing shared skill demand
+    between two locations.
+
+    Args:
+        shared_skills: List of dicts with 'skill', 'category', 'count_a', and 'count_b'.
+        location_a: Name of the first location.
+        location_b: Name of the second location.
+        max_items: Maximum number of shared skills to display (default 15).
+
+    Returns:
+        go.Figure: Configured grouped horizontal bar chart.
+    """
+    if not shared_skills:
+        return create_empty_chart(
+            f"No shared technical skills found between {location_a} and {location_b}."
+        )
+
+    sorted_items = sorted(
+        shared_skills,
+        key=lambda item: (
+            -(int(item.get("count_a", 0)) + int(item.get("count_b", 0))),
+            str(item.get("skill", "")),
+        ),
+    )[:max_items]
+
+    reversed_items = list(reversed(sorted_items))
+    skills = [str(item.get("skill", "Unknown")) for item in reversed_items]
+    counts_a = [int(item.get("count_a", 0)) for item in reversed_items]
+    counts_b = [int(item.get("count_b", 0)) for item in reversed_items]
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            name=location_a,
+            x=counts_a,
+            y=skills,
+            orientation="h",
+            marker=dict(color=PRIMARY_BLUE, opacity=0.92),
+            hovertemplate=f"<b>%{{y}}</b><br>{location_a}: %{{x:,}} jobs<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name=location_b,
+            x=counts_b,
+            y=skills,
+            orientation="h",
+            marker=dict(color=CYAN_ACCENT, opacity=0.9),
+            hovertemplate=f"<b>%{{y}}</b><br>{location_b}: %{{x:,}} jobs<extra></extra>",
+        )
+    )
+
+    chart_height = max(340, 36 * len(sorted_items) + 80)
+
+    fig.update_layout(
+        barmode="group",
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=20, b=40),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="left",
+            x=0.0,
+            font=dict(color=MUTED_TEXT_COLOR, size=11, family=FONT_FAMILY),
+        ),
+        xaxis=dict(
+            title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
             gridcolor=GRID_COLOR,
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -288,6 +1330,527 @@ def create_remote_distribution_chart(remote_data: Optional[Dict[str, Any]]) -> g
             xanchor="center",
             x=0.5,
             font=dict(color=MUTED_TEXT_COLOR, size=11, family=FONT_FAMILY),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_top_skills_chart(
+    skills_data: List[Dict[str, Any]],
+    max_items: int = 15,
+) -> go.Figure:
+    """
+    Generate an interactive horizontal bar chart of the top demanded technical skills.
+
+    Args:
+        skills_data: List of dicts with 'skill', 'category', and 'job_count' keys.
+        max_items: Maximum number of skills to display (default 15).
+
+    Returns:
+        go.Figure: Configured horizontal bar chart sorted descending from top.
+    """
+    if not skills_data:
+        return create_empty_chart("No skill demand data available yet.")
+
+    sorted_items = sorted(
+        skills_data,
+        key=lambda item: (-int(item.get("job_count", 0)), str(item.get("skill", ""))),
+    )[:max_items]
+
+    # Reverse so the highest-demand skill is placed at the top of the chart
+    reversed_items = list(reversed(sorted_items))
+    skills = [str(item.get("skill", "Unknown")) for item in reversed_items]
+    categories = [str(item.get("category", "Uncategorized")) for item in reversed_items]
+    counts = [int(item.get("job_count", 0)) for item in reversed_items]
+    custom_pairs = list(zip(skills, categories))
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=counts,
+            y=skills,
+            customdata=custom_pairs,
+            orientation="h",
+            marker=dict(
+                color=PRIMARY_BLUE,
+                line=dict(color=SECONDARY_BLUE, width=1),
+                opacity=0.9,
+            ),
+            text=counts,
+            textposition="auto",
+            textfont=dict(color="#ffffff", size=12, family=FONT_FAMILY),
+            hovertemplate=(
+                "<b>%{customdata[0]}</b><br>"
+                "Category: %{customdata[1]}<br>"
+                "Jobs Requiring Skill: %{x:,}<extra></extra>"
+            ),
+        )
+    )
+
+    chart_height = max(360, 28 * len(sorted_items) + 70)
+
+    fig.update_layout(
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=16, b=20),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        xaxis=dict(
+            title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_skills_by_category_chart(
+    categories_data: List[Dict[str, Any]],
+) -> go.Figure:
+    """
+    Generate a grouped horizontal bar chart comparing active skills, total associations,
+    and unique jobs across technical skill categories.
+
+    Args:
+        categories_data: List of dicts with 'category', 'skill_count',
+            'total_job_associations', and 'unique_jobs' keys.
+
+    Returns:
+        go.Figure: Configured grouped horizontal bar chart.
+    """
+    if not categories_data:
+        return create_empty_chart("No skill category data available yet.")
+
+    sorted_items = sorted(
+        categories_data,
+        key=lambda item: (-int(item.get("unique_jobs", 0)), str(item.get("category", ""))),
+    )
+    reversed_items = list(reversed(sorted_items))
+
+    categories = [str(item.get("category", "Unknown")) for item in reversed_items]
+    skill_counts = [int(item.get("skill_count", 0)) for item in reversed_items]
+    associations = [int(item.get("total_job_associations", 0)) for item in reversed_items]
+    unique_jobs = [int(item.get("unique_jobs", 0)) for item in reversed_items]
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            name="Unique Jobs",
+            x=unique_jobs,
+            y=categories,
+            orientation="h",
+            marker=dict(color=PRIMARY_BLUE, opacity=0.92),
+            hovertemplate="<b>%{y}</b><br>Unique Jobs: %{x:,}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name="Total Associations",
+            x=associations,
+            y=categories,
+            orientation="h",
+            marker=dict(color=CYAN_ACCENT, opacity=0.9),
+            hovertemplate="<b>%{y}</b><br>Total Associations: %{x:,}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name="Active Skills",
+            x=skill_counts,
+            y=categories,
+            orientation="h",
+            marker=dict(color=SLATE_ACCENT, opacity=0.9),
+            hovertemplate="<b>%{y}</b><br>Active Skills: %{x:,}<extra></extra>",
+        )
+    )
+
+    chart_height = max(380, 40 * len(sorted_items) + 80)
+
+    fig.update_layout(
+        barmode="group",
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=20, b=40),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="left",
+            x=0.0,
+            font=dict(color=MUTED_TEXT_COLOR, size=11, family=FONT_FAMILY),
+        ),
+        xaxis=dict(
+            title=dict(text="Count", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_category_coverage_chart(
+    categories_data: List[Dict[str, Any]],
+) -> go.Figure:
+    """
+    Generate a horizontal bar chart comparing unique job coverage per skill category.
+
+    Args:
+        categories_data: List of dicts with 'category', 'skill_count',
+            'total_job_associations', and 'unique_jobs' keys.
+
+    Returns:
+        go.Figure: Configured horizontal bar chart sorted by unique_jobs descending.
+    """
+    if not categories_data:
+        return create_empty_chart("No category coverage data available yet.")
+
+    sorted_items = sorted(
+        categories_data,
+        key=lambda item: (-int(item.get("unique_jobs", 0)), str(item.get("category", ""))),
+    )
+    reversed_items = list(reversed(sorted_items))
+
+    categories = [str(item.get("category", "Unknown")) for item in reversed_items]
+    unique_jobs = [int(item.get("unique_jobs", 0)) for item in reversed_items]
+    associations = [int(item.get("total_job_associations", 0)) for item in reversed_items]
+    skill_counts = [int(item.get("skill_count", 0)) for item in reversed_items]
+    custom_info = list(zip(categories, associations, skill_counts))
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=unique_jobs,
+            y=categories,
+            customdata=custom_info,
+            orientation="h",
+            marker=dict(
+                color=CYAN_ACCENT,
+                line=dict(color="#0284c7", width=1),
+                opacity=0.9,
+            ),
+            text=unique_jobs,
+            textposition="auto",
+            textfont=dict(color="#ffffff", size=12, family=FONT_FAMILY),
+            hovertemplate=(
+                "<b>%{customdata[0]}</b><br>"
+                "Unique Jobs: %{x:,}<br>"
+                "Total Associations: %{customdata[1]:,}<br>"
+                "Active Skills: %{customdata[2]:,}<extra></extra>"
+            ),
+        )
+    )
+
+    chart_height = max(360, 34 * len(sorted_items) + 70)
+
+    fig.update_layout(
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=16, b=20),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        xaxis=dict(
+            title=dict(text="Unique Jobs Covered", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_top_locations_chart(
+    locations_data: List[Dict[str, Any]],
+    max_items: int = 10,
+) -> go.Figure:
+    """
+    Generate an interactive horizontal bar chart of the top hiring locations.
+
+    Args:
+        locations_data: List of dicts with 'location' and 'job_count' keys.
+        max_items: Maximum number of locations to display (default 10).
+
+    Returns:
+        go.Figure: Configured horizontal bar chart sorted descending from top.
+    """
+    if not locations_data:
+        return create_empty_chart("No location data available yet.")
+
+    sorted_items = sorted(
+        locations_data,
+        key=lambda item: (-int(item.get("job_count", 0)), str(item.get("location", ""))),
+    )[:max_items]
+
+    reversed_items = list(reversed(sorted_items))
+    locations = [str(item.get("location", "Unknown")) for item in reversed_items]
+    counts = [int(item.get("job_count", 0)) for item in reversed_items]
+    display_labels = [
+        loc if len(loc) <= 30 else loc[:28] + "..." for loc in locations
+    ]
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=counts,
+            y=display_labels,
+            customdata=locations,
+            orientation="h",
+            marker=dict(
+                color=PRIMARY_BLUE,
+                line=dict(color=SECONDARY_BLUE, width=1),
+                opacity=0.9,
+            ),
+            text=counts,
+            textposition="auto",
+            textfont=dict(color="#ffffff", size=12, family=FONT_FAMILY),
+            hovertemplate="<b>%{customdata}</b><br>Openings: %{x:,}<extra></extra>",
+        )
+    )
+
+    chart_height = max(320, 32 * len(sorted_items) + 60)
+
+    fig.update_layout(
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=16, b=20),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        xaxis=dict(
+            title=dict(text="Number of Job Openings", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_skills_by_location_chart(
+    skills_data: List[Dict[str, Any]],
+    location_name: str = "",
+    max_items: int = 10,
+) -> go.Figure:
+    """
+    Generate an interactive horizontal bar chart of top demanded skills in a location.
+
+    Args:
+        skills_data: List of dicts with 'skill', 'category', and 'job_count' keys.
+        location_name: Selected geographic location label for empty state messaging.
+        max_items: Maximum number of skills to display (default 10).
+
+    Returns:
+        go.Figure: Configured horizontal bar chart sorted descending from top.
+    """
+    if not skills_data:
+        msg = (
+            f"No detected skills found for {location_name}."
+            if location_name
+            else "No detected skills found for this location."
+        )
+        return create_empty_chart(msg)
+
+    sorted_items = sorted(
+        skills_data,
+        key=lambda item: (-int(item.get("job_count", 0)), str(item.get("skill", ""))),
+    )[:max_items]
+
+    reversed_items = list(reversed(sorted_items))
+    skills = [str(item.get("skill", "Unknown")) for item in reversed_items]
+    categories = [str(item.get("category", "Uncategorized")) for item in reversed_items]
+    counts = [int(item.get("job_count", 0)) for item in reversed_items]
+    custom_pairs = list(zip(skills, categories))
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=counts,
+            y=skills,
+            customdata=custom_pairs,
+            orientation="h",
+            marker=dict(
+                color=CYAN_ACCENT,
+                line=dict(color="#0284c7", width=1),
+                opacity=0.9,
+            ),
+            text=counts,
+            textposition="auto",
+            textfont=dict(color="#ffffff", size=12, family=FONT_FAMILY),
+            hovertemplate=(
+                "<b>%{customdata[0]}</b><br>"
+                "Category: %{customdata[1]}<br>"
+                "Jobs Requiring Skill: %{x:,}<extra></extra>"
+            ),
+        )
+    )
+
+    chart_height = max(320, 32 * len(sorted_items) + 60)
+
+    fig.update_layout(
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=16, b=20),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        xaxis=dict(
+            title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
+        ),
+        hoverlabel=dict(
+            bgcolor="#ffffff",
+            bordercolor=GRID_COLOR,
+            font=dict(color=TEXT_COLOR, size=12, family=FONT_FAMILY),
+        ),
+    )
+
+    return fig
+
+
+def create_location_comparison_chart(
+    shared_skills: List[Dict[str, Any]],
+    location_a: str,
+    location_b: str,
+    max_items: int = 15,
+) -> go.Figure:
+    """
+    Generate a grouped horizontal bar chart comparing shared skill demand
+    between two locations.
+
+    Args:
+        shared_skills: List of dicts with 'skill', 'category', 'count_a', and 'count_b'.
+        location_a: Name of the first location.
+        location_b: Name of the second location.
+        max_items: Maximum number of shared skills to display (default 15).
+
+    Returns:
+        go.Figure: Configured grouped horizontal bar chart.
+    """
+    if not shared_skills:
+        return create_empty_chart(
+            f"No shared technical skills found between {location_a} and {location_b}."
+        )
+
+    sorted_items = sorted(
+        shared_skills,
+        key=lambda item: (
+            -(int(item.get("count_a", 0)) + int(item.get("count_b", 0))),
+            str(item.get("skill", "")),
+        ),
+    )[:max_items]
+
+    reversed_items = list(reversed(sorted_items))
+    skills = [str(item.get("skill", "Unknown")) for item in reversed_items]
+    counts_a = [int(item.get("count_a", 0)) for item in reversed_items]
+    counts_b = [int(item.get("count_b", 0)) for item in reversed_items]
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            name=location_a,
+            x=counts_a,
+            y=skills,
+            orientation="h",
+            marker=dict(color=PRIMARY_BLUE, opacity=0.92),
+            hovertemplate=f"<b>%{{y}}</b><br>{location_a}: %{{x:,}} jobs<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name=location_b,
+            x=counts_b,
+            y=skills,
+            orientation="h",
+            marker=dict(color=CYAN_ACCENT, opacity=0.9),
+            hovertemplate=f"<b>%{{y}}</b><br>{location_b}: %{{x:,}} jobs<extra></extra>",
+        )
+    )
+
+    chart_height = max(340, 36 * len(sorted_items) + 80)
+
+    fig.update_layout(
+        barmode="group",
+        paper_bgcolor=CHART_BG_COLOR,
+        plot_bgcolor=PLOT_BG_COLOR,
+        height=chart_height,
+        margin=dict(l=12, r=20, t=20, b=40),
+        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="left",
+            x=0.0,
+            font=dict(color=MUTED_TEXT_COLOR, size=11, family=FONT_FAMILY),
+        ),
+        xaxis=dict(
+            title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
+            gridcolor=GRID_COLOR,
+            zeroline=False,
+            tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
+        ),
+        yaxis=dict(
+            automargin=True,
+            gridcolor="rgba(0,0,0,0)",
+            tickfont=dict(color=TEXT_COLOR, size=12),
         ),
         hoverlabel=dict(
             bgcolor="#ffffff",

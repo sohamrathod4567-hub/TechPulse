@@ -30,7 +30,13 @@ from frontend.api.client import (
 )
 from frontend.components.sidebar import render_sidebar
 from frontend.config import APP_TITLE
+from frontend.views.location_intelligence import (
+    render_location_intelligence as render_location_intelligence_page,
+)
 from frontend.views.market_overview import render_market_overview as render_market_overview_page
+from frontend.views.skills_intelligence import (
+    render_skills_intelligence as render_skills_intelligence_page,
+)
 
 
 def configure_page() -> None:
@@ -176,57 +182,12 @@ def render_market_overview(client: TechPulseClient) -> None:
 
 def render_skills_intelligence(client: TechPulseClient) -> None:
     """Render Skills Intelligence dashboard view."""
-    st.subheader("Skills Intelligence")
-    st.caption("See which technical skills and tools are most in demand.")
-
-    try:
-        skills_data = client.get_top_skills(limit=5)
-        categories_data = client.get_skill_categories(limit=5)
-
-        col1, col2 = st.columns(2)
-        with col1:
-            st.metric("Identified Skills", f"{skills_data.get('total_skills', 0):,}")
-        with col2:
-            st.metric("Skill Categories", f"{categories_data.get('total_categories', 0):,}")
-
-        st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
-        st.markdown(
-            """
-            <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; font-size: 0.9rem; color: #475569; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);">
-                <div style="color: #0f172a; font-weight: 600; margin-bottom: 6px;">Coming Soon</div>
-                TechPulse tracks 66 technical skills across 9 engineering domains.
-                Interactive skill charts and category breakdowns will be added in the next update.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    except (APIConnectionError, APIResponseError) as exc:
-        st.error(f"Error loading skills intelligence: {exc}")
+    render_skills_intelligence_page(client)
 
 
 def render_location_intelligence(client: TechPulseClient) -> None:
     """Render Location Intelligence dashboard view."""
-    st.subheader("Location Intelligence")
-    st.caption("Explore where tech jobs are concentrated and which skills are popular in each city.")
-
-    try:
-        locations_data = client.get_locations(limit=5)
-        st.metric("Active Locations", f"{locations_data.get('total_locations', 0):,}")
-
-        st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
-        st.markdown(
-            """
-            <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; font-size: 0.9rem; color: #475569; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);">
-                <div style="color: #0f172a; font-weight: 600; margin-bottom: 6px;">Coming Soon</div>
-                Interactive city-by-city job counts and local skill demand comparisons will be added in an upcoming update.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    except (APIConnectionError, APIResponseError) as exc:
-        st.error(f"Error loading location intelligence: {exc}")
+    render_location_intelligence_page(client)
 
 
 def render_job_explorer(client: TechPulseClient) -> None:

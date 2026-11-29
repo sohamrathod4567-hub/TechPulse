@@ -27,9 +27,12 @@ from frontend.components.charts import (
     MUTED_TEXT_COLOR,
     PRIMARY_BLUE,
     TEXT_COLOR,
+    create_category_coverage_chart,
     create_empty_chart,
     create_remote_distribution_chart,
+    create_skills_by_category_chart,
     create_top_companies_chart,
+    create_top_skills_chart,
     create_top_titles_chart,
 )
 
@@ -188,6 +191,87 @@ class TestFrontendCharts(unittest.TestCase):
 
         fig_empty = create_remote_distribution_chart({})
         self.assertEqual(len(fig_empty.data), 0)
+
+    def test_create_top_skills_chart_valid_and_limit(self):
+        """Verify top skills chart slices to max_items=15 and sorts descending at top."""
+        sample_skills = [
+            {"skill": f"Skill {i}", "category": "Cat", "job_count": 30 - i}
+            for i in range(20)
+        ]
+        fig = create_top_skills_chart(sample_skills, max_items=15)
+        self.assertIsInstance(fig, go.Figure)
+        self.assertEqual(len(fig.data), 1)
+        trace = fig.data[0]
+        self.assertEqual(trace.type, "bar")
+        self.assertEqual(trace.orientation, "h")
+        self.assertEqual(len(trace.x), 15)
+        # Highest count (30, Skill 0) should be at the top (last element in reversed list)
+        self.assertEqual(trace.x[-1], 30)
+        self.assertEqual(trace.y[-1], "Skill 0")
+        self.assertEqual(fig.layout.paper_bgcolor, CHART_BG_COLOR)
+
+    def test_create_top_skills_chart_empty(self):
+        """Verify empty skills list returns fallback empty chart."""
+        fig = create_top_skills_chart([])
+        self.assertEqual(len(fig.data), 0)
+        self.assertIn("No skill demand data available", fig.layout.annotations[0].text)
+
+    def test_create_skills_by_category_chart_valid(self):
+        """Verify grouped bar chart includes Unique Jobs, Total Associations, and Active Skills."""
+        categories = [
+            {
+                "category": "Programming Languages",
+                "skill_count": 10,
+                "total_job_associations": 120,
+                "unique_jobs": 85,
+            },
+            {
+                "category": "Cloud",
+                "skill_count": 5,
+                "total_job_associations": 60,
+                "unique_jobs": 45,
+            },
+        ]
+        fig = create_skills_by_category_chart(categories)
+        self.assertIsInstance(fig, go.Figure)
+        self.assertEqual(fig.layout.barmode, "group")
+        self.assertEqual(len(fig.data), 3)
+        trace_names = [t.name for t in fig.data]
+        self.assertEqual(trace_names, ["Unique Jobs", "Total Associations", "Active Skills"])
+        # Highest unique_jobs ("Programming Languages") at top (last in reversed array)
+        self.assertEqual(fig.data[0].y[-1], "Programming Languages")
+        self.assertEqual(fig.data[0].x[-1], 85)
+
+    def test_create_skills_by_category_chart_empty(self):
+        """Verify empty categories list returns fallback empty chart."""
+        fig = create_skills_by_category_chart([])
+        self.assertEqual(len(fig.data), 0)
+        self.assertIn("No skill category data available", fig.layout.annotations[0].text)
+
+    def test_create_category_coverage_chart_valid_and_empty(self):
+        """Verify category coverage chart compares unique_jobs descending and handles empty."""
+        categories = [
+            {
+                "category": "Cloud",
+                "skill_count": 5,
+                "total_job_associations": 60,
+                "unique_jobs": 45,
+            },
+            {
+                "category": "Programming Languages",
+                "skill_count": 10,
+                "total_job_associations": 120,
+                "unique_jobs": 85,
+            },
+        ]
+        fig = create_category_coverage_chart(categories)
+        self.assertEqual(len(fig.data), 1)
+        self.assertEqual(list(fig.data[0].x), [45, 85])
+        self.assertEqual(list(fig.data[0].y), ["Cloud", "Programming Languages"])
+
+        fig_empty = create_category_coverage_chart([])
+        self.assertEqual(len(fig_empty.data), 0)
+        self.assertIn("No category coverage data available", fig_empty.layout.annotations[0].text)
 
 
 if __name__ == "__main__":
