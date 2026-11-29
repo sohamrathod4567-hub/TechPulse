@@ -207,8 +207,30 @@ class TechPulseClient:
     # Job Listings Endpoints
     # -----------------------------------------------------------------------
 
-    def get_jobs(self, skip: int = 0, limit: int = 20) -> Dict[str, Any]:
-        """Retrieve paginated job listings."""
+    def get_jobs(
+        self,
+        skip: int = 0,
+        limit: int = 20,
+        offset: Optional[int] = None,
+        title: Optional[str] = None,
+        company: Optional[str] = None,
+        location: Optional[str] = None,
+        remote: Optional[bool] = None,
+    ) -> Dict[str, Any]:
+        """Retrieve paginated and optionally filtered job listings."""
+        if offset is not None or any(v is not None for v in (title, company, location, remote)):
+            effective_offset = offset if offset is not None else skip
+            return self.get(
+                "/jobs",
+                params={
+                    "offset": effective_offset,
+                    "limit": limit,
+                    "title": title,
+                    "company": company,
+                    "location": location,
+                    "remote": remote,
+                },
+            )
         return self.get("/jobs", params={"skip": skip, "limit": limit})
 
     def get_job_by_id(self, job_id: int) -> Dict[str, Any]:

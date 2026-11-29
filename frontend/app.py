@@ -30,6 +30,9 @@ from frontend.api.client import (
 )
 from frontend.components.sidebar import render_sidebar
 from frontend.config import APP_TITLE
+from frontend.views.job_explorer import (
+    render_job_explorer as render_job_explorer_page,
+)
 from frontend.views.location_intelligence import (
     render_location_intelligence as render_location_intelligence_page,
 )
@@ -192,26 +195,7 @@ def render_location_intelligence(client: TechPulseClient) -> None:
 
 def render_job_explorer(client: TechPulseClient) -> None:
     """Render Job Explorer dashboard view."""
-    st.subheader("Job Explorer")
-    st.caption("Browse, search, and inspect individual tech job listings.")
-
-    try:
-        jobs_data = client.get_jobs(skip=0, limit=5)
-        st.metric("Total Indexed Jobs", f"{jobs_data.get('total', 0):,}")
-
-        st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
-        st.markdown(
-            """
-            <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; font-size: 0.9rem; color: #475569; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);">
-                <div style="color: #0f172a; font-weight: 600; margin-bottom: 6px;">Coming Soon</div>
-                Searchable job cards, filters, and detailed listing views will be added in an upcoming update.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    except (APIConnectionError, APIResponseError) as exc:
-        st.error(f"Error loading job explorer: {exc}")
+    render_job_explorer_page(client)
 
 
 def main() -> None:

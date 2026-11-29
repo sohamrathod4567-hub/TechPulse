@@ -1,0 +1,261 @@
+"""
+Unit tests for Job Explorer View and API Client job filtering
+(frontend/views/job_explorer.py & frontend/api/client.py).
+
+Covers:
+1. Job listing API requests
+2. Search parameters (title)
+3. Company filtering
+4. Location filtering
+5. Remote filtering and status distinction
+6. Pagination calculations
+7. Filter reset behavior
+8. Job details retrieval
+9. Missing fields handling
+10. Missing / invalid application URLs
+11. Empty search results
+12. API failure handling
+13. Refresh functionality
+"""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+# Ensure project root is in sys.path
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from frontend.api.client import (
+    APIConnectionError,
+    APIResponseError,
+    TechPulseClient,
+)
+from frontend.views.job_explorer import (
+    apply_filter_change_reset,
+    clear_job_explorer_cache,
+    compute_pagination_state,
+    fetch_job_detail_data,
+    fetch_jobs_data,
+    format_description_paragraphs,
+    format_job_types,
+    format_posting_date,
+    format_remote_status,
+    is_valid_http_url,
+    map_remote_filter,
+    normalize_filter_text,
+    render_job_details_panel,
+)
+
+
+class TestFrontendJobExplorer(unittest.TestCase):
+    """Test suite for Job Explorer view logic, pagination, filtering, and error handling."""
+
+    def setUp(self):
+        clear_job_explorer_cache()
+        self.mock_client = MagicMock(spec=TechPulseClient)
+
+    def tearDown(self):
+        clear_job_explorer_cache()
+
+    # 1, 2, 3, 4, 5. Job listing API requests & filter parameters
+    def test_client_get_jobs_with_filters_and_offset(self):
+        """Verify TechPulseClient.get_jobs sends offset, limit, title, company, location, and remote."""
+        client = TechPulseClient(base_url="http://testbackend:8000")
+        with patch.object(client, "get", return_value={"total": 1, "jobs": []}) as mock_get:
+            client.get_jobs(
+                limit=20,
+                offset=40,
+                title="Python",
+                company="TechCorp",
+                location="Paris",
+                remote=True,
+            )
+            mock_get.assert_called_once_with(
+                "/jobs",
+                params={
+                    "offset": 40,
+                    "limit": 20,
+                    "title": "Python",
+                    "company": "TechCorp",
+                    "location": "Paris",
+                    "remote": True,
+                },
+            )
+
+    def test_fetch_jobs_data_invokes_client(self):
+        """Verify fetch_jobs_data delegates all filter and pagination params to client."""
+        self.mock_client.get_jobs.return_value = {"total": 2, "jobs": [{"id": 1}, {"id": 2}]}
+        result = fetch_jobs_data(
+            self.mock_client,
+            limit=20,
+            offset=20,
+            title="Engineer",
+            company="Acme",
+            location="Berlin",
+            remote=False,
+        )
+        self.assertEqual(result["total"], 2)
+        self.mock_client.get_jobs.assert_called_once_with(
+            limit=20,
+            offset=20,
+            title="Engineer",
+            company="Acme",
+            location="Berlin",
+            remote=False,
+        )
+
+    def test_filter_normalization_and_remote_mapping(self):
+        """Verify text filter trimming and remote option mapping."""
+        self.assertEqual(normalize_filter_text("  Python  "), "Python")
+        self.assertIsNone(normalize_filter_text("   "))
+        self.assertIsNone(normalize_filter_text(None))
+
+        self.assertIsNone(map_remote_filter("All"))
+        self.assertTrue(map_remote_filter("Remote"))
+        self.assertFalse(map_remote_filter("Non-remote"))
+
+    def test_format_remote_status_distinguishes_unspecified(self):
+        """Verify True, False, and None map cleanly without conflating non-remote and unspecified."""
+        self.assertEqual(format_remote_status(True), "Remote")
+        self.assertEqual(format_remote_status(False), "Non-remote")
+        self.assertEqual(format_remote_status(None), "Unspecified")
+
+    # 6. Pagination calculations
+    def test_compute_pagination_state(self):
+        """Verify first, middle, last, and empty page pagination bounds and disabled flags."""
+        first = compute_pagination_state(current_page=1, total_items=55, page_size=20)
+        self.assertEqual(first["total_pages"], 3)
+        self.assertEqual(first["offset"], 0)
+        self.assertEqual((first["start_item"], first["end_item"]), (1, 20))
+        self.assertTrue(first["disable_prev"])
+        self.assertFalse(first["disable_next"])
+
+        middle = compute_pagination_state(current_page=2, total_items=55, page_size=20)
+        self.assertEqual(middle["offset"], 20)
+        self.assertEqual((middle["start_item"], middle["end_item"]), (21, 40))
+        self.assertFalse(middle["disable_prev"])
+        self.assertFalse(middle["disable_next"])
+
+        last = compute_pagination_state(current_page=3, total_items=55, page_size=20)
+        self.assertEqual(last["offset"], 40)
+        self.assertEqual((last["start_item"], last["end_item"]), (41, 55))
+        self.assertFalse(last["disable_prev"])
+        self.assertTrue(last["disable_next"])
+
+        empty = compute_pagination_state(current_page=1, total_items=0, page_size=20)
+        self.assertEqual(empty["total_pages"], 1)
+        self.assertEqual((empty["start_item"], empty["end_item"]), (0, 0))
+        self.assertTrue(empty["disable_prev"])
+        self.assertTrue(empty["disable_next"])
+
+    # 7. Filter reset behavior
+    def test_apply_filter_change_reset(self):
+        """Verify changing filters resets current page back to 1."""
+        new_page, new_filters = apply_filter_change_reset(
+            current_filters=("Python", None, None, None),
+            last_filters=(None, None, None, None),
+            current_page=4,
+        )
+        self.assertEqual(new_page, 1)
+        self.assertEqual(new_filters, ("Python", None, None, None))
+
+        same_page, _ = apply_filter_change_reset(
+            current_filters=("Python", None, None, None),
+            last_filters=("Python", None, None, None),
+            current_page=3,
+        )
+        self.assertEqual(same_page, 3)
+
+    # 8. Job details retrieval
+    def test_fetch_job_detail_data_invokes_client(self):
+        """Verify fetch_job_detail_data calls get_job_by_id."""
+        self.mock_client.get_job_by_id.return_value = {"id": 42, "title": "Staff Engineer"}
+        result = fetch_job_detail_data(self.mock_client, 42)
+        self.assertEqual(result["title"], "Staff Engineer")
+        self.mock_client.get_job_by_id.assert_called_once_with(42)
+
+    # 9 & 10. Missing fields and missing/invalid application URLs
+    def test_missing_fields_and_url_validation(self):
+        """Verify missing dates, job types, descriptions, and invalid URLs are handled safely."""
+        self.assertEqual(format_posting_date(None), "Not specified")
+        self.assertEqual(format_posting_date("2026-11-23T17:45:21Z"), "2026-11-23")
+
+        self.assertEqual(format_job_types([]), "Not specified")
+        self.assertEqual(format_job_types(["Full-time", "Contract"]), "Full-time, Contract")
+
+        self.assertEqual(format_description_paragraphs(None), [])
+        self.assertEqual(
+            format_description_paragraphs("First paragraph.\n\nSecond paragraph."),
+            ["First paragraph.", "Second paragraph."],
+        )
+
+        self.assertTrue(is_valid_http_url("https://example.com/jobs/1"))
+        self.assertTrue(is_valid_http_url("http://example.com/jobs/1"))
+        self.assertFalse(is_valid_http_url("ftp://invalid.com"))
+        self.assertFalse(is_valid_http_url(""))
+        self.assertFalse(is_valid_http_url(None))
+
+    @patch("streamlit.info")
+    @patch("streamlit.link_button")
+    @patch("streamlit.markdown")
+    @patch("streamlit.button", return_value=False)
+    @patch("streamlit.columns")
+    def test_render_job_details_panel_missing_url_and_description(
+        self, mock_columns, mock_button, mock_markdown, mock_link_button, mock_info
+    ):
+        """Verify job details panel shows info notices instead of inventing URL or description."""
+        mock_col = MagicMock()
+        mock_columns.return_value = [mock_col, mock_col]
+        self.mock_client.get_job_by_id.return_value = {
+            "id": 7,
+            "title": "Backend Engineer",
+            "company_name": "Acme",
+            "location": None,
+            "remote": None,
+            "job_types": [],
+            "tags": [],
+            "url": "",
+            "description": "",
+        }
+
+        render_job_details_panel(self.mock_client, 7)
+        mock_link_button.assert_not_called()
+        self.assertEqual(mock_info.call_count, 2)
+
+    # 11. Empty search results & 12. API failure handling
+    @patch("streamlit.error")
+    @patch("streamlit.button", return_value=False)
+    @patch("streamlit.columns")
+    def test_render_job_details_panel_api_error(self, mock_columns, mock_button, mock_error):
+        """Verify individual job lookup failure displays error cleanly."""
+        mock_col = MagicMock()
+        mock_columns.return_value = [mock_col, mock_col]
+        self.mock_client.get_job_by_id.side_effect = APIResponseError("Job not found", 404)
+
+        render_job_details_panel(self.mock_client, 9999)
+        mock_error.assert_called_once()
+        self.assertIn("Job not found", mock_error.call_args[0][0])
+
+    @patch("streamlit.error")
+    def test_fetch_jobs_connection_error_propagates_cleanly(self, mock_error):
+        """Verify APIConnectionError is raised by fetch_jobs_data for view error boundary."""
+        self.mock_client.get_jobs.side_effect = APIConnectionError("Backend unreachable")
+        with self.assertRaises(APIConnectionError):
+            fetch_jobs_data(self.mock_client, limit=20, offset=0)
+
+    # 13. Refresh functionality
+    def test_clear_job_explorer_cache(self):
+        """Verify clear_job_explorer_cache runs cleanly without error."""
+        try:
+            clear_job_explorer_cache()
+        except Exception as exc:
+            self.fail(f"clear_job_explorer_cache raised an unexpected exception: {exc}")
+
+
+if __name__ == "__main__":
+    unittest.main()
