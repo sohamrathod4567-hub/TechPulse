@@ -28,6 +28,7 @@ from frontend.api.client import (
 )
 from frontend.components.sidebar import render_sidebar
 from frontend.config import APP_TITLE
+from frontend.styles.theme import get_global_css
 from frontend.views.job_explorer import (
     render_job_explorer as render_job_explorer_page,
 )
@@ -41,115 +42,13 @@ from frontend.views.skills_intelligence import (
 
 
 def configure_page() -> None:
-    """Set global Streamlit page configuration and inject custom light CSS."""
+    """Set global Streamlit page configuration and inject centralized TechPulse CSS."""
     st.set_page_config(
         page_title=APP_TITLE,
         layout="wide",
         initial_sidebar_state="expanded",
     )
-
-    # Clean light theme styling overrides (airy, high-contrast, no emojis)
-    st.markdown(
-        """
-        <style>
-            /* Global background and typography */
-            .stApp {
-                background-color: #f8fafc;
-                color: #0f172a;
-                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            }
-
-            /* Sidebar styling */
-            section[data-testid="stSidebar"] {
-                background-color: #ffffff;
-                border-right: 1px solid #e2e8f0;
-            }
-
-            /* Headers */
-            h1, h2, h3, h4 {
-                color: #0f172a !important;
-                font-weight: 600 !important;
-                letter-spacing: -0.02em !important;
-            }
-
-            /* Metric cards */
-            div[data-testid="stMetric"] {
-                background-color: #ffffff;
-                border: 1px solid #e2e8f0;
-                border-radius: 10px;
-                padding: 16px 20px;
-                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-            }
-            div[data-testid="stMetricLabel"] {
-                color: #64748b !important;
-                font-size: 0.78rem !important;
-                font-weight: 600 !important;
-                text-transform: uppercase;
-                letter-spacing: 0.04em;
-            }
-            div[data-testid="stMetricValue"] {
-                color: #0f172a !important;
-                font-size: 1.85rem !important;
-                font-weight: 700 !important;
-            }
-
-            /* Plotly chart container card look */
-            div[data-testid="stPlotlyChart"] {
-                background-color: #ffffff;
-                border: 1px solid #e2e8f0;
-                border-radius: 10px;
-                padding: 10px 12px 6px 12px;
-                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-            }
-
-            /* Buttons */
-            .stButton > button {
-                background-color: #ffffff;
-                color: #1e293b;
-                border: 1px solid #cbd5e1;
-                border-radius: 8px;
-                font-weight: 500;
-                transition: all 0.15s ease-in-out;
-            }
-            .stButton > button:hover {
-                background-color: #f1f5f9;
-                border-color: #94a3b8;
-                color: #0f172a;
-            }
-
-            /* Expander */
-            div[data-testid="stExpander"] {
-                background-color: #ffffff;
-                border: 1px solid #e2e8f0;
-                border-radius: 10px;
-            }
-
-            /* Radio navigation in sidebar */
-            div[data-testid="stRadio"] > div {
-                gap: 6px;
-            }
-            div[data-testid="stRadio"] label {
-                padding: 7px 12px;
-                border-radius: 6px;
-                transition: background-color 0.1s ease;
-            }
-            div[data-testid="stRadio"] label:hover {
-                background-color: #f1f5f9;
-            }
-            div[data-testid="stRadio"] label:has(input:checked) {
-                background-color: #eff6ff;
-                border-left: 3px solid #2563eb;
-                font-weight: 600;
-            }
-
-            /* Subtle horizontal rule */
-            hr {
-                border-color: #e2e8f0;
-            }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.markdown(get_global_css(), unsafe_allow_html=True)
 
 
 def render_disconnected_state(api_url: str) -> None:

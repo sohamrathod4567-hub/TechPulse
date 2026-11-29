@@ -20,23 +20,29 @@ from typing import Any, Dict, List, Optional
 
 import plotly.graph_objects as go
 
-# Design system color constants (Light Theme)
-CHART_BG_COLOR = "#ffffff"
-PLOT_BG_COLOR = "#ffffff"
-TEXT_COLOR = "#0f172a"
-MUTED_TEXT_COLOR = "#64748b"
-GRID_COLOR = "#e2e8f0"
-
-# Accent colors
-PRIMARY_BLUE = "#2563eb"
-SECONDARY_BLUE = "#1d4ed8"
-CYAN_ACCENT = "#0ea5e9"
-SLATE_ACCENT = "#94a3b8"
-MUTED_LIGHT = "#cbd5e1"
-
-FONT_FAMILY = (
-    "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+from frontend.styles.theme import (
+    ACCENT_PRIMARY,
+    ACCENT_PRIMARY_DARK,
+    ACCENT_SECONDARY,
+    CHART_BG_COLOR,
+    CHART_GRID_COLOR,
+    CHART_BAR_MUTED,
+    CHART_BAR_MUTED_LIGHT,
+    FONT_FAMILY,
+    PLOT_BG_COLOR,
+    TEXT_PRIMARY,
+    TEXT_SECONDARY,
 )
+
+# Backwards-compatible aliases backed by centralized design tokens
+TEXT_COLOR = TEXT_PRIMARY
+MUTED_TEXT_COLOR = TEXT_SECONDARY
+GRID_COLOR = CHART_GRID_COLOR
+PRIMARY_BLUE = ACCENT_PRIMARY
+SECONDARY_BLUE = ACCENT_PRIMARY_DARK
+CYAN_ACCENT = ACCENT_SECONDARY
+SLATE_ACCENT = CHART_BAR_MUTED
+MUTED_LIGHT = CHART_BAR_MUTED_LIGHT
 
 
 def create_empty_chart(message: str, height: int = 340) -> go.Figure:
