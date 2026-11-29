@@ -1,13 +1,13 @@
 """
 TechPulse - Job Market Intelligence Platform.
 
-Streamlit frontend foundation communicating with the FastAPI backend via HTTP.
+Streamlit frontend communicating with the FastAPI backend via HTTP.
 Features:
-- Minimalist dark SaaS theme (black, charcoal, slate).
+- Clean, light, easy-to-use SaaS theme.
 - Zero emojis.
 - Real-time backend connectivity detection and error handling.
 - Multi-section sidebar navigation.
-- Foundation views for Market Overview, Skills, Locations, and Jobs.
+- Market Overview v1 and foundation views for Skills, Locations, and Jobs.
 """
 
 from __future__ import annotations
@@ -29,73 +29,92 @@ from frontend.api.client import (
     get_api_client,
 )
 from frontend.components.sidebar import render_sidebar
-from frontend.config import APP_TITLE, get_api_base_url
+from frontend.config import APP_TITLE
+from frontend.views.market_overview import render_market_overview as render_market_overview_page
 
 
 def configure_page() -> None:
-    """Set global Streamlit page configuration and inject custom dark CSS."""
+    """Set global Streamlit page configuration and inject custom light CSS."""
     st.set_page_config(
         page_title=APP_TITLE,
         layout="wide",
         initial_sidebar_state="expanded",
     )
 
-    # Clean dark theme styling overrides (minimalist, subtle borders, no emojis)
+    # Clean light theme styling overrides (airy, high-contrast, no emojis)
     st.markdown(
         """
         <style>
             /* Global background and typography */
             .stApp {
-                background-color: #0b0f17;
-                color: #e2e8f0;
+                background-color: #f8fafc;
+                color: #0f172a;
                 font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             }
-            
+
             /* Sidebar styling */
             section[data-testid="stSidebar"] {
-                background-color: #111827;
-                border-right: 1px solid #1f2937;
+                background-color: #ffffff;
+                border-right: 1px solid #e2e8f0;
             }
 
             /* Headers */
             h1, h2, h3, h4 {
-                color: #f8fafc !important;
+                color: #0f172a !important;
                 font-weight: 600 !important;
                 letter-spacing: -0.02em !important;
             }
 
             /* Metric cards */
             div[data-testid="stMetric"] {
-                background-color: #111827;
-                border: 1px solid #1f2937;
-                border-radius: 6px;
-                padding: 14px 18px;
+                background-color: #ffffff;
+                border: 1px solid #e2e8f0;
+                border-radius: 10px;
+                padding: 16px 20px;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
             }
             div[data-testid="stMetricLabel"] {
-                color: #94a3b8 !important;
-                font-size: 0.8rem !important;
+                color: #64748b !important;
+                font-size: 0.78rem !important;
+                font-weight: 600 !important;
                 text-transform: uppercase;
-                letter-spacing: 0.05em;
+                letter-spacing: 0.04em;
             }
             div[data-testid="stMetricValue"] {
-                color: #f1f5f9 !important;
-                font-size: 1.8rem !important;
+                color: #0f172a !important;
+                font-size: 1.85rem !important;
                 font-weight: 700 !important;
             }
 
-            /* Buttons and inputs */
+            /* Plotly chart container card look */
+            div[data-testid="stPlotlyChart"] {
+                background-color: #ffffff;
+                border: 1px solid #e2e8f0;
+                border-radius: 10px;
+                padding: 10px 12px 6px 12px;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            }
+
+            /* Buttons */
             .stButton > button {
-                background-color: #1f2937;
-                color: #f1f5f9;
-                border: 1px solid #374151;
-                border-radius: 4px;
+                background-color: #ffffff;
+                color: #1e293b;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
                 font-weight: 500;
                 transition: all 0.15s ease-in-out;
             }
             .stButton > button:hover {
-                background-color: #374151;
-                border-color: #4b5563;
-                color: #ffffff;
+                background-color: #f1f5f9;
+                border-color: #94a3b8;
+                color: #0f172a;
+            }
+
+            /* Expander */
+            div[data-testid="stExpander"] {
+                background-color: #ffffff;
+                border: 1px solid #e2e8f0;
+                border-radius: 10px;
             }
 
             /* Radio navigation in sidebar */
@@ -103,17 +122,17 @@ def configure_page() -> None:
                 gap: 6px;
             }
             div[data-testid="stRadio"] label {
-                padding: 6px 12px;
-                border-radius: 4px;
+                padding: 7px 12px;
+                border-radius: 6px;
                 transition: background-color 0.1s ease;
             }
             div[data-testid="stRadio"] label:hover {
-                background-color: #1f2937;
+                background-color: #f1f5f9;
             }
 
             /* Subtle horizontal rule */
             hr {
-                border-color: #1f2937;
+                border-color: #e2e8f0;
             }
         </style>
         """,
@@ -125,22 +144,22 @@ def render_disconnected_state(api_url: str) -> None:
     """Render an informative error screen when the backend API is unreachable."""
     st.markdown(
         f"""
-        <div style="background-color: #111827; border: 1px solid #374151; border-left: 4px solid #ef4444; border-radius: 6px; padding: 24px 28px; margin-top: 20px;">
-            <div style="font-size: 1.15rem; font-weight: 700; color: #f8fafc; letter-spacing: -0.01em;">
-                Backend Service Unavailable
+        <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-left: 4px solid #ef4444; border-radius: 10px; padding: 24px 28px; margin-top: 20px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);">
+            <div style="font-size: 1.15rem; font-weight: 700; color: #0f172a; letter-spacing: -0.01em;">
+                Unable to Connect to Server
             </div>
-            <div style="color: #94a3b8; font-size: 0.92rem; margin-top: 8px; line-height: 1.5;">
-                The TechPulse dashboard cannot connect to the FastAPI backend at 
-                <code style="background-color: #1f2937; color: #e2e8f0; padding: 2px 6px; border-radius: 3px;">{api_url}</code>.
+            <div style="color: #475569; font-size: 0.92rem; margin-top: 8px; line-height: 1.5;">
+                The TechPulse dashboard cannot reach the backend API at 
+                <code style="background-color: #f1f5f9; color: #0f172a; padding: 2px 6px; border-radius: 4px;">{api_url}</code>.
             </div>
-            <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid #1f2937; font-size: 0.85rem; color: #cbd5e1;">
-                <div style="font-weight: 600; color: #e2e8f0; margin-bottom: 6px;">How to resolve:</div>
-                <div>1. Ensure the backend server process is started:</div>
-                <div style="background-color: #0b0f17; border: 1px solid #1f2937; border-radius: 4px; padding: 8px 12px; margin: 6px 0 10px 0; font-family: monospace; color: #38bdf8;">
+            <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 0.85rem; color: #475569;">
+                <div style="font-weight: 600; color: #0f172a; margin-bottom: 6px;">How to fix this:</div>
+                <div>1. Make sure the backend server is running:</div>
+                <div style="background-color: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 12px; margin: 6px 0 10px 0; font-family: monospace; color: #2563eb;">
                     python -m uvicorn src.techpulse.api.main:app --reload
                 </div>
-                <div>2. If running on a different port or host, set the environment variable:</div>
-                <div style="background-color: #0b0f17; border: 1px solid #1f2937; border-radius: 4px; padding: 8px 12px; margin: 6px 0 0 0; font-family: monospace; color: #38bdf8;">
+                <div>2. If it is running on a different address, update the environment variable:</div>
+                <div style="background-color: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 12px; margin: 6px 0 0 0; font-family: monospace; color: #2563eb;">
                     $env:TECHPULSE_API_URL="http://127.0.0.1:8000"
                 </div>
             </div>
@@ -152,57 +171,13 @@ def render_disconnected_state(api_url: str) -> None:
 
 def render_market_overview(client: TechPulseClient) -> None:
     """Render Market Overview dashboard view."""
-    st.subheader("Market Overview")
-    st.caption("Macro aggregate labor market distribution and posting volume.")
-
-    try:
-        overview = client.get_analytics_overview()
-        remote = client.get_remote_distribution()
-
-        # KPI Metric Cards
-        col1, col2, col3, col4, col5 = st.columns(5)
-        with col1:
-            st.metric("Total Jobs", f"{overview.get('total_jobs', 0):,}")
-        with col2:
-            st.metric("Unique Companies", f"{overview.get('unique_companies', 0):,}")
-        with col3:
-            st.metric("Unique Locations", f"{overview.get('unique_locations', 0):,}")
-        with col4:
-            st.metric(
-                "Remote Positions",
-                f"{remote.get('remote_jobs', 0):,}",
-                help=f"{remote.get('remote_percentage', 0.0)}% of total listings",
-            )
-        with col5:
-            st.metric(
-                "On-Site / Hybrid",
-                f"{remote.get('non_remote_jobs', 0):,}",
-                help=f"{remote.get('non_remote_percentage', 0.0)}% of total listings",
-            )
-
-        st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
-
-        # Overview Summary Box
-        st.markdown(
-            f"""
-            <div style="background-color: #111827; border: 1px solid #1f2937; border-radius: 6px; padding: 20px; font-size: 0.88rem; color: #94a3b8;">
-                <div style="color: #f1f5f9; font-weight: 600; margin-bottom: 6px;">Dataset Status</div>
-                Active job market pipeline synchronized with PostgreSQL. Total indexed listings: 
-                <strong style="color: #f8fafc;">{overview.get('total_jobs', 0)}</strong> across 
-                <strong style="color: #f8fafc;">{overview.get('unique_companies', 0)}</strong> hiring organizations.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    except (APIConnectionError, APIResponseError) as exc:
-        st.error(f"Error loading market overview: {exc}")
+    render_market_overview_page(client)
 
 
 def render_skills_intelligence(client: TechPulseClient) -> None:
     """Render Skills Intelligence dashboard view."""
     st.subheader("Skills Intelligence")
-    st.caption("Canonical technical skill demand ranking and category distribution.")
+    st.caption("See which technical skills and tools are most in demand.")
 
     try:
         skills_data = client.get_top_skills(limit=5)
@@ -217,10 +192,10 @@ def render_skills_intelligence(client: TechPulseClient) -> None:
         st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
         st.markdown(
             """
-            <div style="background-color: #111827; border: 1px solid #1f2937; border-radius: 6px; padding: 20px; font-size: 0.88rem; color: #94a3b8;">
-                <div style="color: #f1f5f9; font-weight: 600; margin-bottom: 6px;">Technical Taxonomy</div>
-                Canonical taxonomy covers 66 technical skills mapped across 9 software engineering domains.
-                Full analytics visualizations will be populated in subsequent dashboard milestones.
+            <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; font-size: 0.9rem; color: #475569; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);">
+                <div style="color: #0f172a; font-weight: 600; margin-bottom: 6px;">Coming Soon</div>
+                TechPulse tracks 66 technical skills across 9 engineering domains.
+                Interactive skill charts and category breakdowns will be added in the next update.
             </div>
             """,
             unsafe_allow_html=True,
@@ -233,7 +208,7 @@ def render_skills_intelligence(client: TechPulseClient) -> None:
 def render_location_intelligence(client: TechPulseClient) -> None:
     """Render Location Intelligence dashboard view."""
     st.subheader("Location Intelligence")
-    st.caption("Geographic labor concentration and location-specific skill demand.")
+    st.caption("Explore where tech jobs are concentrated and which skills are popular in each city.")
 
     try:
         locations_data = client.get_locations(limit=5)
@@ -242,10 +217,9 @@ def render_location_intelligence(client: TechPulseClient) -> None:
         st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
         st.markdown(
             """
-            <div style="background-color: #111827; border: 1px solid #1f2937; border-radius: 6px; padding: 20px; font-size: 0.88rem; color: #94a3b8;">
-                <div style="color: #f1f5f9; font-weight: 600; margin-bottom: 6px;">Geographic Analytics</div>
-                Normalized geographic posting counts and cross-location skill demand analysis.
-                Interactive location breakdown will be expanded in the next phase.
+            <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; font-size: 0.9rem; color: #475569; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);">
+                <div style="color: #0f172a; font-weight: 600; margin-bottom: 6px;">Coming Soon</div>
+                Interactive city-by-city job counts and local skill demand comparisons will be added in an upcoming update.
             </div>
             """,
             unsafe_allow_html=True,
@@ -258,7 +232,7 @@ def render_location_intelligence(client: TechPulseClient) -> None:
 def render_job_explorer(client: TechPulseClient) -> None:
     """Render Job Explorer dashboard view."""
     st.subheader("Job Explorer")
-    st.caption("Search, filter, and inspect verified technical job postings.")
+    st.caption("Browse, search, and inspect individual tech job listings.")
 
     try:
         jobs_data = client.get_jobs(skip=0, limit=5)
@@ -267,10 +241,9 @@ def render_job_explorer(client: TechPulseClient) -> None:
         st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
         st.markdown(
             """
-            <div style="background-color: #111827; border: 1px solid #1f2937; border-radius: 6px; padding: 20px; font-size: 0.88rem; color: #94a3b8;">
-                <div style="color: #f1f5f9; font-weight: 600; margin-bottom: 6px;">Job Repository</div>
-                Direct access to raw and structured job listings with skill tags and company attributes.
-                Search and filtering interface will be added in upcoming foundation updates.
+            <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; font-size: 0.9rem; color: #475569; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);">
+                <div style="color: #0f172a; font-weight: 600; margin-bottom: 6px;">Coming Soon</div>
+                Searchable job cards, filters, and detailed listing views will be added in an upcoming update.
             </div>
             """,
             unsafe_allow_html=True,

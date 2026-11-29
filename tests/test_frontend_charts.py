@@ -1,0 +1,194 @@
+"""
+Unit tests for TechPulse Frontend Plotly Chart Generators (frontend/components/charts.py).
+
+Tests:
+- Empty and fallback chart generation
+- Top job titles horizontal bar chart (ordering, max_items, truncation, styling)
+- Top hiring companies horizontal bar chart (ordering, long company name handling)
+- Remote work distribution donut chart (pie trace, hole size, zero handling, unspecified filtering)
+- Dark SaaS theme styling attributes
+"""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+# Ensure project root is in sys.path
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+import plotly.graph_objects as go
+
+from frontend.components.charts import (
+    CHART_BG_COLOR,
+    MUTED_TEXT_COLOR,
+    PRIMARY_BLUE,
+    TEXT_COLOR,
+    create_empty_chart,
+    create_remote_distribution_chart,
+    create_top_companies_chart,
+    create_top_titles_chart,
+)
+
+
+class TestFrontendCharts(unittest.TestCase):
+    """Test suite for Plotly chart generation utilities."""
+
+    def test_create_empty_chart(self):
+        """Verify empty chart generates a valid figure with message annotation and light theme."""
+        fig = create_empty_chart("Custom empty state message", height=300)
+        self.assertIsInstance(fig, go.Figure)
+        self.assertEqual(fig.layout.paper_bgcolor, CHART_BG_COLOR)
+        self.assertEqual(fig.layout.plot_bgcolor, CHART_BG_COLOR)
+        self.assertEqual(fig.layout.height, 300)
+        self.assertEqual(len(fig.layout.annotations), 1)
+        self.assertIn("Custom empty state message", fig.layout.annotations[0].text)
+
+    def test_create_top_titles_chart_valid_data(self):
+        """Verify top titles chart generates horizontal bar trace with descending order placed on top."""
+        sample_titles = [
+            {"title": "Senior Backend Engineer", "job_count": 15},
+            {"title": "DevOps Architect", "job_count": 10},
+            {"title": "Frontend Developer", "job_count": 7},
+            {"title": "Data Engineer", "job_count": 4},
+        ]
+
+        fig = create_top_titles_chart(sample_titles, max_items=10)
+        self.assertIsInstance(fig, go.Figure)
+        self.assertEqual(len(fig.data), 1)
+
+        trace = fig.data[0]
+        self.assertEqual(trace.type, "bar")
+        self.assertEqual(trace.orientation, "h")
+
+        # Because Plotly horizontal bar charts plot bottom-to-top, the items should be reversed
+        # so the highest job count ("Senior Backend Engineer", 15) is at the top of the chart
+        self.assertEqual(list(trace.x), [4, 7, 10, 15])
+        self.assertEqual(list(trace.customdata), [
+            "Data Engineer",
+            "Frontend Developer",
+            "DevOps Architect",
+            "Senior Backend Engineer",
+        ])
+        self.assertEqual(fig.layout.paper_bgcolor, CHART_BG_COLOR)
+        self.assertEqual(fig.layout.xaxis.title.text, "Number of Job Openings")
+
+    def test_create_top_titles_chart_max_items_limit(self):
+        """Verify chart honors max_items argument slicing."""
+        sample_titles = [{"title": f"Title {i}", "job_count": 20 - i} for i in range(15)]
+        fig = create_top_titles_chart(sample_titles, max_items=5)
+        self.assertEqual(len(fig.data[0].x), 5)
+        # Top item (Title 0, count 20) is at the top (last in reversed array)
+        self.assertEqual(fig.data[0].x[-1], 20)
+        self.assertEqual(fig.data[0].customdata[-1], "Title 0")
+
+    def test_create_top_titles_chart_empty_list(self):
+        """Verify empty titles list returns empty chart fallback figure."""
+        fig = create_top_titles_chart([])
+        self.assertEqual(len(fig.data), 0)
+        self.assertIn("No job title data available", fig.layout.annotations[0].text)
+
+    def test_create_top_titles_chart_handles_missing_fields(self):
+        """Verify chart handles missing keys gracefully with default values."""
+        malformed = [{"other_key": "val"}, {"title": "Valid Engineer"}]
+        fig = create_top_titles_chart(malformed)
+        self.assertEqual(len(fig.data[0].x), 2)
+        self.assertEqual(fig.data[0].x[0], 0)
+
+    def test_create_top_companies_chart_valid_data_and_long_name_truncation(self):
+        """Verify companies chart handles long company names with truncation on tick labels and full name in customdata."""
+        long_name = "Very Long International Corporation Name LLC & Partners Europe"
+        sample_companies = [
+            {"company_name": long_name, "job_count": 22},
+            {"company_name": "Tech Corp", "job_count": 18},
+            {"company_name": "Startup Inc", "job_count": 9},
+        ]
+
+        fig = create_top_companies_chart(sample_companies, max_items=10)
+        self.assertIsInstance(fig, go.Figure)
+        trace = fig.data[0]
+        self.assertEqual(trace.type, "bar")
+        self.assertEqual(trace.orientation, "h")
+
+        # Top company is at the top (last in reversed trace.x)
+        self.assertEqual(list(trace.x), [9, 18, 22])
+        self.assertEqual(trace.customdata[-1], long_name)
+
+        # Truncated display label
+        y_labels = list(trace.y)
+        self.assertTrue(y_labels[-1].endswith("..."))
+        self.assertLessEqual(len(y_labels[-1]), 29)
+
+    def test_create_top_companies_chart_empty_list(self):
+        """Verify empty companies list returns empty chart fallback figure."""
+        fig = create_top_companies_chart([])
+        self.assertEqual(len(fig.data), 0)
+        self.assertIn("No company hiring data available", fig.layout.annotations[0].text)
+
+    def test_create_remote_distribution_chart_valid_with_unspecified(self):
+        """Verify donut chart configuration when remote, non-remote, and unspecified are present."""
+        data = {
+            "total_jobs": 300,
+            "remote_jobs": 30,
+            "non_remote_jobs": 260,
+            "unspecified_jobs": 10,
+            "remote_percentage": 10.0,
+            "non_remote_percentage": 86.7,
+            "unspecified_percentage": 3.3,
+        }
+
+        fig = create_remote_distribution_chart(data)
+        self.assertIsInstance(fig, go.Figure)
+        self.assertEqual(len(fig.data), 1)
+
+        trace = fig.data[0]
+        self.assertEqual(trace.type, "pie")
+        self.assertEqual(trace.hole, 0.6)
+        self.assertEqual(list(trace.labels), ["Remote", "On-Site / Hybrid", "Unspecified"])
+        self.assertEqual(list(trace.values), [30, 260, 10])
+
+        # Center annotation shows total jobs
+        self.assertEqual(len(fig.layout.annotations), 1)
+        self.assertIn("300", fig.layout.annotations[0].text)
+
+    def test_create_remote_distribution_chart_omits_zero_unspecified(self):
+        """Verify unspecified slice is omitted when count is 0 to avoid clutter."""
+        data = {
+            "total_jobs": 100,
+            "remote_jobs": 20,
+            "non_remote_jobs": 80,
+            "unspecified_jobs": 0,
+        }
+
+        fig = create_remote_distribution_chart(data)
+        trace = fig.data[0]
+        self.assertEqual(list(trace.labels), ["Remote", "On-Site / Hybrid"])
+        self.assertEqual(list(trace.values), [20, 80])
+
+    def test_create_remote_distribution_chart_zero_jobs(self):
+        """Verify donut chart handles 0 total jobs safely without crashing."""
+        data = {
+            "total_jobs": 0,
+            "remote_jobs": 0,
+            "non_remote_jobs": 0,
+            "unspecified_jobs": 0,
+        }
+
+        fig = create_remote_distribution_chart(data)
+        self.assertEqual(len(fig.data), 0)
+        self.assertIn("No job listings available", fig.layout.annotations[0].text)
+
+    def test_create_remote_distribution_chart_none_or_empty(self):
+        """Verify None or empty dictionary returns empty chart."""
+        fig_none = create_remote_distribution_chart(None)
+        self.assertEqual(len(fig_none.data), 0)
+
+        fig_empty = create_remote_distribution_chart({})
+        self.assertEqual(len(fig_empty.data), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
