@@ -147,10 +147,79 @@ def get_global_css() -> str:
                 font-family: {FONT_FAMILY};
             }}
 
-            /* Sidebar */
+            /* Streamlit chrome cleanup (preserve sidebar toggle in header) */
+            #MainMenu {{
+                visibility: hidden;
+            }}
+            footer {{
+                visibility: hidden;
+            }}
+            div[data-testid="stDecoration"] {{
+                display: none;
+            }}
+            header[data-testid="stHeader"] {{
+                background-color: transparent;
+            }}
+
+            /* Main content container width and responsive padding */
+            .block-container {{
+                padding-top: 1.75rem;
+                padding-bottom: 2.5rem;
+                padding-left: 2.25rem;
+                padding-right: 2.25rem;
+                max-width: 1380px;
+            }}
+            @media (max-width: 768px) {{
+                .block-container {{
+                    padding-top: 1.25rem;
+                    padding-left: 1rem;
+                    padding-right: 1rem;
+                }}
+            }}
+
+            /* Sidebar shell */
             section[data-testid="stSidebar"] {{
                 background-color: {BG_CARD};
                 border-right: {CARD_BORDER};
+            }}
+            section[data-testid="stSidebar"] .block-container {{
+                padding-top: 1.25rem;
+                padding-bottom: 1.25rem;
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }}
+
+            /* Sidebar navigation buttons */
+            section[data-testid="stSidebar"] .stButton > button {{
+                justify-content: flex-start;
+                border-radius: {RADIUS_MD};
+                padding: 0.5rem 0.75rem;
+                font-size: 0.88rem;
+                box-shadow: none;
+                transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+            }}
+            section[data-testid="stSidebar"] .stButton > button[kind="secondary"] {{
+                background-color: transparent;
+                border: 1px solid transparent;
+                color: {TEXT_SECONDARY};
+                font-weight: 500;
+            }}
+            section[data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover {{
+                background-color: {BG_SUBTLE};
+                color: {TEXT_PRIMARY};
+                border-color: transparent;
+            }}
+            section[data-testid="stSidebar"] .stButton > button[kind="primary"] {{
+                background-color: {ACCENT_PRIMARY_SOFT};
+                border: 1px solid {ACCENT_PRIMARY_BORDER};
+                border-left: 3px solid {ACCENT_PRIMARY};
+                color: {ACCENT_PRIMARY_DARK};
+                font-weight: 600;
+            }}
+            section[data-testid="stSidebar"] .stButton > button[kind="primary"]:hover {{
+                background-color: {ACCENT_PRIMARY_SOFT};
+                border-color: {ACCENT_PRIMARY_BORDER};
+                color: {ACCENT_PRIMARY_DARK};
             }}
 
             /* Headings */
@@ -198,8 +267,8 @@ def get_global_css() -> str:
                 box-shadow: {CARD_SHADOW};
             }}
 
-            /* Buttons */
-            .stButton > button {{
+            /* Main area buttons */
+            .stButton > button[kind="secondary"] {{
                 background-color: {BG_CARD};
                 color: {TEXT_PRIMARY};
                 border: 1px solid {BORDER_STRONG};
@@ -207,10 +276,22 @@ def get_global_css() -> str:
                 font-weight: 500;
                 transition: all 0.15s ease-in-out;
             }}
-            .stButton > button:hover {{
+            .stButton > button[kind="secondary"]:hover {{
                 background-color: {BG_SUBTLE};
                 border-color: {TEXT_MUTED};
                 color: {TEXT_PRIMARY};
+            }}
+            .stButton > button[kind="primary"] {{
+                background-color: {ACCENT_PRIMARY};
+                color: {BG_CARD};
+                border: 1px solid {ACCENT_PRIMARY};
+                border-radius: {RADIUS_MD};
+                font-weight: 500;
+            }}
+            .stButton > button[kind="primary"]:hover {{
+                background-color: {ACCENT_PRIMARY_DARK};
+                border-color: {ACCENT_PRIMARY_DARK};
+                color: {BG_CARD};
             }}
 
             /* Expander */
@@ -220,30 +301,29 @@ def get_global_css() -> str:
                 border-radius: {RADIUS_LG};
             }}
 
-            /* Radio navigation in sidebar */
-            div[data-testid="stRadio"] > div {{
-                gap: 6px;
-            }}
-            div[data-testid="stRadio"] label {{
-                padding: 7px 12px;
-                border-radius: {RADIUS_SM};
-                transition: background-color 0.1s ease;
-            }}
-            div[data-testid="stRadio"] label:hover {{
-                background-color: {BG_SUBTLE};
-            }}
-            div[data-testid="stRadio"] label:has(input:checked) {{
-                background-color: {ACCENT_PRIMARY_SOFT};
-                border-left: 3px solid {ACCENT_PRIMARY};
-                font-weight: 600;
-            }}
-
             /* Subtle horizontal rule */
             hr {{
                 border-color: {BORDER_DEFAULT};
             }}
 
             /* Reusable TechPulse component classes */
+            .tp-page-header {{
+                padding-bottom: 12px;
+                border-bottom: 1px solid {BORDER_DEFAULT};
+                margin-bottom: 16px;
+            }}
+            .tp-page-title {{
+                font-size: 1.5rem;
+                font-weight: 700;
+                color: {TEXT_PRIMARY};
+                letter-spacing: -0.025em;
+                line-height: 1.25;
+            }}
+            .tp-page-subtitle {{
+                font-size: 0.9rem;
+                color: {TEXT_SECONDARY};
+                margin-top: 4px;
+            }}
             .tp-kpi-card {{
                 background-color: {BG_CARD};
                 border: {CARD_BORDER};

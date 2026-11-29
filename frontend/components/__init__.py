@@ -7,11 +7,13 @@ from frontend.components.ui import (
     render_chart_card,
     render_info_card,
     render_kpi_card,
+    render_page_header,
     render_section_header,
 )
 
 __all__ = [
     "render_sidebar",
+    "render_page_header",
     "render_kpi_card",
     "render_section_header",
     "render_chart_card",

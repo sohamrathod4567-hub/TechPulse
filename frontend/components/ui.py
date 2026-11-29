@@ -11,7 +11,7 @@ Provides consistent, token-driven building blocks:
 from __future__ import annotations
 
 import html
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Optional
 
 import streamlit as st
 
@@ -77,6 +77,71 @@ _TONE_STYLES: Dict[str, Dict[str, str]] = {
         "body": TEXT_BODY,
     },
 }
+
+
+def render_page_header(
+    title: str,
+    subtitle: Optional[str] = None,
+    action_label: Optional[str] = None,
+    action_key: Optional[str] = None,
+    action_help: Optional[str] = None,
+    on_action: Optional[Callable[[], None]] = None,
+) -> bool:
+    """
+    Render a standardized SaaS page header with title, subtitle, and optional right action.
+
+    Args:
+        title: Primary page title.
+        subtitle: Optional short descriptive subtitle.
+        action_label: Optional label for right-aligned action button.
+        action_key: Optional Streamlit widget key for the action button.
+        action_help: Optional tooltip for the action button.
+        on_action: Optional callback invoked when the action button is clicked.
+
+    Returns:
+        bool: True if the optional action button was clicked, False otherwise.
+    """
+    safe_title = html.escape(str(title))
+    subtitle_html = (
+        f'<div class="tp-page-subtitle">{html.escape(str(subtitle))}</div>'
+        if subtitle
+        else ""
+    )
+
+    clicked = False
+    if action_label:
+        col_title, col_action = st.columns([5, 1.1])
+        with col_title:
+            st.markdown(
+                f"""
+                <div class="tp-page-header">
+                    <div class="tp-page-title">{safe_title}</div>
+                    {subtitle_html}
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        with col_action:
+            st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
+            clicked = st.button(
+                action_label,
+                key=action_key,
+                help=action_help,
+                on_click=on_action,
+                use_container_width=True,
+            )
+    else:
+        st.markdown(
+            f"""
+            <div class="tp-page-header">
+                <div class="tp-page-title">{safe_title}</div>
+                {subtitle_html}
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    return clicked
 
 
 def render_kpi_card(

@@ -20,6 +20,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+import html
+
 import streamlit as st
 
 from frontend.api.client import (
@@ -28,7 +30,21 @@ from frontend.api.client import (
 )
 from frontend.components.sidebar import render_sidebar
 from frontend.config import APP_TITLE
-from frontend.styles.theme import get_global_css
+from frontend.styles.theme import (
+    ACCENT_PRIMARY,
+    BG_CARD,
+    BG_SUBTLE,
+    BORDER_DEFAULT,
+    CARD_SHADOW_ELEVATED,
+    DANGER,
+    FONT_MONO,
+    RADIUS_LG,
+    RADIUS_SM,
+    TEXT_BODY,
+    TEXT_PRIMARY,
+    TEXT_SECONDARY,
+    get_global_css,
+)
 from frontend.views.job_explorer import (
     render_job_explorer as render_job_explorer_page,
 )
@@ -53,24 +69,25 @@ def configure_page() -> None:
 
 def render_disconnected_state(api_url: str) -> None:
     """Render an informative error screen when the backend API is unreachable."""
+    safe_url = html.escape(str(api_url))
     st.markdown(
         f"""
-        <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-left: 4px solid #ef4444; border-radius: 10px; padding: 24px 28px; margin-top: 20px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);">
-            <div style="font-size: 1.15rem; font-weight: 700; color: #0f172a; letter-spacing: -0.01em;">
+        <div style="background-color: {BG_CARD}; border: 1px solid {BORDER_DEFAULT}; border-left: 4px solid {DANGER}; border-radius: {RADIUS_LG}; padding: 24px 28px; margin-top: 20px; box-shadow: {CARD_SHADOW_ELEVATED};">
+            <div style="font-size: 1.15rem; font-weight: 700; color: {TEXT_PRIMARY}; letter-spacing: -0.01em;">
                 Unable to Connect to Server
             </div>
-            <div style="color: #475569; font-size: 0.92rem; margin-top: 8px; line-height: 1.5;">
-                The TechPulse dashboard cannot reach the backend API at 
-                <code style="background-color: #f1f5f9; color: #0f172a; padding: 2px 6px; border-radius: 4px;">{api_url}</code>.
+            <div style="color: {TEXT_SECONDARY}; font-size: 0.92rem; margin-top: 8px; line-height: 1.5;">
+                The TechPulse dashboard cannot reach the backend API at
+                <code style="background-color: {BG_SUBTLE}; color: {TEXT_PRIMARY}; padding: 2px 6px; border-radius: 4px;">{safe_url}</code>.
             </div>
-            <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 0.85rem; color: #475569;">
-                <div style="font-weight: 600; color: #0f172a; margin-bottom: 6px;">How to fix this:</div>
+            <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid {BORDER_DEFAULT}; font-size: 0.85rem; color: {TEXT_BODY};">
+                <div style="font-weight: 600; color: {TEXT_PRIMARY}; margin-bottom: 6px;">How to fix this:</div>
                 <div>1. Make sure the backend server is running:</div>
-                <div style="background-color: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 12px; margin: 6px 0 10px 0; font-family: monospace; color: #2563eb;">
+                <div style="background-color: {BG_SUBTLE}; border: 1px solid {BORDER_DEFAULT}; border-radius: {RADIUS_SM}; padding: 8px 12px; margin: 6px 0 10px 0; font-family: {FONT_MONO}; color: {ACCENT_PRIMARY};">
                     python -m uvicorn src.techpulse.api.main:app --reload
                 </div>
                 <div>2. If it is running on a different address, update the environment variable:</div>
-                <div style="background-color: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 12px; margin: 6px 0 0 0; font-family: monospace; color: #2563eb;">
+                <div style="background-color: {BG_SUBTLE}; border: 1px solid {BORDER_DEFAULT}; border-radius: {RADIUS_SM}; padding: 8px 12px; margin: 6px 0 0 0; font-family: {FONT_MONO}; color: {ACCENT_PRIMARY};">
                     $env:TECHPULSE_API_URL="http://127.0.0.1:8000"
                 </div>
             </div>

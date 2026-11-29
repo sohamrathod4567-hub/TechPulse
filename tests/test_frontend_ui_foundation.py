@@ -21,7 +21,9 @@ from frontend.components import (
     render_chart_card,
     render_info_card,
     render_kpi_card,
+    render_page_header,
     render_section_header,
+    render_sidebar,
 )
 from frontend.styles import (
     ACCENT_PRIMARY,
@@ -124,6 +126,47 @@ class TestFrontendUIFoundation(unittest.TestCase):
             html_out = mock_markdown.call_args[0][0]
             self.assertIn(f"Title {tone}", html_out)
             self.assertIn("Body &lt;script&gt;", html_out)
+
+    @patch("streamlit.button", return_value=True)
+    @patch("streamlit.markdown")
+    @patch("streamlit.columns")
+    def test_render_page_header_with_action(self, mock_columns, mock_markdown, mock_button):
+        """Verify render_page_header renders title, subtitle, and optional action button."""
+        mock_col = MagicMock()
+        mock_columns.return_value = [mock_col, mock_col]
+        clicked = render_page_header(
+            title="Market Overview",
+            subtitle="Macro summary",
+            action_label="Refresh Data",
+            action_key="btn_test",
+        )
+        self.assertTrue(clicked)
+        html_out = mock_markdown.call_args_list[0][0][0]
+        self.assertIn("Market Overview", html_out)
+        self.assertIn("Macro summary", html_out)
+        mock_button.assert_called_once()
+
+    @patch("streamlit.button", return_value=False)
+    @patch("streamlit.markdown")
+    @patch("streamlit.sidebar", new_callable=MagicMock)
+    def test_render_sidebar_navigation_and_status(self, mock_sidebar, mock_markdown, mock_button):
+        """Verify render_sidebar renders 4 nav buttons, branding, and API status."""
+        mock_sidebar.__enter__ = MagicMock(return_value=mock_sidebar)
+        mock_sidebar.__exit__ = MagicMock(return_value=False)
+        mock_client = MagicMock()
+        mock_client.base_url = "http://127.0.0.1:8000"
+        fake_state = {}
+
+        with patch("frontend.components.sidebar.st.session_state", fake_state):
+            selected = render_sidebar(mock_client, is_healthy=True)
+
+        self.assertEqual(selected, "Market Overview")
+        self.assertEqual(mock_button.call_count, 4)
+        # Active item uses type="primary", others use type="secondary"
+        self.assertEqual(mock_button.call_args_list[0].kwargs["type"], "primary")
+        self.assertEqual(mock_button.call_args_list[1].kwargs["type"], "secondary")
+        footer_html = mock_markdown.call_args_list[-1][0][0]
+        self.assertIn("API Connected", footer_html)
 
 
 if __name__ == "__main__":

@@ -30,6 +30,7 @@ from frontend.styles.theme import (
     CHART_BAR_MUTED_LIGHT,
     FONT_FAMILY,
     PLOT_BG_COLOR,
+    TEXT_BODY,
     TEXT_PRIMARY,
     TEXT_SECONDARY,
 )
@@ -118,13 +119,14 @@ def create_top_titles_chart(
                 opacity=0.9,
             ),
             text=counts,
-            textposition="auto",
-            textfont=dict(color="#ffffff", size=12, family=FONT_FAMILY),
+            textposition="outside",
+            cliponaxis=False,
+            textfont=dict(color=TEXT_BODY, size=12, family=FONT_FAMILY),
             hovertemplate="<b>%{customdata}</b><br>Openings: %{x:,}<extra></extra>",
         )
     )
 
-    chart_height = max(320, 32 * len(items) + 60)
+    chart_height = 360
 
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
@@ -714,13 +716,14 @@ def create_top_companies_chart(
                 opacity=0.9,
             ),
             text=counts,
-            textposition="auto",
-            textfont=dict(color="#ffffff", size=12, family=FONT_FAMILY),
+            textposition="outside",
+            cliponaxis=False,
+            textfont=dict(color=TEXT_BODY, size=12, family=FONT_FAMILY),
             hovertemplate="<b>%{customdata}</b><br>Openings: %{x:,}<extra></extra>",
         )
     )
 
-    chart_height = max(320, 32 * len(items) + 60)
+    chart_height = 360
 
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
@@ -1326,7 +1329,7 @@ def create_remote_distribution_chart(remote_data: Optional[Dict[str, Any]]) -> g
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
-        height=340,
+        height=360,
         margin=dict(l=20, r=20, t=20, b=40),
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
         legend=dict(
