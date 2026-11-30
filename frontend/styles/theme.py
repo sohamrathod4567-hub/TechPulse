@@ -66,7 +66,7 @@ CHART_BAR_MUTED_LIGHT = "#CBD5E1"
 # ---------------------------------------------------------------------------
 
 FONT_FAMILY = (
-    '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
+    '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
 )
 FONT_MONO = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace'
 
@@ -140,11 +140,14 @@ def get_global_css() -> str:
     """
     return f"""
         <style>
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
             /* Global canvas and typography */
             .stApp {{
                 background-color: {BG_APP};
                 color: {TEXT_PRIMARY};
                 font-family: {FONT_FAMILY};
+                -webkit-font-smoothing: antialiased;
             }}
 
             /* Streamlit chrome cleanup (preserve sidebar toggle in header) */
@@ -266,6 +269,11 @@ def get_global_css() -> str:
                 border-radius: {RADIUS_XL} !important;
                 box-shadow: {CARD_SHADOW};
             }}
+            div[data-testid="stVerticalBlockBorderWrapper"] div[data-testid="stPlotlyChart"] {{
+                border: none;
+                box-shadow: none;
+                padding: 0;
+            }}
 
             /* Main area buttons */
             .stButton > button[kind="secondary"] {{
@@ -294,11 +302,27 @@ def get_global_css() -> str:
                 color: {BG_CARD};
             }}
 
-            /* Expander */
+            /* Expander & Inputs */
             div[data-testid="stExpander"] {{
                 background-color: {BG_CARD};
                 border: {CARD_BORDER};
                 border-radius: {RADIUS_LG};
+            }}
+            div[data-testid="stTextInput"] input,
+            div[data-baseweb="select"] > div {{
+                background-color: {BG_CARD} !important;
+                border-color: {BORDER_DEFAULT} !important;
+                border-radius: {RADIUS_MD} !important;
+                transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            }}
+            div[data-testid="stTextInput"] input:focus {{
+                border-color: {ACCENT_PRIMARY} !important;
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+            }}
+            div[data-testid="stDataFrame"] {{
+                border: {CARD_BORDER};
+                border-radius: {RADIUS_LG};
+                overflow: hidden;
             }}
 
             /* Subtle horizontal rule */
@@ -329,7 +353,23 @@ def get_global_css() -> str:
                 border: {CARD_BORDER};
                 border-radius: {RADIUS_LG};
                 padding: 16px 20px;
+                min-height: 112px;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
                 box-shadow: {CARD_SHADOW};
+                transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+            }}
+            .tp-kpi-card:hover {{
+                border-color: {BORDER_STRONG};
+                box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+                transform: translateY(-1px);
+            }}
+            .tp-kpi-header {{
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
             }}
             .tp-kpi-label {{
                 font-size: 0.74rem;
@@ -342,6 +382,7 @@ def get_global_css() -> str:
                 font-size: {FONT_SIZE_KPI};
                 font-weight: 700;
                 color: {TEXT_PRIMARY};
+                font-variant-numeric: tabular-nums;
                 margin-top: 4px;
                 line-height: 1.2;
             }}

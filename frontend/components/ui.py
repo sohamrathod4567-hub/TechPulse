@@ -144,11 +144,21 @@ def render_page_header(
     return clicked
 
 
+_KPI_ICONS: Dict[str, str] = {
+    "jobs": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>',
+    "remote": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+    "companies": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/></svg>',
+    "locations": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+    "trend": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
+}
+
+
 def render_kpi_card(
     label: str,
     value: str,
     delta: Optional[str] = None,
     help_text: Optional[str] = None,
+    icon: Optional[str] = None,
 ) -> None:
     """
     Render a styled KPI metric card using centralized TechPulse tokens.
@@ -158,6 +168,7 @@ def render_kpi_card(
         value: Formatted primary metric value (e.g. '300').
         delta: Optional secondary badge/subtext (e.g. '4.0% of total').
         help_text: Optional tooltip attribute on the card container.
+        icon: Optional icon key ('jobs', 'remote', 'companies', 'locations', 'trend').
     """
     safe_label = html.escape(str(label))
     safe_value = html.escape(str(value))
@@ -167,11 +178,20 @@ def render_kpi_card(
         if delta
         else ""
     )
+    svg = _KPI_ICONS.get(icon or "", "")
+    icon_html = (
+        f'<span style="color: {ACCENT_PRIMARY}; display: inline-flex; align-items: center;">{svg}</span>'
+        if svg
+        else ""
+    )
 
     st.markdown(
         f"""
         <div class="tp-kpi-card"{title_attr}>
-            <div class="tp-kpi-label">{safe_label}</div>
+            <div class="tp-kpi-header">
+                <div class="tp-kpi-label">{safe_label}</div>
+                {icon_html}
+            </div>
             <div class="tp-kpi-value">{safe_value}</div>
             {delta_html}
         </div>

@@ -79,10 +79,10 @@ class TestFrontendMarketOverview(unittest.TestCase):
             self.fail(f"clear_market_overview_cache raised an unexpected exception: {exc}")
 
     @patch("streamlit.error")
-    @patch("streamlit.metric")
+    @patch("frontend.views.market_overview.render_kpi_card")
     @patch("streamlit.columns")
-    def test_render_kpi_cards_success(self, mock_columns, mock_metric, mock_error):
-        """Verify render_kpi_cards renders 4 metrics with expected values and formatting."""
+    def test_render_kpi_cards_success(self, mock_columns, mock_kpi_card, mock_error):
+        """Verify render_kpi_cards renders 4 KPI cards with expected values and formatting."""
         mock_col = MagicMock()
         mock_columns.return_value = [mock_col, mock_col, mock_col, mock_col]
 
@@ -99,32 +99,30 @@ class TestFrontendMarketOverview(unittest.TestCase):
 
         render_kpi_cards(overview, remote)
         mock_error.assert_not_called()
-        self.assertEqual(mock_metric.call_count, 4)
+        self.assertEqual(mock_kpi_card.call_count, 4)
 
-        # Check Total Jobs metric call
-        first_call = mock_metric.call_args_list[0]
+        first_call = mock_kpi_card.call_args_list[0]
         self.assertEqual(first_call.kwargs["label"], "Total Jobs")
         self.assertEqual(first_call.kwargs["value"], "300")
 
-        # Check Remote Jobs metric call
-        second_call = mock_metric.call_args_list[1]
+        second_call = mock_kpi_card.call_args_list[1]
         self.assertEqual(second_call.kwargs["label"], "Remote Jobs")
         self.assertEqual(second_call.kwargs["value"], "15")
         self.assertEqual(second_call.kwargs["delta"], "5.0% of total")
 
     @patch("streamlit.error")
-    @patch("streamlit.metric")
-    def test_render_kpi_cards_error_isolation(self, mock_metric, mock_error):
+    @patch("frontend.views.market_overview.render_kpi_card")
+    def test_render_kpi_cards_error_isolation(self, mock_kpi_card, mock_error):
         """Verify render_kpi_cards displays error and does not render misleading 0 metrics when error occurs."""
         render_kpi_cards(None, None, overview_err="Backend connection timeout")
         mock_error.assert_called_once()
         self.assertIn("Backend connection timeout", mock_error.call_args[0][0])
-        mock_metric.assert_not_called()
+        mock_kpi_card.assert_not_called()
 
     @patch("streamlit.error")
-    @patch("streamlit.metric")
+    @patch("frontend.views.market_overview.render_kpi_card")
     @patch("streamlit.columns")
-    def test_render_kpi_cards_zero_jobs_handles_percentage(self, mock_columns, mock_metric, mock_error):
+    def test_render_kpi_cards_zero_jobs_handles_percentage(self, mock_columns, mock_kpi_card, mock_error):
         """Verify zero total jobs is handled safely without division by zero."""
         mock_col = MagicMock()
         mock_columns.return_value = [mock_col, mock_col, mock_col, mock_col]
@@ -139,42 +137,61 @@ class TestFrontendMarketOverview(unittest.TestCase):
 
         render_kpi_cards(overview, remote)
         mock_error.assert_not_called()
-        self.assertEqual(mock_metric.call_count, 4)
+        self.assertEqual(mock_kpi_card.call_count, 4)
 
-    @patch("streamlit.info")
+    @patch("frontend.views.market_overview.render_info_card")
+    @patch("frontend.views.market_overview.render_kpi_card")
+    @patch("frontend.views.market_overview.render_section_header")
     @patch("streamlit.markdown")
-    def test_render_market_summary_success(self, mock_markdown, mock_info):
-        """Verify market summary renders formatted HTML with dynamic values from API."""
+    @patch("streamlit.columns")
+    def test_render_market_summary_success(
+        self,
+        mock_columns,
+        mock_markdown,
+        mock_section_header,
+        mock_kpi_card,
+        mock_info_card,
+    ):
+        """Verify market summary renders 4 insight KPI cards and dataset snapshot info card."""
+        mock_col = MagicMock()
+        mock_columns.return_value = [mock_col, mock_col, mock_col, mock_col]
+
         overview = {
             "total_jobs": 300,
             "remote_jobs": 12,
             "unique_companies": 179,
             "unique_locations": 108,
+            "jobs_with_location": 290,
         }
         remote = {
             "remote_percentage": 4.0,
             "non_remote_percentage": 96.0,
         }
+        companies = {
+            "companies": [{"company_name": "Setsales", "job_count": 16}]
+        }
 
-        render_market_summary(overview, remote)
-        mock_info.assert_not_called()
-        self.assertTrue(mock_markdown.called)
+        render_market_summary(overview, remote, companies_data=companies)
+        mock_section_header.assert_called_once()
+        self.assertEqual(mock_kpi_card.call_count, 4)
+        mock_info_card.assert_called_once()
+        body_text = mock_info_card.call_args.kwargs["body"]
+        self.assertIn("300", body_text)
+        self.assertIn("179", body_text)
+        self.assertIn("108", body_text)
+        self.assertIn("4.0%", body_text)
+        self.assertIn("96.0%", body_text)
 
-        # Check that the summary HTML contains the actual data
-        summary_html = mock_markdown.call_args[0][0]
-        self.assertIn("300", summary_html)
-        self.assertIn("179", summary_html)
-        self.assertIn("108", summary_html)
-        self.assertIn("4.0%", summary_html)
-        self.assertIn("96.0%", summary_html)
-
-    @patch("streamlit.info")
-    @patch("streamlit.markdown")
-    def test_render_market_summary_none_overview(self, mock_markdown, mock_info):
-        """Verify market summary displays info notice when overview data is missing."""
+    @patch("frontend.views.market_overview.render_info_card")
+    @patch("frontend.views.market_overview.render_section_header")
+    def test_render_market_summary_none_overview(
+        self, mock_section_header, mock_info_card
+    ):
+        """Verify market summary displays warning card when overview data is missing."""
         render_market_summary(None, None)
-        mock_info.assert_called_once()
-        self.assertIn("unavailable", mock_info.call_args[0][0])
+        mock_info_card.assert_called_once()
+        self.assertEqual(mock_info_card.call_args.kwargs["tone"], "warning")
+        self.assertIn("unavailable", mock_info_card.call_args.kwargs["title"].lower())
 
 
 if __name__ == "__main__":

@@ -2,14 +2,13 @@
 Job Explorer View for TechPulse Frontend Dashboard.
 
 Renders:
-- Header with Title, Beginner-Friendly Subtitle, and Refresh Data Button
-- Collapsible Quick Guide for new users
-- Server-side Search and Filter Controls (Title, Company, Location, Remote Status, Clear Filters)
-- Paginated Job Listing Cards (20 per page, Previous/Next controls, automatic page reset on filter change)
+- Standardized Page Header with Refresh Data action
+- Bordered Search and Filter Controls (Title, Company, Location, Remote Status, Clear Filters)
+- Unified Job Listing Cards (20 per page, Previous/Next controls, automatic page reset)
 - Job Details Panel via GET /jobs/{job_id} with formatted description, tags, job types,
   and validated Apply / View Original Posting link
 
-Adheres strictly to the TechPulse light, clean SaaS theme and zero-emoji policy.
+Adheres strictly to the TechPulse design system and zero-emoji policy.
 """
 
 from __future__ import annotations
@@ -27,6 +26,20 @@ from frontend.api.client import (
     APIResponseError,
     TechPulseAPIError,
     TechPulseClient,
+)
+from frontend.components.ui import render_page_header, render_section_header
+from frontend.styles.theme import (
+    ACCENT_PRIMARY,
+    ACCENT_PRIMARY_BORDER,
+    ACCENT_PRIMARY_DARK,
+    ACCENT_PRIMARY_SOFT,
+    BG_APP,
+    BG_SUBTLE,
+    BORDER_DEFAULT,
+    BORDER_STRONG,
+    TEXT_BODY,
+    TEXT_PRIMARY,
+    TEXT_SECONDARY,
 )
 
 logger = logging.getLogger("techpulse.frontend.views.job_explorer")
@@ -201,37 +214,16 @@ def apply_filter_change_reset(
 
 
 def render_header() -> None:
-    """Render the view header, plain-English subtitle, and refresh button."""
-    col_title, col_action = st.columns([5, 1])
-
-    with col_title:
-        st.subheader("Job Explorer")
-        st.caption(
-            "Search, filter, and inspect individual technical job postings from the live database."
-        )
-
-    with col_action:
-        st.markdown("<div style='height: 4px;'></div>", unsafe_allow_html=True)
-        if st.button(
-            "Refresh Data",
-            key="btn_refresh_job_explorer",
-            use_container_width=True,
-            help="Fetch the latest job listings while keeping your active filters",
-        ):
-            clear_job_explorer_cache()
-            st.rerun()
-
-
-def render_quick_guide() -> None:
-    """Render a collapsible quick-start guide for first-time users."""
-    with st.expander("New here? How to use Job Explorer", expanded=False):
-        st.markdown(
-            """
-            - **Search & Filter:** Type a job title, company, or city, or filter by remote work status. Filters query the server directly.
-            - **Browse Pages:** Results load 20 listings at a time. Use **Previous** and **Next** to move through pages.
-            - **Inspect Full Details:** Click **View Details** on any job card to read the full description, tags, and open the original posting link.
-            """
-        )
+    """Render the Job Explorer page header and refresh button."""
+    if render_page_header(
+        title="Job Explorer",
+        subtitle="Search, filter, and inspect individual technical job postings from the live database.",
+        action_label="Refresh Data",
+        action_key="btn_refresh_job_explorer",
+        action_help="Fetch the latest job listings while keeping your active filters",
+    ):
+        clear_job_explorer_cache()
+        st.rerun()
 
 
 def _reset_job_filters() -> None:
@@ -246,7 +238,7 @@ def _reset_job_filters() -> None:
 
 def render_search_filters() -> Tuple[Optional[str], Optional[str], Optional[str], Optional[bool]]:
     """
-    Render search inputs, remote selector, and Clear Filters action.
+    Render search inputs, remote selector, and Clear Filters action inside a unified card.
 
     Returns:
         Tuple of (title, company, location, remote_bool).
@@ -262,40 +254,41 @@ def render_search_filters() -> Tuple[Optional[str], Optional[str], Optional[str]
         if key not in st.session_state:
             st.session_state[key] = default
 
-    col1, col2, col3, col4, col5 = st.columns([2, 2, 2, 1.5, 1.2])
+    with st.container(border=True):
+        col1, col2, col3, col4, col5 = st.columns([2, 2, 2, 1.5, 1.2])
 
-    with col1:
-        st.text_input(
-            label="Job Title",
-            placeholder="e.g. Python, Backend, Data",
-            key="je_filter_title",
-        )
-    with col2:
-        st.text_input(
-            label="Company",
-            placeholder="e.g. Setsales, Bjak",
-            key="je_filter_company",
-        )
-    with col3:
-        st.text_input(
-            label="Location",
-            placeholder="e.g. Paris, Berlin",
-            key="je_filter_location",
-        )
-    with col4:
-        st.selectbox(
-            label="Remote Work",
-            options=REMOTE_FILTER_OPTIONS,
-            key="je_filter_remote",
-        )
-    with col5:
-        st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
-        st.button(
-            "Clear Filters",
-            key="btn_clear_job_filters",
-            use_container_width=True,
-            on_click=_reset_job_filters,
-        )
+        with col1:
+            st.text_input(
+                label="Job Title",
+                placeholder="e.g. Python, Backend, Data",
+                key="je_filter_title",
+            )
+        with col2:
+            st.text_input(
+                label="Company",
+                placeholder="e.g. Setsales, Bjak",
+                key="je_filter_company",
+            )
+        with col3:
+            st.text_input(
+                label="Location",
+                placeholder="e.g. Paris, Berlin",
+                key="je_filter_location",
+            )
+        with col4:
+            st.selectbox(
+                label="Remote Work",
+                options=REMOTE_FILTER_OPTIONS,
+                key="je_filter_remote",
+            )
+        with col5:
+            st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+            st.button(
+                "Clear Filters",
+                key="btn_clear_job_filters",
+                use_container_width=True,
+                on_click=_reset_job_filters,
+            )
 
     title_val = normalize_filter_text(st.session_state["je_filter_title"])
     company_val = normalize_filter_text(st.session_state["je_filter_company"])
@@ -306,7 +299,7 @@ def render_search_filters() -> Tuple[Optional[str], Optional[str], Optional[str]
 
 
 def render_job_card(job: Dict[str, Any]) -> None:
-    """Render a compact, readable job listing card with View Details button."""
+    """Render a unified bordered job listing card with integrated View Details button."""
     job_id = job.get("id")
     title = html.escape(str(job.get("title") or "Untitled Position"))
     company = html.escape(str(job.get("company_name") or "Unknown Company"))
@@ -317,45 +310,44 @@ def render_job_card(job: Dict[str, Any]) -> None:
     posted_label = html.escape(format_posting_date(job.get("created_at") or job.get("inserted_at")))
 
     if remote_label == "Remote":
-        badge_bg, badge_border, badge_fg = "#eff6ff", "#bfdbfe", "#1d4ed8"
+        badge_bg, badge_border, badge_fg = ACCENT_PRIMARY_SOFT, ACCENT_PRIMARY_BORDER, ACCENT_PRIMARY_DARK
     elif remote_label == "Non-remote":
-        badge_bg, badge_border, badge_fg = "#f1f5f9", "#cbd5e1", "#334155"
+        badge_bg, badge_border, badge_fg = BG_SUBTLE, BORDER_STRONG, TEXT_BODY
     else:
-        badge_bg, badge_border, badge_fg = "#f8fafc", "#e2e8f0", "#64748b"
+        badge_bg, badge_border, badge_fg = BG_APP, BORDER_DEFAULT, TEXT_SECONDARY
 
-    col_info, col_action = st.columns([5, 1.2])
-    with col_info:
-        st.markdown(
-            f"""
-            <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
-                    <div>
-                        <div style="font-size: 1.02rem; font-weight: 600; color: #0f172a;">{title}</div>
-                        <div style="font-size: 0.88rem; font-weight: 500; color: #2563eb; margin-top: 2px;">{company}</div>
+    with st.container(border=True):
+        col_info, col_action = st.columns([5, 1.2])
+        with col_info:
+            st.markdown(
+                f"""
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <span style="font-size: 1.02rem; font-weight: 600; color: {TEXT_PRIMARY};">{title}</span>
+                        <span style="background-color: {badge_bg}; border: 1px solid {badge_border}; color: {badge_fg}; font-size: 0.72rem; font-weight: 600; padding: 2px 10px; border-radius: 999px;">
+                            {remote_label}
+                        </span>
                     </div>
-                    <span style="background-color: {badge_bg}; border: 1px solid {badge_border}; color: {badge_fg}; font-size: 0.74rem; font-weight: 600; padding: 3px 10px; border-radius: 999px;">
-                        {remote_label}
-                    </span>
+                    <div style="font-size: 0.88rem; font-weight: 500; color: {ACCENT_PRIMARY}; margin-top: 3px;">{company}</div>
+                    <div style="display: flex; gap: 18px; flex-wrap: wrap; margin-top: 8px; font-size: 0.82rem; color: {TEXT_SECONDARY};">
+                        <div><strong style="color: {TEXT_BODY};">Location:</strong> {location}</div>
+                        <div><strong style="color: {TEXT_BODY};">Type:</strong> {job_types_label}</div>
+                        <div><strong style="color: {TEXT_BODY};">Posted:</strong> {posted_label}</div>
+                    </div>
                 </div>
-                <div style="display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; font-size: 0.82rem; color: #64748b;">
-                    <div><strong style="color: #334155;">Location:</strong> {location}</div>
-                    <div><strong style="color: #334155;">Type:</strong> {job_types_label}</div>
-                    <div><strong style="color: #334155;">Posted:</strong> {posted_label}</div>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+                """,
+                unsafe_allow_html=True,
+            )
 
-    with col_action:
-        st.markdown("<div style='height: 18px;'></div>", unsafe_allow_html=True)
-        if job_id is not None and st.button(
-            "View Details",
-            key=f"btn_view_job_{job_id}",
-            use_container_width=True,
-        ):
-            st.session_state["je_selected_job_id"] = int(job_id)
-            st.rerun()
+        with col_action:
+            st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
+            if job_id is not None and st.button(
+                "View Details",
+                key=f"btn_view_job_{job_id}",
+                use_container_width=True,
+            ):
+                st.session_state["je_selected_job_id"] = int(job_id)
+                st.rerun()
 
 
 def render_job_details_panel(client: TechPulseClient, job_id: int) -> None:
@@ -396,22 +388,23 @@ def render_job_details_panel(client: TechPulseClient, job_id: int) -> None:
         else "None listed"
     )
 
-    st.markdown(
-        f"""
-        <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 22px 24px; margin-top: 8px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);">
-            <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a;">{title}</div>
-            <div style="font-size: 0.98rem; font-weight: 600; color: #2563eb; margin-top: 4px;">{company}</div>
-            <div style="display: grid; grid-template-columns: repeat(2, minmax(180px, 1fr)); gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #e2e8f0; font-size: 0.86rem; color: #475569;">
-                <div><strong style="color: #0f172a;">Location:</strong> {location}</div>
-                <div><strong style="color: #0f172a;">Remote Status:</strong> {remote_label}</div>
-                <div><strong style="color: #0f172a;">Job Types:</strong> {job_types_label}</div>
-                <div><strong style="color: #0f172a;">Posting Date:</strong> {posted_label}</div>
-                <div style="grid-column: 1 / -1;"><strong style="color: #0f172a;">Tags:</strong> {tags_label}</div>
+    with st.container(border=True):
+        st.markdown(
+            f"""
+            <div>
+                <div style="font-size: 1.25rem; font-weight: 700; color: {TEXT_PRIMARY};">{title}</div>
+                <div style="font-size: 0.98rem; font-weight: 600; color: {ACCENT_PRIMARY}; margin-top: 4px;">{company}</div>
+                <div style="display: grid; grid-template-columns: repeat(2, minmax(180px, 1fr)); gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid {BORDER_DEFAULT}; font-size: 0.86rem; color: {TEXT_SECONDARY};">
+                    <div><strong style="color: {TEXT_PRIMARY};">Location:</strong> {location}</div>
+                    <div><strong style="color: {TEXT_PRIMARY};">Remote Status:</strong> {remote_label}</div>
+                    <div><strong style="color: {TEXT_PRIMARY};">Job Types:</strong> {job_types_label}</div>
+                    <div><strong style="color: {TEXT_PRIMARY};">Posting Date:</strong> {posted_label}</div>
+                    <div style="grid-column: 1 / -1;"><strong style="color: {TEXT_PRIMARY};">Tags:</strong> {tags_label}</div>
+                </div>
             </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+            """,
+            unsafe_allow_html=True,
+        )
 
     raw_url = job_detail.get("url")
     if is_valid_http_url(raw_url):
@@ -424,31 +417,21 @@ def render_job_details_panel(client: TechPulseClient, job_id: int) -> None:
         st.info("Original application URL is not available for this job listing.")
 
     st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
-    st.markdown(
-        """
-        <div style="font-size: 1.0rem; font-weight: 600; color: #0f172a; margin-bottom: 8px;">
-            Job Description
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
 
-    paragraphs = format_description_paragraphs(job_detail.get("description"))
-    if not paragraphs:
-        st.info("No description was provided for this job listing.")
-    else:
-        escaped_paragraphs = "".join(
-            f"<p style='margin-bottom: 10px; line-height: 1.6; color: #334155;'>{html.escape(p)}</p>"
-            for p in paragraphs
-        )
-        st.markdown(
-            f"""
-            <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px 24px; font-size: 0.9rem;">
-                {escaped_paragraphs}
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+    with st.container(border=True):
+        render_section_header("Job Description", margin_bottom="8px")
+        paragraphs = format_description_paragraphs(job_detail.get("description"))
+        if not paragraphs:
+            st.info("No description was provided for this job listing.")
+        else:
+            escaped_paragraphs = "".join(
+                f"<p style='margin-bottom: 10px; line-height: 1.65; color: {TEXT_BODY};'>{html.escape(p)}</p>"
+                for p in paragraphs
+            )
+            st.markdown(
+                f"<div style='font-size: 0.9rem;'>{escaped_paragraphs}</div>",
+                unsafe_allow_html=True,
+            )
 
 
 def render_pagination_controls(pagination: Dict[str, Any]) -> None:
@@ -468,9 +451,9 @@ def render_pagination_controls(pagination: Dict[str, Any]) -> None:
     with col_status:
         st.markdown(
             f"""
-            <div style="text-align: center; padding-top: 8px; font-size: 0.86rem; color: #475569;">
-                Page <strong style="color: #0f172a;">{pagination['page']}</strong> of
-                <strong style="color: #0f172a;">{pagination['total_pages']}</strong>
+            <div style="text-align: center; padding-top: 8px; font-size: 0.86rem; color: {TEXT_SECONDARY};">
+                Page <strong style="color: {TEXT_PRIMARY};">{pagination['page']}</strong> of
+                <strong style="color: {TEXT_PRIMARY};">{pagination['total_pages']}</strong>
             </div>
             """,
             unsafe_allow_html=True,
@@ -504,8 +487,6 @@ def render_job_explorer(client: TechPulseClient) -> None:
     - GET /jobs/{job_id} (individual job detail view)
     """
     render_header()
-    render_quick_guide()
-    st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
 
     active_filters = render_search_filters()
     current_page, updated_last_filters = apply_filter_change_reset(
@@ -563,9 +544,9 @@ def render_job_explorer(client: TechPulseClient) -> None:
 
     st.markdown(
         f"""
-        <div style="font-size: 0.86rem; color: #475569; margin: 6px 0 12px 0;">
-            Showing <strong style="color: #0f172a;">{pagination['start_item']}-{pagination['end_item']}</strong>
-            of <strong style="color: #0f172a;">{total_results:,}</strong> matching jobs
+        <div style="font-size: 0.86rem; color: {TEXT_SECONDARY}; margin: 10px 0 12px 0;">
+            Showing <strong style="color: {TEXT_PRIMARY};">{pagination['start_item']}-{pagination['end_item']}</strong>
+            of <strong style="color: {TEXT_PRIMARY};">{total_results:,}</strong> matching jobs
         </div>
         """,
         unsafe_allow_html=True,

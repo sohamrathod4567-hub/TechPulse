@@ -244,10 +244,10 @@ class TestFrontendLocationIntelligence(unittest.TestCase):
 
     # 10. API failures and edge cases
     @patch("streamlit.error")
-    @patch("streamlit.metric")
+    @patch("frontend.views.location_intelligence.render_kpi_card")
     @patch("streamlit.columns")
     def test_render_location_kpis_partial_failure_no_fake_zeros(
-        self, mock_columns, mock_metric, mock_error
+        self, mock_columns, mock_kpi_card, mock_error
     ):
         """Verify partial API failure displays error without misleading zero values."""
         mock_col = MagicMock()
@@ -266,7 +266,7 @@ class TestFrontendLocationIntelligence(unittest.TestCase):
         mock_error.assert_called_once()
         self.assertIn("Overview timeout", mock_error.call_args[0][0])
         # Only 3 location-derived KPIs should render; known-location count must not show 0
-        self.assertEqual(mock_metric.call_count, 3)
+        self.assertEqual(mock_kpi_card.call_count, 3)
 
     @patch("streamlit.info")
     @patch("streamlit.selectbox")

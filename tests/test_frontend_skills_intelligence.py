@@ -104,9 +104,9 @@ class TestFrontendSkillsIntelligence(unittest.TestCase):
         self.assertEqual(prepare_skills_table_rows(None), [])
 
     @patch("streamlit.error")
-    @patch("streamlit.metric")
+    @patch("frontend.views.skills_intelligence.render_kpi_card")
     @patch("streamlit.columns")
-    def test_render_kpi_cards_success(self, mock_columns, mock_metric, mock_error):
+    def test_render_kpi_cards_success(self, mock_columns, mock_kpi_card, mock_error):
         """Verify KPI cards render Total Active Skills (57, not 66), Categories, and Associations."""
         mock_col = MagicMock()
         mock_columns.return_value = [mock_col, mock_col, mock_col]
@@ -122,25 +122,25 @@ class TestFrontendSkillsIntelligence(unittest.TestCase):
 
         render_kpi_cards(skills_data, categories_data)
         mock_error.assert_not_called()
-        self.assertEqual(mock_metric.call_count, 3)
+        self.assertEqual(mock_kpi_card.call_count, 3)
 
-        self.assertEqual(mock_metric.call_args_list[0].kwargs["label"], "Total Active Skills")
-        self.assertEqual(mock_metric.call_args_list[0].kwargs["value"], "57")
+        self.assertEqual(mock_kpi_card.call_args_list[0].kwargs["label"], "Total Active Skills")
+        self.assertEqual(mock_kpi_card.call_args_list[0].kwargs["value"], "57")
 
-        self.assertEqual(mock_metric.call_args_list[1].kwargs["label"], "Total Skill Categories")
-        self.assertEqual(mock_metric.call_args_list[1].kwargs["value"], "9")
+        self.assertEqual(mock_kpi_card.call_args_list[1].kwargs["label"], "Total Skill Categories")
+        self.assertEqual(mock_kpi_card.call_args_list[1].kwargs["value"], "9")
 
         self.assertEqual(
-            mock_metric.call_args_list[2].kwargs["label"],
+            mock_kpi_card.call_args_list[2].kwargs["label"],
             "Total Job-Skill Associations",
         )
-        self.assertEqual(mock_metric.call_args_list[2].kwargs["value"], "481")
+        self.assertEqual(mock_kpi_card.call_args_list[2].kwargs["value"], "481")
 
     @patch("streamlit.error")
-    @patch("streamlit.metric")
+    @patch("frontend.views.skills_intelligence.render_kpi_card")
     @patch("streamlit.columns")
     def test_render_kpi_cards_partial_api_failure_no_fake_zeros(
-        self, mock_columns, mock_metric, mock_error
+        self, mock_columns, mock_kpi_card, mock_error
     ):
         """Verify failed endpoint displays error and never renders fake zero values."""
         mock_col = MagicMock()
@@ -155,11 +155,11 @@ class TestFrontendSkillsIntelligence(unittest.TestCase):
         mock_error.assert_called_once()
         self.assertIn("Timeout error", mock_error.call_args[0][0])
         # Only the 2 category-based KPIs should render; active skills must not render 0
-        self.assertEqual(mock_metric.call_count, 2)
+        self.assertEqual(mock_kpi_card.call_count, 2)
 
     @patch("streamlit.error")
-    @patch("streamlit.metric")
-    def test_render_kpi_cards_total_failure(self, mock_metric, mock_error):
+    @patch("frontend.views.skills_intelligence.render_kpi_card")
+    def test_render_kpi_cards_total_failure(self, mock_kpi_card, mock_error):
         """Verify both endpoints failing renders consolidated error without metrics."""
         render_kpi_cards(
             None,
@@ -168,7 +168,7 @@ class TestFrontendSkillsIntelligence(unittest.TestCase):
             categories_err="Connection refused",
         )
         mock_error.assert_called_once()
-        mock_metric.assert_not_called()
+        mock_kpi_card.assert_not_called()
 
     @patch("streamlit.error")
     @patch("streamlit.dataframe")

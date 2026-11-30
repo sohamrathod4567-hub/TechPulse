@@ -1,16 +1,14 @@
 """
-Market Overview View for TechPulse Frontend Dashboard.
+Market Overview View for TechPulse Frontend Dashboard (Stage 3 Redesign).
 
-Renders:
-- Header with Title, Beginner-Friendly Subtitle, and Refresh Data Button
-- Optional Quick Guide for new users
-- 4 High-level KPI Cards (Total Jobs, Remote Jobs %, Companies, Locations)
-- Top 10 Job Titles (Interactive horizontal bar chart)
-- Top 10 Hiring Companies (Interactive horizontal bar chart)
-- Remote Work Distribution (Interactive donut chart)
-- Compact Market Summary section
+Layout:
+A. Dashboard Header (Title, Subtitle, Refresh Data button)
+B. KPI Section (Total Jobs, Remote Jobs, Companies, Locations)
+C. Main Analytics Section (2-column: Top Hiring Job Titles & Remote Distribution)
+D. Hiring Companies Section (Dedicated full-width ranked horizontal bar chart)
+E. Market Intelligence Summary (Compact insight cards + factual summary)
 
-Adheres strictly to the TechPulse light, clean SaaS theme and zero-emoji policy.
+Adheres strictly to the TechPulse design system and zero-emoji policy.
 """
 
 from __future__ import annotations
@@ -30,6 +28,13 @@ from frontend.components.charts import (
     create_remote_distribution_chart,
     create_top_companies_chart,
     create_top_titles_chart,
+)
+from frontend.components.ui import (
+    render_chart_card,
+    render_info_card,
+    render_kpi_card,
+    render_page_header,
+    render_section_header,
 )
 
 logger = logging.getLogger("techpulse.frontend.views.market_overview")
@@ -79,38 +84,16 @@ def clear_market_overview_cache() -> None:
 
 
 def render_header() -> None:
-    """Render the view header, plain-English subtitle, and refresh button."""
-    col_title, col_action = st.columns([5, 1])
-
-    with col_title:
-        st.subheader("Market Overview")
-        st.caption(
-            "A simple snapshot of active tech job listings, top hiring companies, and remote work options."
-        )
-
-    with col_action:
-        st.markdown("<div style='height: 4px;'></div>", unsafe_allow_html=True)
-        if st.button(
-            "Refresh Data",
-            key="btn_refresh_market_overview",
-            use_container_width=True,
-            help="Fetch the latest numbers from the server",
-        ):
-            clear_market_overview_cache()
-            st.rerun()
-
-
-def render_quick_guide() -> None:
-    """Render a collapsible quick-start guide for first-time users."""
-    with st.expander("New here? How to read this dashboard", expanded=False):
-        st.markdown(
-            """
-            - **Key Metrics (Top Row):** Quick totals showing how many jobs, remote roles, companies, and locations are currently tracked.
-            - **Top Titles & Companies:** Hover over any bar to view the full name and exact number of open positions.
-            - **Remote vs. On-Site Split:** Shows the share of fully remote jobs compared to on-site or hybrid roles.
-            - **Fresh Data:** Numbers are cached for speed. Click **Refresh Data** in the top right anytime to pull the latest updates.
-            """
-        )
+    """Render the Market Overview page header and refresh action."""
+    if render_page_header(
+        title="Market Overview",
+        subtitle="Explore hiring activity, workforce demand and market distribution.",
+        action_label="Refresh Data",
+        action_key="btn_refresh_market_overview",
+        action_help="Fetch the latest market metrics from the API",
+    ):
+        clear_market_overview_cache()
+        st.rerun()
 
 
 def render_kpi_cards(
@@ -119,7 +102,7 @@ def render_kpi_cards(
     overview_err: Optional[str] = None,
 ) -> None:
     """
-    Render 4 KPI metric cards across the top of the dashboard.
+    Render 4 KPI cards across the top of Market Overview using render_kpi_card().
 
     Args:
         overview: Data from /analytics/overview.
@@ -144,111 +127,138 @@ def render_kpi_cards(
     else:
         remote_pct = 0.0
 
-    col1, col2, col3, col4 = st.columns(4)
+    col1, col2, col3, col4 = st.columns(4, gap="medium")
 
     with col1:
-        st.metric(
+        render_kpi_card(
             label="Total Jobs",
             value=f"{total_jobs:,}",
-            help="Total active job listings currently tracked.",
+            delta="Indexed active listings",
+            help_text="Total active job listings currently tracked.",
+            icon="jobs",
         )
     with col2:
-        st.metric(
+        render_kpi_card(
             label="Remote Jobs",
             value=f"{remote_jobs:,}",
-            delta=f"{remote_pct:.1f}% of total" if total_jobs > 0 else None,
-            delta_color="off",
-            help="Positions listed as fully remote.",
+            delta=f"{remote_pct:.1f}% of total" if total_jobs > 0 else "0.0% of total",
+            help_text="Positions listed as fully remote.",
+            icon="remote",
         )
     with col3:
-        st.metric(
+        render_kpi_card(
             label="Companies",
             value=f"{unique_companies:,}",
-            help="Number of different companies actively hiring.",
+            delta="Active hiring employers",
+            help_text="Distinct companies with active listings.",
+            icon="companies",
         )
     with col4:
-        st.metric(
+        render_kpi_card(
             label="Locations",
             value=f"{unique_locations:,}",
-            help="Number of distinct cities or regions with open roles.",
+            delta="Geographic markets",
+            help_text="Distinct cities or regions with open roles.",
+            icon="locations",
         )
 
 
 def render_market_summary(
     overview: Optional[Dict[str, Any]],
     remote: Optional[Dict[str, Any]],
-    has_errors: bool = False,
+    companies_data: Optional[Dict[str, Any]] = None,
 ) -> None:
     """
-    Render a compact market summary section synthesizing aggregate market metrics.
+    Render the Market Intelligence Summary section with compact insight cards.
 
     Args:
         overview: Data from /analytics/overview.
         remote: Data from /analytics/remote-distribution.
-        has_errors: Whether any component errors occurred during load.
+        companies_data: Optional data from /analytics/top-companies for concentration stats.
     """
-    st.markdown(
-        """
-        <div style="font-size: 1.05rem; font-weight: 600; color: #0f172a; letter-spacing: -0.01em; margin-bottom: 2px;">
-            At-a-Glance Summary
-        </div>
-        <div style="font-size: 0.82rem; color: #64748b; margin-bottom: 14px;">
-            Key takeaways from the current job market dataset.
-        </div>
-        """,
-        unsafe_allow_html=True,
+    render_section_header(
+        "Market Intelligence Summary",
+        subtitle="Key indicators derived directly from current job market records.",
+        margin_bottom="12px",
     )
 
     if not overview:
-        st.info("Market summary metrics are unavailable due to backend connection issues.")
+        render_info_card(
+            title="Summary Unavailable",
+            body="Market summary metrics cannot be displayed due to a backend connection error.",
+            tone="warning",
+        )
         return
 
     total_jobs = int(overview.get("total_jobs", 0))
+    remote_jobs = int(overview.get("remote_jobs", 0))
     unique_companies = int(overview.get("unique_companies", 0))
     unique_locations = int(overview.get("unique_locations", 0))
+    jobs_with_location = int(overview.get("jobs_with_location", 0))
 
     if remote and "remote_percentage" in remote:
         remote_pct = float(remote.get("remote_percentage", 0.0))
         non_remote_pct = float(remote.get("non_remote_percentage", 0.0))
     elif total_jobs > 0:
-        remote_jobs = int(overview.get("remote_jobs", 0))
         remote_pct = round((remote_jobs / total_jobs) * 100, 1)
         non_remote_pct = round(100.0 - remote_pct, 1)
     else:
         remote_pct = 0.0
         non_remote_pct = 0.0
 
-    st.markdown(
-        f"""
-        <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);">
-            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px;">
-                <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px;">
-                    <div style="font-size: 0.72rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Total Job Listings</div>
-                    <div style="font-size: 1.35rem; font-weight: 700; color: #0f172a; margin-top: 2px;">{total_jobs:,}</div>
-                </div>
-                <div style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px 14px;">
-                    <div style="font-size: 0.72rem; font-weight: 600; color: #1d4ed8; text-transform: uppercase; letter-spacing: 0.04em;">Remote Job Share</div>
-                    <div style="font-size: 1.35rem; font-weight: 700; color: #2563eb; margin-top: 2px;">{remote_pct:.1f}%</div>
-                </div>
-                <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px;">
-                    <div style="font-size: 0.72rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Hiring Companies</div>
-                    <div style="font-size: 1.35rem; font-weight: 700; color: #0f172a; margin-top: 2px;">{unique_companies:,}</div>
-                </div>
-                <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px;">
-                    <div style="font-size: 0.72rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Unique Locations</div>
-                    <div style="font-size: 1.35rem; font-weight: 700; color: #0f172a; margin-top: 2px;">{unique_locations:,}</div>
-                </div>
-            </div>
-            <div style="border-top: 1px solid #e2e8f0; padding-top: 14px; font-size: 0.88rem; color: #475569; line-height: 1.6;">
-                There are currently <strong style="color: #0f172a;">{total_jobs:,}</strong> open tech jobs listed 
-                across <strong style="color: #0f172a;">{unique_companies:,}</strong> companies in 
-                <strong style="color: #0f172a;">{unique_locations:,}</strong> locations. 
-                About <strong style="color: #2563eb;">{remote_pct:.1f}%</strong> of these roles are fully remote, 
-                while <strong style="color: #334155;">{non_remote_pct:.1f}%</strong> are on-site or hybrid.
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    # Hiring concentration from API data (avg jobs per company + top employer if present)
+    avg_per_company = round(total_jobs / unique_companies, 1) if unique_companies > 0 else 0.0
+    companies_list = (companies_data or {}).get("companies", [])
+    if companies_list and total_jobs > 0:
+        top_co = companies_list[0]
+        top_name = str(top_co.get("company_name", "Top employer"))
+        top_count = int(top_co.get("job_count", 0))
+        concentration_val = f"{avg_per_company:.1f} / co"
+        concentration_delta = f"Top: {top_name} ({top_count})"
+    else:
+        concentration_val = f"{avg_per_company:.1f} / co"
+        concentration_delta = "Average listings per company"
+
+    c1, c2, c3, c4 = st.columns(4, gap="medium")
+    with c1:
+        render_kpi_card(
+            label="Remote Job Share",
+            value=f"{remote_pct:.1f}%",
+            delta=f"{non_remote_pct:.1f}% on-site or hybrid",
+            icon="remote",
+        )
+    with c2:
+        render_kpi_card(
+            label="Hiring Concentration",
+            value=concentration_val,
+            delta=concentration_delta,
+            icon="trend",
+        )
+    with c3:
+        render_kpi_card(
+            label="Active Companies",
+            value=f"{unique_companies:,}",
+            delta=f"Across {total_jobs:,} listings",
+            icon="companies",
+        )
+    with c4:
+        render_kpi_card(
+            label="Geographic Coverage",
+            value=f"{unique_locations:,}",
+            delta=f"{jobs_with_location:,} jobs with location",
+            icon="locations",
+        )
+
+    st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
+    render_info_card(
+        title="Dataset Snapshot",
+        body=(
+            f"The live database currently indexes {total_jobs:,} job postings across "
+            f"{unique_companies:,} employers and {unique_locations:,} locations. "
+            f"Fully remote positions account for {remote_pct:.1f}% of listings, while "
+            f"on-site and hybrid roles represent {non_remote_pct:.1f}%."
+        ),
+        tone="info",
     )
 
 
@@ -259,22 +269,15 @@ def render_market_summary(
 
 def render_market_overview(client: TechPulseClient) -> None:
     """
-    Render the complete Market Overview dashboard page.
+    Render the redesigned Market Overview dashboard page.
 
     Fetches data from:
     - /analytics/overview
     - /analytics/remote-distribution
     - /analytics/top-titles
     - /analytics/top-companies
-
-    Handles loading indicators, component-isolated errors, and cache invalidation.
-
-    Args:
-        client: Configured TechPulseClient instance.
     """
     render_header()
-    render_quick_guide()
-    st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
 
     overview_data: Optional[Dict[str, Any]] = None
     remote_data: Optional[Dict[str, Any]] = None
@@ -311,74 +314,66 @@ def render_market_overview(client: TechPulseClient) -> None:
             companies_err = str(exc)
             logger.warning("Error fetching top companies: %s", exc)
 
-    # 1. Render KPI Cards
+    # B. KPI Section
     render_kpi_cards(overview_data, remote_data, overview_err=overview_err)
     st.markdown("<div style='height: 24px;'></div>", unsafe_allow_html=True)
 
-    # 2. Charts Row 1: Top Job Titles and Top Hiring Companies
-    col_titles, col_companies = st.columns(2, gap="large")
+    # C. Main Analytics Section (2-column: Top Titles & Remote Distribution)
+    col_titles, col_remote = st.columns(2, gap="large")
 
     with col_titles:
-        st.markdown(
-            """
-            <div style="font-size: 1.05rem; font-weight: 600; color: #0f172a; letter-spacing: -0.01em; margin-bottom: 2px;">
-                Most Common Job Titles
-            </div>
-            <div style="font-size: 0.82rem; color: #64748b; margin-bottom: 10px;">
-                The 10 most frequently posted roles. Hover over a bar for the full title.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
         if titles_err:
-            st.error(f"Failed to load job titles. {titles_err}")
+            with st.container(border=True):
+                render_section_header(
+                    "Top Hiring Job Titles",
+                    subtitle="Most frequently listed technical roles ranked by open positions.",
+                )
+                st.error(f"Failed to load job titles. {titles_err}")
         else:
             titles_list = (titles_data or {}).get("titles", [])
             fig_titles = create_top_titles_chart(titles_list, max_items=10)
-            st.plotly_chart(fig_titles, use_container_width=True, config={"displayModeBar": False})
-
-    with col_companies:
-        st.markdown(
-            """
-            <div style="font-size: 1.05rem; font-weight: 600; color: #0f172a; letter-spacing: -0.01em; margin-bottom: 2px;">
-                Top Hiring Companies
-            </div>
-            <div style="font-size: 0.82rem; color: #64748b; margin-bottom: 10px;">
-                Companies with the most open positions. Hover for the full company name.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        if companies_err:
-            st.error(f"Failed to load hiring companies. {companies_err}")
-        else:
-            companies_list = (companies_data or {}).get("companies", [])
-            fig_companies = create_top_companies_chart(companies_list, max_items=10)
-            st.plotly_chart(fig_companies, use_container_width=True, config={"displayModeBar": False})
-
-    st.markdown("<div style='height: 20px;'></div>", unsafe_allow_html=True)
-
-    # 3. Charts Row 2: Remote Work Distribution and Market Summary
-    col_remote, col_summary = st.columns(2, gap="large")
+            render_chart_card(
+                fig_titles,
+                title="Top Hiring Job Titles",
+                subtitle="Most frequently listed technical roles ranked by open positions.",
+            )
 
     with col_remote:
-        st.markdown(
-            """
-            <div style="font-size: 1.05rem; font-weight: 600; color: #0f172a; letter-spacing: -0.01em; margin-bottom: 2px;">
-                Remote vs. On-Site Split
-            </div>
-            <div style="font-size: 0.82rem; color: #64748b; margin-bottom: 10px;">
-                Share of jobs that allow full-time remote work compared to on-site or hybrid roles.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
         if remote_err:
-            st.error(f"Failed to load remote distribution. {remote_err}")
+            with st.container(border=True):
+                render_section_header(
+                    "Remote vs On-site/Hybrid Distribution",
+                    subtitle="Share of fully remote positions compared to on-site or hybrid roles.",
+                )
+                st.error(f"Failed to load remote distribution. {remote_err}")
         else:
             fig_remote = create_remote_distribution_chart(remote_data)
-            st.plotly_chart(fig_remote, use_container_width=True, config={"displayModeBar": False})
+            render_chart_card(
+                fig_remote,
+                title="Remote vs On-site/Hybrid Distribution",
+                subtitle="Share of fully remote positions compared to on-site or hybrid roles.",
+            )
 
-    with col_summary:
-        has_any_errors = bool(overview_err or remote_err or titles_err or companies_err)
-        render_market_summary(overview_data, remote_data, has_errors=has_any_errors)
+    st.markdown("<div style='height: 24px;'></div>", unsafe_allow_html=True)
+
+    # D. Dedicated Hiring Companies Section
+    if companies_err:
+        with st.container(border=True):
+            render_section_header(
+                "Top Hiring Companies",
+                subtitle="Leading organizations ranked by active technical job postings.",
+            )
+            st.error(f"Failed to load hiring companies. {companies_err}")
+    else:
+        companies_list = (companies_data or {}).get("companies", [])
+        fig_companies = create_top_companies_chart(companies_list, max_items=10)
+        render_chart_card(
+            fig_companies,
+            title="Top Hiring Companies",
+            subtitle="Leading organizations ranked by active technical job postings.",
+        )
+
+    st.markdown("<div style='height: 24px;'></div>", unsafe_allow_html=True)
+
+    # E. Market Intelligence Summary
+    render_market_summary(overview_data, remote_data, companies_data=companies_data)

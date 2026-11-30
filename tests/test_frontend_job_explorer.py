@@ -205,13 +205,15 @@ class TestFrontendJobExplorer(unittest.TestCase):
     @patch("streamlit.link_button")
     @patch("streamlit.markdown")
     @patch("streamlit.button", return_value=False)
+    @patch("streamlit.container")
     @patch("streamlit.columns")
     def test_render_job_details_panel_missing_url_and_description(
-        self, mock_columns, mock_button, mock_markdown, mock_link_button, mock_info
+        self, mock_columns, mock_container, mock_button, mock_markdown, mock_link_button, mock_info
     ):
         """Verify job details panel shows info notices instead of inventing URL or description."""
         mock_col = MagicMock()
         mock_columns.return_value = [mock_col, mock_col]
+        mock_container.return_value.__enter__.return_value = MagicMock()
         self.mock_client.get_job_by_id.return_value = {
             "id": 7,
             "title": "Backend Engineer",
