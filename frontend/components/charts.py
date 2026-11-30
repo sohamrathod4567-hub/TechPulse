@@ -132,11 +132,11 @@ def create_top_titles_chart(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
         height=chart_height,
-        margin=dict(l=12, r=20, t=16, b=20),
+        margin=dict(l=8, r=36, t=12, b=16),
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
         xaxis=dict(
             title=dict(text="Number of Job Openings", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -184,6 +184,11 @@ def create_top_skills_chart(
     categories = [str(item.get("category", "Uncategorized")) for item in reversed_items]
     counts = [int(item.get("job_count", 0)) for item in reversed_items]
     custom_pairs = list(zip(skills, categories))
+    total_bars = len(counts)
+    bar_colors = [
+        PRIMARY_BLUE if idx >= total_bars - 3 else "#60A5FA"
+        for idx in range(total_bars)
+    ]
 
     fig = go.Figure()
     fig.add_trace(
@@ -193,9 +198,8 @@ def create_top_skills_chart(
             customdata=custom_pairs,
             orientation="h",
             marker=dict(
-                color=PRIMARY_BLUE,
-                line=dict(color=SECONDARY_BLUE, width=1),
-                opacity=0.9,
+                color=bar_colors,
+                opacity=0.92,
             ),
             text=counts,
             textposition="outside",
@@ -209,17 +213,17 @@ def create_top_skills_chart(
         )
     )
 
-    chart_height = max(360, 28 * len(sorted_items) + 70)
+    chart_height = 440
 
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
         height=chart_height,
-        margin=dict(l=12, r=20, t=16, b=20),
+        margin=dict(l=8, r=36, t=12, b=16),
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
         xaxis=dict(
             title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -299,7 +303,7 @@ def create_skills_by_category_chart(
         )
     )
 
-    chart_height = max(380, 40 * len(sorted_items) + 80)
+    chart_height = 420
 
     fig.update_layout(
         barmode="group",
@@ -318,7 +322,7 @@ def create_skills_by_category_chart(
         ),
         xaxis=dict(
             title=dict(text="Count", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -391,17 +395,17 @@ def create_category_coverage_chart(
         )
     )
 
-    chart_height = max(360, 34 * len(sorted_items) + 70)
+    chart_height = 440
 
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
         height=chart_height,
-        margin=dict(l=12, r=20, t=16, b=20),
+        margin=dict(l=8, r=36, t=12, b=16),
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
         xaxis=dict(
             title=dict(text="Unique Jobs Covered", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -476,11 +480,11 @@ def create_top_locations_chart(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
         height=chart_height,
-        margin=dict(l=12, r=20, t=16, b=20),
+        margin=dict(l=8, r=36, t=12, b=16),
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
         xaxis=dict(
             title=dict(text="Number of Job Openings", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -565,11 +569,11 @@ def create_skills_by_location_chart(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
         height=chart_height,
-        margin=dict(l=12, r=20, t=16, b=20),
+        margin=dict(l=8, r=36, t=12, b=16),
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
         xaxis=dict(
             title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -667,7 +671,7 @@ def create_location_comparison_chart(
         ),
         xaxis=dict(
             title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -743,11 +747,11 @@ def create_top_companies_chart(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
         height=chart_height,
-        margin=dict(l=12, r=20, t=16, b=20),
+        margin=dict(l=8, r=36, t=12, b=16),
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
         xaxis=dict(
             title=dict(text="Number of Job Openings", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -795,6 +799,11 @@ def create_top_skills_chart(
     categories = [str(item.get("category", "Uncategorized")) for item in reversed_items]
     counts = [int(item.get("job_count", 0)) for item in reversed_items]
     custom_pairs = list(zip(skills, categories))
+    total_bars = len(counts)
+    bar_colors = [
+        PRIMARY_BLUE if idx >= total_bars - 3 else "#60A5FA"
+        for idx in range(total_bars)
+    ]
 
     fig = go.Figure()
     fig.add_trace(
@@ -804,9 +813,8 @@ def create_top_skills_chart(
             customdata=custom_pairs,
             orientation="h",
             marker=dict(
-                color=PRIMARY_BLUE,
-                line=dict(color=SECONDARY_BLUE, width=1),
-                opacity=0.9,
+                color=bar_colors,
+                opacity=0.92,
             ),
             text=counts,
             textposition="outside",
@@ -820,17 +828,17 @@ def create_top_skills_chart(
         )
     )
 
-    chart_height = max(360, 28 * len(sorted_items) + 70)
+    chart_height = 440
 
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
         height=chart_height,
-        margin=dict(l=12, r=20, t=16, b=20),
+        margin=dict(l=8, r=36, t=12, b=16),
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
         xaxis=dict(
             title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -910,7 +918,7 @@ def create_skills_by_category_chart(
         )
     )
 
-    chart_height = max(380, 40 * len(sorted_items) + 80)
+    chart_height = 420
 
     fig.update_layout(
         barmode="group",
@@ -929,7 +937,7 @@ def create_skills_by_category_chart(
         ),
         xaxis=dict(
             title=dict(text="Count", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -1002,17 +1010,17 @@ def create_category_coverage_chart(
         )
     )
 
-    chart_height = max(360, 34 * len(sorted_items) + 70)
+    chart_height = 440
 
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
         height=chart_height,
-        margin=dict(l=12, r=20, t=16, b=20),
+        margin=dict(l=8, r=36, t=12, b=16),
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
         xaxis=dict(
             title=dict(text="Unique Jobs Covered", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -1087,11 +1095,11 @@ def create_top_locations_chart(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
         height=chart_height,
-        margin=dict(l=12, r=20, t=16, b=20),
+        margin=dict(l=8, r=36, t=12, b=16),
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
         xaxis=dict(
             title=dict(text="Number of Job Openings", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -1176,11 +1184,11 @@ def create_skills_by_location_chart(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
         height=chart_height,
-        margin=dict(l=12, r=20, t=16, b=20),
+        margin=dict(l=8, r=36, t=12, b=16),
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
         xaxis=dict(
             title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -1278,7 +1286,7 @@ def create_location_comparison_chart(
         ),
         xaxis=dict(
             title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -1403,6 +1411,11 @@ def create_top_skills_chart(
     categories = [str(item.get("category", "Uncategorized")) for item in reversed_items]
     counts = [int(item.get("job_count", 0)) for item in reversed_items]
     custom_pairs = list(zip(skills, categories))
+    total_bars = len(counts)
+    bar_colors = [
+        PRIMARY_BLUE if idx >= total_bars - 3 else "#60A5FA"
+        for idx in range(total_bars)
+    ]
 
     fig = go.Figure()
     fig.add_trace(
@@ -1412,9 +1425,8 @@ def create_top_skills_chart(
             customdata=custom_pairs,
             orientation="h",
             marker=dict(
-                color=PRIMARY_BLUE,
-                line=dict(color=SECONDARY_BLUE, width=1),
-                opacity=0.9,
+                color=bar_colors,
+                opacity=0.92,
             ),
             text=counts,
             textposition="outside",
@@ -1428,17 +1440,17 @@ def create_top_skills_chart(
         )
     )
 
-    chart_height = max(360, 28 * len(sorted_items) + 70)
+    chart_height = 440
 
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
         height=chart_height,
-        margin=dict(l=12, r=20, t=16, b=20),
+        margin=dict(l=8, r=36, t=12, b=16),
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
         xaxis=dict(
             title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -1518,7 +1530,7 @@ def create_skills_by_category_chart(
         )
     )
 
-    chart_height = max(380, 40 * len(sorted_items) + 80)
+    chart_height = 420
 
     fig.update_layout(
         barmode="group",
@@ -1537,7 +1549,7 @@ def create_skills_by_category_chart(
         ),
         xaxis=dict(
             title=dict(text="Count", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -1610,17 +1622,17 @@ def create_category_coverage_chart(
         )
     )
 
-    chart_height = max(360, 34 * len(sorted_items) + 70)
+    chart_height = 440
 
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
         height=chart_height,
-        margin=dict(l=12, r=20, t=16, b=20),
+        margin=dict(l=8, r=36, t=12, b=16),
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
         xaxis=dict(
             title=dict(text="Unique Jobs Covered", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -1695,11 +1707,11 @@ def create_top_locations_chart(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
         height=chart_height,
-        margin=dict(l=12, r=20, t=16, b=20),
+        margin=dict(l=8, r=36, t=12, b=16),
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
         xaxis=dict(
             title=dict(text="Number of Job Openings", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -1784,11 +1796,11 @@ def create_skills_by_location_chart(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
         height=chart_height,
-        margin=dict(l=12, r=20, t=16, b=20),
+        margin=dict(l=8, r=36, t=12, b=16),
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
         xaxis=dict(
             title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),
@@ -1886,7 +1898,7 @@ def create_location_comparison_chart(
         ),
         xaxis=dict(
             title=dict(text="Jobs Requiring Skill", font=dict(size=12, color=MUTED_TEXT_COLOR)),
-            gridcolor=GRID_COLOR,
+            gridcolor="#F1F5F9",
             griddash="dot",
             zeroline=False,
             tickfont=dict(color=MUTED_TEXT_COLOR, size=11),

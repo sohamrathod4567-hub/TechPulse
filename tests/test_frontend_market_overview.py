@@ -154,7 +154,7 @@ class TestFrontendMarketOverview(unittest.TestCase):
     ):
         """Verify market summary renders 4 insight KPI cards and dataset snapshot info card."""
         mock_col = MagicMock()
-        mock_columns.return_value = [mock_col, mock_col, mock_col, mock_col]
+        mock_columns.return_value = [mock_col, mock_col]
 
         overview = {
             "total_jobs": 300,

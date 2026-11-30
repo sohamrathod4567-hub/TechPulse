@@ -1,15 +1,15 @@
 """
-Location Intelligence View for TechPulse Frontend Dashboard.
+Location Intelligence View for TechPulse Frontend Dashboard (Stage 5 Redesign).
 
-Renders:
-- Standardized Page Header with Refresh Data action
-- Location Overview: 4 KPI Cards and Top 10 Hiring Locations chart card
-- Location Explorer: Searchable location dropdown, location-specific skill KPI,
-  Top 10 demanded skills chart card, and sorted Skills Data Table
-- Location Comparison: Side-by-side comparison of two locations showing shared skills,
-  exclusive skills, and grouped bar chart card
+Layout:
+- Hero Page Header with workspace eyebrow and Refresh Data action
+- 4 Accent-Coded Location Overview KPI Cards
+- Tabbed Geographic Workspace:
+  1. Overview & City Explorer (Top 10 Hiring Locations + interactive City Skills Explorer)
+  2. City-to-City Comparison (Dual selectors, overlap KPIs, grouped comparison chart,
+     shared & exclusive skill tables)
 
-Adheres strictly to the TechPulse design system and zero-emoji policy.
+Preserves all API calls, caching, calculations, and error isolation.
 """
 
 from __future__ import annotations
@@ -32,10 +32,13 @@ from frontend.components.charts import (
 )
 from frontend.components.ui import (
     render_chart_card,
+    render_data_table,
+    render_filter_panel,
     render_kpi_card,
     render_page_header,
     render_section_header,
 )
+from frontend.styles.theme import ACCENT_PRIMARY, ACCENT_SECONDARY, SUCCESS
 
 logger = logging.getLogger("techpulse.frontend.views.location_intelligence")
 
@@ -105,12 +108,6 @@ def compute_location_kpis(
 ) -> Dict[str, Any]:
     """
     Compute Location Overview KPI values from API responses without hardcoding.
-
-    Returns dict with keys:
-    - total_locations (Optional[int])
-    - jobs_with_location (Optional[int])
-    - top_location (Optional[str])
-    - top_location_jobs (Optional[int])
     """
     total_locations: Optional[int] = None
     top_location: Optional[str] = None
@@ -147,8 +144,6 @@ def prepare_location_skills_table(
 ) -> List[Dict[str, Any]]:
     """
     Transform raw skill items from /analytics/skills-by-location into sorted table rows.
-
-    Returns rows with keys: 'Skill', 'Category', 'Jobs Requiring Skill'.
     """
     if not skills_list:
         return []
@@ -174,12 +169,6 @@ def compare_location_skills(
 ) -> Dict[str, List[Dict[str, Any]]]:
     """
     Compare skill demand between Location A and Location B.
-
-    Returns:
-        Dict with:
-        - 'shared': skills present in both locations with 'count_a' and 'count_b'
-        - 'only_a': skills exclusive to Location A
-        - 'only_b': skills exclusive to Location B
     """
     map_a: Dict[str, Dict[str, Any]] = {}
     for item in skills_a or []:
@@ -241,8 +230,9 @@ def compare_location_skills(
 def render_header() -> None:
     """Render the Location Intelligence page header and refresh button."""
     if render_page_header(
+        eyebrow="Analytics / Geographic Intelligence",
         title="Location Intelligence",
-        subtitle="Discover where tech jobs are concentrated, which skills each city demands, and how locations compare.",
+        subtitle="Explore hiring concentration by city, inspect local skill demand, and compare markets.",
         action_label="Refresh Data",
         action_key="btn_refresh_location_intelligence",
         action_help="Fetch the latest location analytics from the server",
@@ -277,6 +267,7 @@ def render_location_kpis(
                 delta="Geographic markets",
                 help_text="Distinct geographic locations with active job postings.",
                 icon="locations",
+                accent_color=ACCENT_PRIMARY,
             )
 
     with col2:
@@ -289,6 +280,7 @@ def render_location_kpis(
                 delta="Geotagged postings",
                 help_text="Total job postings that include a valid geographic location.",
                 icon="jobs",
+                accent_color=ACCENT_SECONDARY,
             )
 
     with col3:
@@ -301,6 +293,7 @@ def render_location_kpis(
                 delta="Highest volume market",
                 help_text="City or region with the largest number of open positions.",
                 icon="trend",
+                accent_color="#6366F1",
             )
 
     with col4:
@@ -313,6 +306,7 @@ def render_location_kpis(
                 delta="Active openings",
                 help_text="Number of open roles in the top hiring location.",
                 icon="companies",
+                accent_color=SUCCESS,
             )
 
 
@@ -324,7 +318,7 @@ def render_location_explorer_section(
     """Render the searchable Location Explorer and location-specific skills breakdown."""
     render_section_header(
         "Location Explorer",
-        subtitle="Select a location to inspect its most demanded technical skills.",
+        subtitle="Select any hiring location to inspect its demanded technical skills.",
         margin_bottom="12px",
     )
 
@@ -336,13 +330,15 @@ def render_location_explorer_section(
         st.info("No locations are currently available to explore.")
         return
 
-    selected_location = st.selectbox(
-        label="Search or select a location",
-        options=location_options,
-        index=None,
-        placeholder="Type to search or choose a location...",
-        key="location_explorer_selector",
-    )
+    col_sel_bar, col_kpi_bar = st.columns([2.2, 1], gap="large")
+    with col_sel_bar:
+        selected_location = st.selectbox(
+            label="Search or select a location",
+            options=location_options,
+            index=None,
+            placeholder="Type to search or choose a location...",
+            key="location_explorer_selector",
+        )
 
     if not selected_location:
         st.info(
@@ -371,13 +367,15 @@ def render_location_explorer_section(
     total_active = int(skills_by_loc.get("total_skills", 0))
     skills_list = skills_by_loc.get("skills", [])
 
-    render_kpi_card(
-        label=f"Active Skills in {selected_location}",
-        value=f"{total_active:,}",
-        delta="Detected technical skills",
-        help_text="Distinct technical skills detected in job listings for this location.",
-        icon="trend",
-    )
+    with col_kpi_bar:
+        render_kpi_card(
+            label=f"Active Skills in {selected_location}",
+            value=f"{total_active:,}",
+            delta="Detected technical skills",
+            help_text="Distinct technical skills detected in job listings for this location.",
+            icon="trend",
+            accent_color=ACCENT_PRIMARY,
+        )
     st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
 
     if not skills_list:
@@ -408,10 +406,9 @@ def render_location_explorer_section(
                 margin_bottom="10px",
             )
             table_rows = prepare_location_skills_table(skills_list)
-            st.dataframe(
+            render_data_table(
                 table_rows,
-                use_container_width=True,
-                hide_index=True,
+                height=360,
                 column_config={
                     "Skill": st.column_config.TextColumn("Skill", width="medium"),
                     "Category": st.column_config.TextColumn("Category", width="medium"),
@@ -429,7 +426,7 @@ def render_location_comparison_section(
     location_options: List[str],
     locations_err: Optional[str] = None,
 ) -> None:
-    """Render the two-location skill comparison tool."""
+    """Render the two-location skill comparison studio."""
     render_section_header(
         "Location Comparison",
         subtitle=(
@@ -447,21 +444,22 @@ def render_location_comparison_section(
         st.info("At least two locations are required to run a comparison.")
         return
 
-    col_sel_a, col_sel_b = st.columns(2, gap="large")
-    with col_sel_a:
-        location_a = st.selectbox(
-            label="Location A",
-            options=location_options,
-            index=0,
-            key="location_compare_a",
-        )
-    with col_sel_b:
-        location_b = st.selectbox(
-            label="Location B",
-            options=location_options,
-            index=1,
-            key="location_compare_b",
-        )
+    with render_filter_panel("Select Locations to Compare"):
+        col_sel_a, col_sel_b = st.columns(2, gap="large")
+        with col_sel_a:
+            location_a = st.selectbox(
+                label="Location A",
+                options=location_options,
+                index=0,
+                key="location_compare_a",
+            )
+        with col_sel_b:
+            location_b = st.selectbox(
+                label="Location B",
+                options=location_options,
+                index=1,
+                key="location_compare_b",
+            )
 
     if location_a == location_b:
         st.warning("Please select two different locations to compare their skill demand.")
@@ -508,13 +506,31 @@ def render_location_comparison_section(
 
     c1, c2, c3 = st.columns(3, gap="medium")
     with c1:
-        render_kpi_card("Shared Skills", f"{len(shared):,}", delta="Present in both markets", icon="trend")
+        render_kpi_card(
+            "Shared Skills",
+            f"{len(shared):,}",
+            delta="Present in both markets",
+            icon="trend",
+            accent_color=ACCENT_PRIMARY,
+        )
     with c2:
-        render_kpi_card(f"Exclusive to {location_a}", f"{len(only_a):,}", delta="Unique to Location A", icon="locations")
+        render_kpi_card(
+            f"Exclusive to {location_a}",
+            f"{len(only_a):,}",
+            delta="Unique to Location A",
+            icon="locations",
+            accent_color=ACCENT_SECONDARY,
+        )
     with c3:
-        render_kpi_card(f"Exclusive to {location_b}", f"{len(only_b):,}", delta="Unique to Location B", icon="locations")
+        render_kpi_card(
+            f"Exclusive to {location_b}",
+            f"{len(only_b):,}",
+            delta="Unique to Location B",
+            icon="locations",
+            accent_color="#6366F1",
+        )
 
-    st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height: 18px;'></div>", unsafe_allow_html=True)
 
     col_chart, col_table = st.columns(2, gap="large")
     with col_chart:
@@ -548,10 +564,9 @@ def render_location_comparison_section(
                     }
                     for item in shared
                 ]
-                st.dataframe(
+                render_data_table(
                     shared_rows,
-                    use_container_width=True,
-                    hide_index=True,
+                    height=360,
                     column_config={
                         "Skill": st.column_config.TextColumn("Skill", width="medium"),
                         location_a: st.column_config.NumberColumn(location_a, format="%d", width="small"),
@@ -568,12 +583,7 @@ def render_location_comparison_section(
             if not only_a:
                 st.info(f"No exclusive skills found for {location_a}.")
             else:
-                st.dataframe(
-                    prepare_location_skills_table(only_a),
-                    use_container_width=True,
-                    hide_index=True,
-                    height=240,
-                )
+                render_data_table(prepare_location_skills_table(only_a), height=240)
 
     with col_ex_b:
         with st.container(border=True):
@@ -581,12 +591,7 @@ def render_location_comparison_section(
             if not only_b:
                 st.info(f"No exclusive skills found for {location_b}.")
             else:
-                st.dataframe(
-                    prepare_location_skills_table(only_b),
-                    use_container_width=True,
-                    hide_index=True,
-                    height=240,
-                )
+                render_data_table(prepare_location_skills_table(only_b), height=240)
 
 
 # ---------------------------------------------------------------------------
@@ -596,12 +601,7 @@ def render_location_comparison_section(
 
 def render_location_intelligence(client: TechPulseClient) -> None:
     """
-    Render the complete Location Intelligence dashboard page.
-
-    Fetches data from:
-    - /analytics/locations?limit=50
-    - /analytics/overview
-    - /analytics/skills-by-location?location=<loc>&limit=50
+    Render the Stage 5 Location Intelligence dashboard page.
     """
     render_header()
 
@@ -630,32 +630,36 @@ def render_location_intelligence(client: TechPulseClient) -> None:
         locations_err=locations_err,
         overview_err=overview_err,
     )
-    st.markdown("<div style='height: 24px;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height: 20px;'></div>", unsafe_allow_html=True)
 
-    # 2. Top 10 Locations Chart
-    if locations_err:
-        with st.container(border=True):
-            render_section_header(
-                "Top 10 Hiring Locations",
+    location_options = extract_location_options(locations_data)
+
+    # 2. Tabbed Geographic Workspace
+    tab_overview, tab_compare = st.tabs(
+        ["Overview & City Explorer", "City-to-City Comparison"]
+    )
+
+    with tab_overview:
+        st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
+        if locations_err:
+            with st.container(border=True):
+                render_section_header(
+                    "Top 10 Hiring Locations",
+                    subtitle="Cities and regions with the highest volume of job postings.",
+                )
+                st.error(f"Failed to load top locations chart. {locations_err}")
+        else:
+            locations_list = (locations_data or {}).get("locations", [])
+            fig_locations = create_top_locations_chart(locations_list, max_items=10)
+            render_chart_card(
+                fig_locations,
+                title="Top 10 Hiring Locations",
                 subtitle="Cities and regions with the highest volume of job postings.",
             )
-            st.error(f"Failed to load top locations chart. {locations_err}")
-    else:
-        locations_list = (locations_data or {}).get("locations", [])
-        fig_locations = create_top_locations_chart(locations_list, max_items=10)
-        render_chart_card(
-            fig_locations,
-            title="Top 10 Hiring Locations",
-            subtitle="Cities and regions with the highest volume of job postings.",
-        )
 
-    st.markdown("<hr>", unsafe_allow_html=True)
+        st.markdown("<div style='height: 22px;'></div>", unsafe_allow_html=True)
+        render_location_explorer_section(client, location_options, locations_err=locations_err)
 
-    # 3. Location Explorer
-    location_options = extract_location_options(locations_data)
-    render_location_explorer_section(client, location_options, locations_err=locations_err)
-
-    st.markdown("<hr>", unsafe_allow_html=True)
-
-    # 4. Location Comparison
-    render_location_comparison_section(client, location_options, locations_err=locations_err)
+    with tab_compare:
+        st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
+        render_location_comparison_section(client, location_options, locations_err=locations_err)

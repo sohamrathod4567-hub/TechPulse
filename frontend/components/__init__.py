@@ -5,10 +5,13 @@ TechPulse Frontend Reusable UI Components.
 from frontend.components.sidebar import render_sidebar
 from frontend.components.ui import (
     render_chart_card,
+    render_data_table,
+    render_filter_panel,
     render_info_card,
     render_kpi_card,
     render_page_header,
     render_section_header,
+    render_status_badge,
 )
 
 __all__ = [
@@ -18,4 +21,7 @@ __all__ = [
     "render_section_header",
     "render_chart_card",
     "render_info_card",
+    "render_status_badge",
+    "render_filter_panel",
+    "render_data_table",
 ]

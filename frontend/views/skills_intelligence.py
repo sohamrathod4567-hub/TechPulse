@@ -1,14 +1,14 @@
 """
-Skills Intelligence View for TechPulse Frontend Dashboard.
+Skills Intelligence View for TechPulse Frontend Dashboard (Stage 5 Redesign).
 
-Renders:
-- Standardized Page Header with Refresh Data action
-- 3 KPI Cards (Total Active Skills, Total Skill Categories, Total Job-Skill Associations)
-- Unified Chart Cards for Top 15 Most Demanded Skills, Category Coverage,
-  and Skills by Category Breakdown
-- Bordered Skills Data Table with category filtering
+Layout:
+- Header with workspace eyebrow and Refresh Data action
+- 3 Accent-Coded KPI Cards (Total Active Skills, Total Skill Categories, Total Associations)
+- Primary Asymmetric Row (Top 15 Demanded Skills with top-3 highlights + Category Coverage)
+- Full-width Skills by Category grouped bar chart
+- Structured Skill Exploration Section with search input, category filter, and data table
 
-Adheres strictly to the TechPulse design system and zero-emoji policy.
+Preserves all API calls, caching, calculations, and error isolation.
 """
 
 from __future__ import annotations
@@ -31,10 +31,14 @@ from frontend.components.charts import (
 )
 from frontend.components.ui import (
     render_chart_card,
+    render_data_table,
+    render_filter_panel,
     render_kpi_card,
     render_page_header,
     render_section_header,
+    render_status_badge,
 )
+from frontend.styles.theme import ACCENT_PRIMARY, ACCENT_SECONDARY, SUCCESS
 
 logger = logging.getLogger("techpulse.frontend.views.skills_intelligence")
 
@@ -87,6 +91,7 @@ def compute_total_associations(
 def prepare_skills_table_rows(
     skills_list: Optional[List[Dict[str, Any]]],
     selected_category: str = "All Categories",
+    search_query: str = "",
 ) -> List[Dict[str, Any]]:
     """
     Transform raw skill items from /analytics/top-skills into clean table rows.
@@ -94,6 +99,7 @@ def prepare_skills_table_rows(
     Args:
         skills_list: List of skill dicts with 'skill', 'category', and 'job_count'.
         selected_category: Optional category filter; 'All Categories' returns all rows.
+        search_query: Optional case-insensitive substring filter on skill name.
 
     Returns:
         List[Dict[str, Any]]: Formatted table rows sorted by job count descending.
@@ -101,11 +107,16 @@ def prepare_skills_table_rows(
     if not skills_list:
         return []
 
+    query = (search_query or "").strip().lower()
+
     filtered = [
         item
         for item in skills_list
-        if selected_category == "All Categories"
-        or str(item.get("category", "")) == selected_category
+        if (
+            selected_category == "All Categories"
+            or str(item.get("category", "")) == selected_category
+        )
+        and (not query or query in str(item.get("skill", "")).lower())
     ]
 
     sorted_items = sorted(
@@ -131,8 +142,9 @@ def prepare_skills_table_rows(
 def render_header() -> None:
     """Render the Skills Intelligence page header and refresh button."""
     if render_page_header(
+        eyebrow="Analytics / Taxonomy & Demand",
         title="Skills Intelligence",
-        subtitle="Explore which technical skills are most in demand and how they group across categories.",
+        subtitle="Canonical technical skill demand rankings, category coverage, and searchable skill explorer.",
         action_label="Refresh Data",
         action_key="btn_refresh_skills_intelligence",
         action_help="Fetch the latest skill analytics from the server",
@@ -149,12 +161,6 @@ def render_kpi_cards(
 ) -> None:
     """
     Render 3 KPI cards for Skills Intelligence without displaying fake zeros on error.
-
-    Args:
-        skills_data: Data from /analytics/top-skills.
-        categories_data: Data from /analytics/skill-categories.
-        skills_err: Error message if /analytics/top-skills failed.
-        categories_err: Error message if /analytics/skill-categories failed.
     """
     if skills_err and categories_err:
         st.error(
@@ -175,6 +181,7 @@ def render_kpi_cards(
                 delta="Detected in active listings",
                 help_text="Distinct technical skills detected in at least one job listing.",
                 icon="trend",
+                accent_color=ACCENT_PRIMARY,
             )
 
     with col2:
@@ -188,6 +195,7 @@ def render_kpi_cards(
                 delta="Engineering domains",
                 help_text="Distinct skill domains represented in active job postings.",
                 icon="companies",
+                accent_color=ACCENT_SECONDARY,
             )
 
     with col3:
@@ -201,6 +209,7 @@ def render_kpi_cards(
                 delta="Mapped skill requirements",
                 help_text="Total skill requirements detected across all indexed job listings.",
                 icon="jobs",
+                accent_color=SUCCESS,
             )
 
 
@@ -208,42 +217,69 @@ def render_skills_table(
     skills_data: Optional[Dict[str, Any]],
     skills_err: Optional[str] = None,
 ) -> None:
-    """Render a clean, filterable table of skills, categories, and job counts."""
-    with st.container(border=True):
-        render_section_header(
-            "Skills Data Table",
-            subtitle="Detailed breakdown of detected technical skills and their job posting counts.",
-            margin_bottom="10px",
-        )
-
-        if skills_err:
+    """Render a structured skill exploration section with search, category filter, and table."""
+    if skills_err:
+        with st.container(border=True):
+            render_section_header(
+                "Skills Explorer",
+                subtitle="Search and filter detected technical skills by category.",
+                margin_bottom="10px",
+            )
             st.error(f"Failed to load skills table. {skills_err}")
-            return
+        return
 
-        skills_list = (skills_data or {}).get("skills", [])
-        if not skills_list:
+    skills_list = (skills_data or {}).get("skills", [])
+    if not skills_list:
+        with st.container(border=True):
+            render_section_header(
+                "Skills Explorer",
+                subtitle="Search and filter detected technical skills by category.",
+                margin_bottom="10px",
+            )
             st.info("No skill records available to display.")
-            return
+        return
 
-        categories = sorted({str(item.get("category", "Uncategorized")) for item in skills_list})
-        filter_options = ["All Categories"] + categories
+    categories = sorted({str(item.get("category", "Uncategorized")) for item in skills_list})
+    filter_options = ["All Categories"] + categories
 
-        selected_category = st.selectbox(
-            label="Filter by Category",
-            options=filter_options,
-            index=0,
-            key="skills_table_category_filter",
+    with render_filter_panel(
+        title="Skills Explorer",
+        subtitle="Filter top detected skills by name or engineering category.",
+    ):
+        col_search, col_cat = st.columns([1.4, 1], gap="medium")
+        with col_search:
+            search_query = st.text_input(
+                label="Search Skill",
+                placeholder="e.g. Python, Docker, SQL",
+                key="skills_table_search_input",
+            )
+        with col_cat:
+            selected_category = st.selectbox(
+                label="Category",
+                options=filter_options,
+                index=0,
+                key="skills_table_category_filter",
+            )
+
+        rows = prepare_skills_table_rows(
+            skills_list,
+            selected_category=selected_category,
+            search_query=search_query,
         )
 
-        rows = prepare_skills_table_rows(skills_list, selected_category=selected_category)
+        badge_html = render_status_badge(
+            f"Showing {len(rows)} of {len(skills_list)} skills",
+            tone="blue" if rows else "amber",
+        )
+        st.markdown(f"<div style='margin: 4px 0 10px 0;'>{badge_html}</div>", unsafe_allow_html=True)
+
         if not rows:
-            st.info("No skills match the selected category.")
+            st.info("No skills match the selected search or category filter.")
             return
 
-        st.dataframe(
+        render_data_table(
             rows,
-            use_container_width=True,
-            hide_index=True,
+            height=360,
             column_config={
                 "Skill": st.column_config.TextColumn("Skill", width="medium"),
                 "Category": st.column_config.TextColumn("Category", width="medium"),
@@ -263,11 +299,7 @@ def render_skills_table(
 
 def render_skills_intelligence(client: TechPulseClient) -> None:
     """
-    Render the complete Skills Intelligence dashboard page.
-
-    Fetches data from:
-    - /analytics/top-skills?limit=50
-    - /analytics/skill-categories?limit=50
+    Render the Stage 5 Skills Intelligence dashboard page.
     """
     render_header()
 
@@ -289,24 +321,24 @@ def render_skills_intelligence(client: TechPulseClient) -> None:
             categories_err = str(exc)
             logger.warning("Error fetching skill categories: %s", exc)
 
-    # 1. KPI Cards
+    # 1. Skills Overview KPI Strip
     render_kpi_cards(
         skills_data,
         categories_data,
         skills_err=skills_err,
         categories_err=categories_err,
     )
-    st.markdown("<div style='height: 24px;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height: 22px;'></div>", unsafe_allow_html=True)
 
-    # 2. Row 1: Most Demanded Skills (Top 15) and Category Coverage
-    col_skills, col_coverage = st.columns(2, gap="large")
+    # 2. Primary Asymmetric Row: Most Demanded Skills (Top 15) + Category Coverage
+    col_skills, col_coverage = st.columns([1.25, 1], gap="large")
 
     with col_skills:
         if skills_err:
             with st.container(border=True):
                 render_section_header(
                     "Most Demanded Skills (Top 15)",
-                    subtitle="Top 15 technical skills ranked by number of jobs requiring them.",
+                    subtitle="Top 3 skills highlighted; ranked by jobs requiring each skill.",
                 )
                 st.error(f"Failed to load top skills. {skills_err}")
         else:
@@ -315,7 +347,7 @@ def render_skills_intelligence(client: TechPulseClient) -> None:
             render_chart_card(
                 fig_skills,
                 title="Most Demanded Skills (Top 15)",
-                subtitle="Top 15 technical skills ranked by number of jobs requiring them.",
+                subtitle="Top 3 skills highlighted; ranked by jobs requiring each skill.",
             )
 
     with col_coverage:
@@ -323,7 +355,7 @@ def render_skills_intelligence(client: TechPulseClient) -> None:
             with st.container(border=True):
                 render_section_header(
                     "Category Coverage",
-                    subtitle="Comparison of unique job listings covered by each technical skill category.",
+                    subtitle="Unique job listings covered by each technical skill category.",
                 )
                 st.error(f"Failed to load category coverage. {categories_err}")
         else:
@@ -332,30 +364,29 @@ def render_skills_intelligence(client: TechPulseClient) -> None:
             render_chart_card(
                 fig_coverage,
                 title="Category Coverage",
-                subtitle="Comparison of unique job listings covered by each technical skill category.",
+                subtitle="Unique job listings covered by each technical skill category.",
             )
 
-    st.markdown("<div style='height: 24px;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height: 22px;'></div>", unsafe_allow_html=True)
 
-    # 3. Row 2: Skills by Category (Grouped Breakdown) and Skills Data Table
-    col_breakdown, col_table = st.columns(2, gap="large")
-
-    with col_breakdown:
-        if categories_err:
-            with st.container(border=True):
-                render_section_header(
-                    "Skills by Category",
-                    subtitle="Unique jobs, total associations, and active skill counts for each category.",
-                )
-                st.error(f"Failed to load category breakdown. {categories_err}")
-        else:
-            categories_list = (categories_data or {}).get("categories", [])
-            fig_breakdown = create_skills_by_category_chart(categories_list)
-            render_chart_card(
-                fig_breakdown,
-                title="Skills by Category",
-                subtitle="Unique jobs, total associations, and active skill counts for each category.",
+    # 3. Full-Width Category Distribution Breakdown
+    if categories_err:
+        with st.container(border=True):
+            render_section_header(
+                "Skills by Category",
+                subtitle="Unique jobs, total associations, and active skill counts across categories.",
             )
+            st.error(f"Failed to load category breakdown. {categories_err}")
+    else:
+        categories_list = (categories_data or {}).get("categories", [])
+        fig_breakdown = create_skills_by_category_chart(categories_list)
+        render_chart_card(
+            fig_breakdown,
+            title="Skills by Category",
+            subtitle="Unique jobs, total associations, and active skill counts across categories.",
+        )
 
-    with col_table:
-        render_skills_table(skills_data, skills_err=skills_err)
+    st.markdown("<div style='height: 22px;'></div>", unsafe_allow_html=True)
+
+    # 4. Structured Skill Exploration Table
+    render_skills_table(skills_data, skills_err=skills_err)

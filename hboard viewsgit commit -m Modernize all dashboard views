@@ -1,0 +1,14 @@
+ docs/dashboard-audit/live-visual-audit.md    |  29 [32m+++[m
+ docs/dashboard_ui_ux_audit.md                | 215 [32m++++++++++++++++[m
+ frontend/components/charts.py                |  91 [32m++++[m[31m---[m
+ frontend/components/ui.py                    |  22 [32m+[m[31m-[m
+ frontend/styles/theme.py                     |  45 [32m+++[m[31m-[m
+ frontend/views/job_explorer.py               | 285 [32m++++++++++[m[31m-----------[m
+ frontend/views/location_intelligence.py      | 361 [32m+++++++++++[m[31m----------------[m
+ frontend/views/market_overview.py            | 327 [32m++++++++++++[m[31m------------[m
+ frontend/views/skills_intelligence.py        | 256 [32m+++++++++[m[31m----------[m
+ tests/test_frontend_job_explorer.py          |   4 [32m+[m[31m-[m
+ tests/test_frontend_location_intelligence.py |   6 [32m+[m[31m-[m
+ tests/test_frontend_market_overview.py       |  87 [32m++++[m[31m---[m
+ tests/test_frontend_skills_intelligence.py   |  30 [32m+[m[31m--[m
+ 13 files changed, 1001 insertions(+), 757 deletions(-)

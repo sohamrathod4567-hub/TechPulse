@@ -167,10 +167,10 @@ def get_global_css() -> str:
             /* Main content container width and responsive padding */
             .block-container {{
                 padding-top: 1.75rem;
-                padding-bottom: 2.5rem;
+                padding-bottom: 3rem;
                 padding-left: 2.25rem;
                 padding-right: 2.25rem;
-                max-width: 1380px;
+                max-width: 1320px;
             }}
             @media (max-width: 768px) {{
                 .block-container {{
@@ -330,40 +330,63 @@ def get_global_css() -> str:
                 border-color: {BORDER_DEFAULT};
             }}
 
+            /* Tab bar styling */
+            div[data-testid="stTabs"] button[role="tab"] {{
+                font-size: 0.88rem;
+                font-weight: 500;
+                color: {TEXT_SECONDARY};
+                padding: 0.55rem 0.9rem;
+            }}
+            div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
+                color: {ACCENT_PRIMARY} !important;
+                font-weight: 600;
+            }}
+
             /* Reusable TechPulse component classes */
             .tp-page-header {{
-                padding-bottom: 12px;
+                padding-bottom: 16px;
                 border-bottom: 1px solid {BORDER_DEFAULT};
-                margin-bottom: 16px;
+                margin-bottom: 22px;
+            }}
+            .tp-page-eyebrow {{
+                font-size: 0.7rem;
+                font-weight: 700;
+                color: {ACCENT_PRIMARY};
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+                margin-bottom: 4px;
             }}
             .tp-page-title {{
-                font-size: 1.5rem;
+                font-size: 1.75rem;
                 font-weight: 700;
                 color: {TEXT_PRIMARY};
-                letter-spacing: -0.025em;
-                line-height: 1.25;
+                letter-spacing: -0.03em;
+                line-height: 1.18;
             }}
             .tp-page-subtitle {{
-                font-size: 0.9rem;
+                font-size: 0.92rem;
                 color: {TEXT_SECONDARY};
-                margin-top: 4px;
+                margin-top: 5px;
+                line-height: 1.45;
             }}
             .tp-kpi-card {{
                 background-color: {BG_CARD};
                 border: {CARD_BORDER};
+                border-top: 3px solid {ACCENT_PRIMARY};
                 border-radius: {RADIUS_LG};
-                padding: 16px 20px;
-                min-height: 112px;
+                padding: 18px 20px;
+                min-height: 122px;
                 display: flex;
                 flex-direction: column;
                 justify-content: space-between;
                 box-shadow: {CARD_SHADOW};
-                transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+                transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
             }}
             .tp-kpi-card:hover {{
                 border-color: {BORDER_STRONG};
-                box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-                transform: translateY(-1px);
+                border-top-color: {ACCENT_PRIMARY_DARK};
+                box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
+                transform: translateY(-2px);
             }}
             .tp-kpi-header {{
                 display: flex;
@@ -372,36 +395,38 @@ def get_global_css() -> str:
                 gap: 8px;
             }}
             .tp-kpi-label {{
-                font-size: 0.74rem;
+                font-size: 0.72rem;
                 font-weight: 600;
                 color: {TEXT_SECONDARY};
                 text-transform: uppercase;
-                letter-spacing: 0.05em;
+                letter-spacing: 0.06em;
             }}
             .tp-kpi-value {{
-                font-size: {FONT_SIZE_KPI};
+                font-size: 1.95rem;
                 font-weight: 700;
                 color: {TEXT_PRIMARY};
+                letter-spacing: -0.025em;
                 font-variant-numeric: tabular-nums;
-                margin-top: 4px;
-                line-height: 1.2;
+                margin-top: 6px;
+                line-height: 1.15;
             }}
             .tp-kpi-delta {{
-                font-size: {FONT_SIZE_XS};
-                font-weight: 600;
-                color: {ACCENT_PRIMARY};
+                font-size: 0.78rem;
+                font-weight: 500;
+                color: {TEXT_SECONDARY};
                 margin-top: 6px;
             }}
             .tp-section-title {{
-                font-size: {FONT_SIZE_LG};
+                font-size: 1.04rem;
                 font-weight: 600;
                 color: {TEXT_PRIMARY};
-                letter-spacing: -0.01em;
+                letter-spacing: -0.015em;
                 margin-bottom: 2px;
             }}
             .tp-section-subtitle {{
-                font-size: {FONT_SIZE_SM};
+                font-size: 0.8125rem;
                 color: {TEXT_SECONDARY};
+                line-height: 1.4;
                 margin-bottom: 12px;
             }}
         </style>
