@@ -344,49 +344,46 @@ def get_global_css() -> str:
 
             /* Reusable TechPulse component classes */
             .tp-page-header {{
-                padding-bottom: 16px;
+                padding-bottom: 14px;
                 border-bottom: 1px solid {BORDER_DEFAULT};
-                margin-bottom: 22px;
+                margin-bottom: 20px;
             }}
             .tp-page-eyebrow {{
-                font-size: 0.7rem;
-                font-weight: 700;
-                color: {ACCENT_PRIMARY};
+                font-size: 0.68rem;
+                font-weight: 600;
+                color: {TEXT_MUTED};
                 text-transform: uppercase;
                 letter-spacing: 0.08em;
-                margin-bottom: 4px;
+                margin-bottom: 3px;
             }}
             .tp-page-title {{
-                font-size: 1.75rem;
+                font-size: 1.65rem;
                 font-weight: 700;
                 color: {TEXT_PRIMARY};
                 letter-spacing: -0.03em;
-                line-height: 1.18;
+                line-height: 1.2;
             }}
             .tp-page-subtitle {{
-                font-size: 0.92rem;
+                font-size: 0.9rem;
                 color: {TEXT_SECONDARY};
-                margin-top: 5px;
+                margin-top: 4px;
                 line-height: 1.45;
             }}
             .tp-kpi-card {{
                 background-color: {BG_CARD};
                 border: {CARD_BORDER};
-                border-top: 3px solid {ACCENT_PRIMARY};
                 border-radius: {RADIUS_LG};
-                padding: 18px 20px;
-                min-height: 122px;
+                padding: 16px 18px;
+                min-height: 114px;
                 display: flex;
                 flex-direction: column;
                 justify-content: space-between;
                 box-shadow: {CARD_SHADOW};
-                transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+                transition: border-color 0.15s ease, box-shadow 0.15s ease;
             }}
             .tp-kpi-card:hover {{
                 border-color: {BORDER_STRONG};
-                border-top-color: {ACCENT_PRIMARY_DARK};
-                box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
-                transform: translateY(-2px);
+                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
             }}
             .tp-kpi-header {{
                 display: flex;
@@ -402,7 +399,7 @@ def get_global_css() -> str:
                 letter-spacing: 0.06em;
             }}
             .tp-kpi-value {{
-                font-size: 1.95rem;
+                font-size: 1.9rem;
                 font-weight: 700;
                 color: {TEXT_PRIMARY};
                 letter-spacing: -0.025em;
@@ -414,7 +411,7 @@ def get_global_css() -> str:
                 font-size: 0.78rem;
                 font-weight: 500;
                 color: {TEXT_SECONDARY};
-                margin-top: 6px;
+                margin-top: 5px;
             }}
             .tp-section-title {{
                 font-size: 1.04rem;

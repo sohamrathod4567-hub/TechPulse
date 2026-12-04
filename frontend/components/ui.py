@@ -216,18 +216,16 @@ def render_kpi_card(
         if delta
         else ""
     )
-    bar_color = accent_color or ACCENT_PRIMARY
     svg = _KPI_ICONS.get(icon or "", "")
     icon_html = (
-        f'<span style="width: 28px; height: 28px; border-radius: 7px; background-color: {ACCENT_PRIMARY_SOFT}; color: {bar_color if accent_color else ACCENT_PRIMARY}; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">{svg}</span>'
+        f'<span style="width: 26px; height: 26px; border-radius: 6px; background-color: {BG_SUBTLE}; color: {TEXT_BODY}; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">{svg}</span>'
         if svg
         else ""
     )
-    style_override = f' style="border-top-color: {bar_color};"' if accent_color else ""
 
     st.markdown(
         f"""
-        <div class="tp-kpi-card"{style_override}{title_attr}>
+        <div class="tp-kpi-card"{title_attr}>
             <div class="tp-kpi-header">
                 <div class="tp-kpi-label">{safe_label}</div>
                 {icon_html}

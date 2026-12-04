@@ -19,21 +19,10 @@ import streamlit as st
 from frontend.api.client import TechPulseClient
 from frontend.styles.theme import (
     ACCENT_PRIMARY,
-    ACCENT_PRIMARY_BORDER,
-    ACCENT_PRIMARY_DARK,
-    ACCENT_PRIMARY_SOFT,
-    BG_APP,
     BORDER_DEFAULT,
     DANGER,
-    DANGER_BORDER,
-    DANGER_SOFT,
     DANGER_TEXT,
-    RADIUS_LG,
-    RADIUS_MD,
     SUCCESS,
-    SUCCESS_BORDER,
-    SUCCESS_SOFT,
-    SUCCESS_TEXT,
     TEXT_MUTED,
     TEXT_PRIMARY,
     TEXT_SECONDARY,
@@ -107,24 +96,19 @@ def render_sidebar(
         st.session_state["active_page"] = NAVIGATION_PAGES[0]
 
     with st.sidebar:
-        # 1. Distinctive Brand Card
+        # 1. Minimal Brand Header
         st.markdown(
             f"""
-            <div style="background-color: {BG_APP}; border: 1px solid {BORDER_DEFAULT}; border-radius: {RADIUS_LG}; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px;">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    {_LOGO_SVG}
-                    <div>
-                        <div style="font-size: 1.06rem; font-weight: 700; letter-spacing: -0.025em; color: {TEXT_PRIMARY}; line-height: 1.15;">
-                            TechPulse
-                        </div>
-                        <div style="font-size: 0.7rem; font-weight: 500; color: {TEXT_SECONDARY}; margin-top: 2px;">
-                            Market Intelligence
-                        </div>
+            <div style="padding: 4px 4px 16px 4px; border-bottom: 1px solid {BORDER_DEFAULT}; display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
+                {_LOGO_SVG}
+                <div>
+                    <div style="font-size: 1.05rem; font-weight: 700; letter-spacing: -0.025em; color: {TEXT_PRIMARY}; line-height: 1.15;">
+                        TechPulse
+                    </div>
+                    <div style="font-size: 0.72rem; font-weight: 500; color: {TEXT_SECONDARY}; margin-top: 1px;">
+                        Market Intelligence
                     </div>
                 </div>
-                <span style="background-color: {ACCENT_PRIMARY_SOFT}; border: 1px solid {ACCENT_PRIMARY_BORDER}; color: {ACCENT_PRIMARY_DARK}; font-size: 0.64rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; letter-spacing: 0.04em;">
-                    LIVE
-                </span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -145,28 +129,24 @@ def render_sidebar(
 
         if is_healthy:
             dot_color = SUCCESS
-            bg_color = SUCCESS_SOFT
-            border_color = SUCCESS_BORDER
-            text_color = SUCCESS_TEXT
+            text_color = TEXT_SECONDARY
             status_label = "API Connected"
         else:
             dot_color = DANGER
-            bg_color = DANGER_SOFT
-            border_color = DANGER_BORDER
             text_color = DANGER_TEXT
             status_label = "API Offline"
 
         st.markdown(
             f"""
-            <div style="border-top: 1px solid {BORDER_DEFAULT}; padding-top: 14px;">
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background-color: {bg_color}; border: 1px solid {border_color}; border-radius: {RADIUS_MD};">
+            <div style="border-top: 1px solid {BORDER_DEFAULT}; padding-top: 12px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px;">
                     <div style="display: flex; align-items: center; gap: 8px;">
-                        <span style="width: 8px; height: 8px; border-radius: 999px; background-color: {dot_color}; display: inline-block; flex-shrink: 0;"></span>
-                        <span style="font-size: 0.78rem; font-weight: 600; color: {text_color};">{status_label}</span>
+                        <span style="width: 7px; height: 7px; border-radius: 999px; background-color: {dot_color}; display: inline-block; flex-shrink: 0;"></span>
+                        <span style="font-size: 0.76rem; font-weight: 500; color: {text_color};">{status_label}</span>
                     </div>
-                    <span style="font-size: 0.68rem; font-weight: 600; color: {text_color}; opacity: 0.8;">v1.0</span>
+                    <span style="font-size: 0.7rem; color: {TEXT_MUTED};">v1.0</span>
                 </div>
-                <div style="margin-top: 8px; padding: 0 4px; font-size: 0.7rem; color: {TEXT_MUTED}; word-break: break-all;">
+                <div style="margin-top: 4px; padding: 0 4px; font-size: 0.68rem; color: {TEXT_MUTED}; word-break: break-all;">
                     {safe_api_url}
                 </div>
             </div>
