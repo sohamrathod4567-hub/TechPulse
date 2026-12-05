@@ -123,7 +123,6 @@ def render_sidebar(
         # 3. Bottom Section: Backend Connection Status & Version Metadata
         if is_healthy is None:
             is_healthy = client.check_health()
-        safe_api_url = html.escape(client.base_url)
 
         st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
 
@@ -131,10 +130,12 @@ def render_sidebar(
             dot_color = SUCCESS
             text_color = TEXT_SECONDARY
             status_label = "API Connected"
+            status_sublabel = "FastAPI Backend · Live"
         else:
             dot_color = DANGER
             text_color = DANGER_TEXT
             status_label = "API Offline"
+            status_sublabel = "FastAPI Backend · Unreachable"
 
         st.markdown(
             f"""
@@ -146,8 +147,8 @@ def render_sidebar(
                     </div>
                     <span style="font-size: 0.7rem; color: {TEXT_MUTED};">v1.0</span>
                 </div>
-                <div style="margin-top: 4px; padding: 0 4px; font-size: 0.68rem; color: {TEXT_MUTED}; word-break: break-all;">
-                    {safe_api_url}
+                <div style="margin-top: 3px; padding: 0 4px; font-size: 0.69rem; color: {TEXT_MUTED};">
+                    {status_sublabel}
                 </div>
             </div>
             """,

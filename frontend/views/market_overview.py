@@ -203,23 +203,30 @@ def render_market_summary(
             non_remote_pct = 0.0
 
         avg_per_company = round(total_jobs / unique_companies, 1) if unique_companies > 0 else 0.0
+        loc_coverage_pct = round((jobs_with_location / total_jobs) * 100, 1) if total_jobs > 0 else 0.0
+        non_remote_jobs = max(0, total_jobs - remote_jobs)
         companies_list = (companies_data or {}).get("companies", [])
         if companies_list and total_jobs > 0:
             top_co = companies_list[0]
             top_name = str(top_co.get("company_name", "Top employer"))
             top_count = int(top_co.get("job_count", 0))
+            top_share_pct = round((top_count / total_jobs) * 100, 1)
             concentration_val = f"{avg_per_company:.1f} / co"
             concentration_delta = f"Top: {top_name} ({top_count})"
+            top_share_val = f"{top_share_pct:.1f}%"
+            top_share_delta = f"{top_name} ({top_count} roles)"
         else:
             concentration_val = f"{avg_per_company:.1f} / co"
             concentration_delta = "Average listings per company"
+            top_share_val = "0.0%"
+            top_share_delta = "No top employer data"
 
         r1_c1, r1_c2 = st.columns(2, gap="small")
         with r1_c1:
             render_kpi_card(
-                label="Remote Job Share",
-                value=f"{remote_pct:.1f}%",
-                delta=f"{non_remote_pct:.1f}% on-site or hybrid",
+                label="On-Site / Hybrid",
+                value=f"{non_remote_pct:.1f}%",
+                delta=f"{non_remote_jobs:,} of {total_jobs:,} listings",
                 icon="remote",
                 accent_color=ACCENT_SECONDARY,
             )
@@ -236,17 +243,17 @@ def render_market_summary(
         r2_c1, r2_c2 = st.columns(2, gap="small")
         with r2_c1:
             render_kpi_card(
-                label="Active Companies",
-                value=f"{unique_companies:,}",
-                delta=f"Across {total_jobs:,} listings",
+                label="Top Employer Share",
+                value=top_share_val,
+                delta=top_share_delta,
                 icon="companies",
                 accent_color="#6366F1",
             )
         with r2_c2:
             render_kpi_card(
-                label="Geographic Coverage",
-                value=f"{unique_locations:,}",
-                delta=f"{jobs_with_location:,} jobs with location",
+                label="Location Coverage",
+                value=f"{loc_coverage_pct:.1f}%",
+                delta=f"{jobs_with_location:,} geotagged jobs",
                 icon="locations",
                 accent_color=SUCCESS,
             )
@@ -360,7 +367,7 @@ def render_market_overview(client: TechPulseClient) -> None:
             with st.container(border=True):
                 render_section_header(
                     "Top Hiring Job Titles",
-                    subtitle="Most frequently listed technical roles ranked by open positions.",
+                    subtitle="Most frequently listed job titles ranked by open positions.",
                 )
                 st.error(f"Failed to load job titles. {titles_err}")
         else:
@@ -369,7 +376,7 @@ def render_market_overview(client: TechPulseClient) -> None:
             render_chart_card(
                 fig_titles,
                 title="Top Hiring Job Titles",
-                subtitle="Most frequently listed technical roles ranked by open positions.",
+                subtitle="Most frequently listed job titles ranked by open positions.",
             )
 
     with col_summary:

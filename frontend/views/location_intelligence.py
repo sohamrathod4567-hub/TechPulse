@@ -658,7 +658,8 @@ def render_location_intelligence(client: TechPulseClient) -> None:
             )
 
         st.markdown("<div style='height: 22px;'></div>", unsafe_allow_html=True)
-        render_location_explorer_section(client, location_options, locations_err=locations_err)
+        with st.container(border=True):
+            render_location_explorer_section(client, location_options, locations_err=locations_err)
 
     with tab_compare:
         st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)

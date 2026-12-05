@@ -186,6 +186,7 @@ def render_page_header(
             unsafe_allow_html=True,
         )
 
+    st.markdown('<div class="tp-page-divider"></div>', unsafe_allow_html=True)
     return clicked
 
 

@@ -143,10 +143,12 @@ def get_global_css() -> str:
             @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
             /* Global canvas and typography */
+            html, body, .stApp, .stMarkdown, button, input, select, textarea {{
+                font-family: {FONT_FAMILY} !important;
+            }}
             .stApp {{
                 background-color: {BG_APP};
                 color: {TEXT_PRIMARY};
-                font-family: {FONT_FAMILY};
                 -webkit-font-smoothing: antialiased;
             }}
 
@@ -160,6 +162,10 @@ def get_global_css() -> str:
             div[data-testid="stDecoration"] {{
                 display: none;
             }}
+            div[data-testid="stAppDeployButton"],
+            [data-testid="stToolbarActions"] {{
+                display: none !important;
+            }}
             header[data-testid="stHeader"] {{
                 background-color: transparent;
             }}
@@ -172,9 +178,28 @@ def get_global_css() -> str:
                 padding-right: 2.25rem;
                 max-width: 1320px;
             }}
-            @media (max-width: 768px) {{
+            @media (max-width: 1024px) {{
+                section[data-testid="stSidebar"] {{
+                    width: 240px !important;
+                    min-width: 240px !important;
+                }}
                 .block-container {{
                     padding-top: 1.25rem;
+                    padding-left: 1.25rem;
+                    padding-right: 1.25rem;
+                }}
+                div[data-testid="stHorizontalBlock"] {{
+                    flex-wrap: wrap !important;
+                    gap: 12px !important;
+                }}
+                div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {{
+                    min-width: 160px !important;
+                    flex: 1 1 180px !important;
+                }}
+            }}
+            @media (max-width: 768px) {{
+                .block-container {{
+                    padding-top: 1.15rem;
                     padding-left: 1rem;
                     padding-right: 1rem;
                 }}
@@ -253,13 +278,13 @@ def get_global_css() -> str:
                 font-weight: 700 !important;
             }}
 
-            /* Plotly chart container */
+            /* Plotly chart container (outer card owns border/shadow) */
             div[data-testid="stPlotlyChart"] {{
-                background-color: {BG_CARD};
-                border: {CARD_BORDER};
-                border-radius: {RADIUS_LG};
-                padding: 10px 12px 6px 12px;
-                box-shadow: {CARD_SHADOW};
+                background-color: transparent;
+                border: none !important;
+                border-radius: 0;
+                padding: 0;
+                box-shadow: none !important;
             }}
 
             /* Unified card containers (st.container(border=True)) */
@@ -269,13 +294,11 @@ def get_global_css() -> str:
                 border-radius: {RADIUS_XL} !important;
                 box-shadow: {CARD_SHADOW};
             }}
-            div[data-testid="stVerticalBlockBorderWrapper"] div[data-testid="stPlotlyChart"] {{
-                border: none;
-                box-shadow: none;
-                padding: 0;
-            }}
 
             /* Main area buttons */
+            .stButton > button {{
+                white-space: nowrap;
+            }}
             .stButton > button[kind="secondary"] {{
                 background-color: {BG_CARD};
                 color: {TEXT_PRIMARY};
@@ -344,9 +367,12 @@ def get_global_css() -> str:
 
             /* Reusable TechPulse component classes */
             .tp-page-header {{
-                padding-bottom: 14px;
+                padding-bottom: 12px;
+            }}
+            .tp-page-divider {{
                 border-bottom: 1px solid {BORDER_DEFAULT};
                 margin-bottom: 20px;
+                width: 100%;
             }}
             .tp-page-eyebrow {{
                 font-size: 0.68rem;
