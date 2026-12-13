@@ -34,7 +34,6 @@ from frontend.components.ui import (
     render_section_header,
     render_status_badge,
 )
-from frontend.styles.theme import get_theme_tokens
 
 logger = logging.getLogger("techpulse.frontend.views.job_explorer")
 
@@ -320,7 +319,6 @@ def render_job_card(job: Dict[str, Any]) -> None:
         else ""
     )
 
-    t = get_theme_tokens()
     col_info, col_action = st.columns([5.0, 1.1])
     with col_info:
         badges_html = f"{remote_badge}{type_badge}"
@@ -328,13 +326,13 @@ def render_job_card(job: Dict[str, Any]) -> None:
             "\n".join(
                 [
                     '<div class="tp-job-row">',
-                    f'<div style="font-size: 1.0rem; font-weight: 600; color: {t["TEXT_PRIMARY"]}; letter-spacing: -0.015em; line-height: 1.3;">{title}</div>',
+                    f'<div style="font-size: 1.0rem; font-weight: 600; color: var(--tp-text-primary, #111111); letter-spacing: -0.015em; line-height: 1.3; transition: color 0.32s ease;">{title}</div>',
                     '<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 5px;">',
-                    f'<span style="font-size: 0.84rem; font-weight: 600; color: {t["ACCENT_PRIMARY"]};">{company}</span>',
-                    f'<span style="color: {t["BORDER_DEFAULT"]};">&middot;</span>',
-                    f'<span style="font-size: 0.78rem; color: {t["TEXT_SECONDARY"]};">{location}</span>',
-                    f'<span style="color: {t["BORDER_DEFAULT"]};">&middot;</span>',
-                    f'<span style="font-size: 0.78rem; color: {t["TEXT_SECONDARY"]}; font-variant-numeric: tabular-nums;">{posted_label}</span>',
+                    f'<span style="font-size: 0.84rem; font-weight: 600; color: var(--tp-accent-primary, #2563EB); transition: color 0.32s ease;">{company}</span>',
+                    '<span style="color: var(--tp-border-default, #E4E4E7); transition: color 0.32s ease;">&middot;</span>',
+                    f'<span style="font-size: 0.78rem; color: var(--tp-text-secondary, #52525B); transition: color 0.32s ease;">{location}</span>',
+                    '<span style="color: var(--tp-border-default, #E4E4E7); transition: color 0.32s ease;">&middot;</span>',
+                    f'<span style="font-size: 0.78rem; color: var(--tp-text-secondary, #52525B); font-variant-numeric: tabular-nums; transition: color 0.32s ease;">{posted_label}</span>',
                     badges_html,
                     "</div>",
                     "</div>",
@@ -392,12 +390,11 @@ def render_job_details_panel(client: TechPulseClient, job_id: int) -> None:
     posted_label = html.escape(
         format_posting_date(job_detail.get("created_at") or job_detail.get("inserted_at"))
     )
-    t = get_theme_tokens()
     tags = job_detail.get("tags") or []
     tags_html = (
         " ".join(render_status_badge(str(tag), tone="neutral") for tag in tags if str(tag).strip())
         if isinstance(tags, list) and tags
-        else f"<span style='color: {t['TEXT_SECONDARY']};'>None listed</span>"
+        else "<span style='color: var(--tp-text-secondary, #52525B); transition: color 0.32s ease;'>None listed</span>"
     )
 
     col_desc, col_meta = st.columns([1.65, 1], gap="large")
@@ -405,10 +402,10 @@ def render_job_details_panel(client: TechPulseClient, job_id: int) -> None:
     with col_desc:
         st.markdown(
             f"""
-            <div style="padding: 12px 0 14px 0; border-bottom: 1px solid {t['BORDER_DEFAULT']}; margin-bottom: 16px;">
-                <div style="font-size: 1.35rem; font-weight: 700; color: {t['TEXT_PRIMARY']}; letter-spacing: -0.025em;">{title}</div>
+            <div style="padding: 12px 0 14px 0; border-bottom: 1px solid var(--tp-border-default, #E4E4E7); margin-bottom: 16px; transition: border-color 0.35s ease;">
+                <div style="font-size: 1.35rem; font-weight: 700; color: var(--tp-text-primary, #111111); letter-spacing: -0.025em; transition: color 0.32s ease;">{title}</div>
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px;">
-                    <span style="font-size: 0.94rem; font-weight: 600; color: {t['ACCENT_PRIMARY']};">{company}</span>
+                    <span style="font-size: 0.94rem; font-weight: 600; color: var(--tp-accent-primary, #2563EB); transition: color 0.32s ease;">{company}</span>
                     {remote_badge}
                 </div>
             </div>
@@ -421,7 +418,7 @@ def render_job_details_panel(client: TechPulseClient, job_id: int) -> None:
             st.info("No description was provided for this job listing.")
         else:
             escaped_paragraphs = "".join(
-                f"<p style='margin-bottom: 10px; line-height: 1.65; color: {t['TEXT_BODY']};'>{html.escape(p)}</p>"
+                f"<p style='margin-bottom: 10px; line-height: 1.65; color: var(--tp-text-body, #27272A); transition: color 0.32s ease;'>{html.escape(p)}</p>"
                 for p in paragraphs
             )
             st.markdown(
@@ -434,14 +431,14 @@ def render_job_details_panel(client: TechPulseClient, job_id: int) -> None:
             render_section_header("Role Summary", margin_bottom="10px")
             st.markdown(
                 f"""
-                <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.85rem; color: {t['TEXT_SECONDARY']}; margin-bottom: 16px;">
-                    <div><strong>Location:</strong> <span style="color: {t['TEXT_PRIMARY']};">{location}</span></div>
-                    <div><strong>Remote Status:</strong> <span style="color: {t['TEXT_PRIMARY']};">{remote_label}</span></div>
-                    <div><strong>Job Types:</strong> <span style="color: {t['TEXT_PRIMARY']};">{job_types_label}</span></div>
-                    <div><strong>Posting Date:</strong> <span style="color: {t['TEXT_PRIMARY']};">{posted_label}</span></div>
+                <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.85rem; color: var(--tp-text-secondary, #52525B); margin-bottom: 16px; transition: color 0.32s ease;">
+                    <div><strong>Location:</strong> <span style="color: var(--tp-text-primary, #111111); transition: color 0.32s ease;">{location}</span></div>
+                    <div><strong>Remote Status:</strong> <span style="color: var(--tp-text-primary, #111111); transition: color 0.32s ease;">{remote_label}</span></div>
+                    <div><strong>Job Types:</strong> <span style="color: var(--tp-text-primary, #111111); transition: color 0.32s ease;">{job_types_label}</span></div>
+                    <div><strong>Posting Date:</strong> <span style="color: var(--tp-text-primary, #111111); transition: color 0.32s ease;">{posted_label}</span></div>
                 </div>
-                <div style="padding-top: 12px; border-top: 1px solid {t['BORDER_DEFAULT']}; margin-bottom: 16px;">
-                    <div style="font-size: 0.75rem; font-weight: 600; color: {t['TEXT_SECONDARY']}; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">Tags</div>
+                <div style="padding-top: 12px; border-top: 1px solid var(--tp-border-default, #E4E4E7); margin-bottom: 16px; transition: border-color 0.35s ease;">
+                    <div style="font-size: 0.75rem; font-weight: 600; color: var(--tp-text-secondary, #52525B); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; transition: color 0.32s ease;">Tags</div>
                     <div style="display: flex; gap: 6px; flex-wrap: wrap;">{tags_html}</div>
                 </div>
                 """,
@@ -474,13 +471,12 @@ def render_pagination_controls(pagination: Dict[str, Any]) -> None:
             st.session_state["je_current_page"] = max(1, pagination["page"] - 1)
             st.rerun()
 
-    t = get_theme_tokens()
     with col_status:
         st.markdown(
             f"""
-            <div style="text-align: center; padding-top: 8px; font-size: 0.86rem; color: {t['TEXT_SECONDARY']};">
-                Page <strong style="color: {t['TEXT_PRIMARY']};">{pagination['page']}</strong> of
-                <strong style="color: {t['TEXT_PRIMARY']};">{pagination['total_pages']}</strong>
+            <div style="text-align: center; padding-top: 8px; font-size: 0.86rem; color: var(--tp-text-secondary, #52525B); transition: color 0.32s ease;">
+                Page <strong style="color: var(--tp-text-primary, #111111); transition: color 0.32s ease;">{pagination['page']}</strong> of
+                <strong style="color: var(--tp-text-primary, #111111); transition: color 0.32s ease;">{pagination['total_pages']}</strong>
             </div>
             """,
             unsafe_allow_html=True,
@@ -564,12 +560,11 @@ def render_job_explorer(client: TechPulseClient) -> None:
         )
         return
 
-    t = get_theme_tokens()
     st.markdown(
         f"""
-        <div style="font-size: 0.86rem; color: {t['TEXT_SECONDARY']}; margin: 10px 0 12px 0;">
-            Showing <strong style="color: {t['TEXT_PRIMARY']};">{pagination['start_item']}-{pagination['end_item']}</strong>
-            of <strong style="color: {t['TEXT_PRIMARY']};">{total_results:,}</strong> matching jobs
+        <div style="font-size: 0.86rem; color: var(--tp-text-secondary, #52525B); margin: 10px 0 12px 0; transition: color 0.32s ease;">
+            Showing <strong style="color: var(--tp-text-primary, #111111); transition: color 0.32s ease;">{pagination['start_item']}-{pagination['end_item']}</strong>
+            of <strong style="color: var(--tp-text-primary, #111111); transition: color 0.32s ease;">{total_results:,}</strong> matching jobs
         </div>
         """,
         unsafe_allow_html=True,

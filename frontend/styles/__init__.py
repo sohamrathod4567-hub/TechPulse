@@ -51,7 +51,9 @@ from frontend.styles.theme import (
     get_active_theme,
     get_base_chart_layout,
     get_global_css,
+    get_static_css,
     get_theme_tokens,
+    get_theme_vars_css,
     set_active_theme,
 )
 
@@ -106,4 +108,6 @@ __all__ = [
     "get_theme_tokens",
     "get_base_chart_layout",
     "get_global_css",
+    "get_static_css",
+    "get_theme_vars_css",
 ]

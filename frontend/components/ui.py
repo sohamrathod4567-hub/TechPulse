@@ -20,69 +20,88 @@ from typing import Any, Callable, Dict, Iterator, List, Optional
 
 import streamlit as st
 
-from frontend.styles.theme import (
-    RADIUS_MD,
-    get_theme_tokens,
-)
+from frontend.styles.theme import RADIUS_MD
 
 
 def _get_tone_styles() -> Dict[str, Dict[str, str]]:
-    """Build tone palette mapping for the active light or dark theme."""
-    t = get_theme_tokens()
+    """Build tone palette mapping backed by --tp-* CSS custom properties."""
     return {
         "default": {
-            "bg": t["BG_CARD"],
-            "border": t["BORDER_DEFAULT"],
-            "accent": t["BORDER_STRONG"],
-            "title": t["TEXT_PRIMARY"],
-            "body": t["TEXT_BODY"],
+            "bg": "var(--tp-bg-card, #FFFFFF)",
+            "border": "var(--tp-border-default, #E4E4E7)",
+            "accent": "var(--tp-border-strong, #D4D4D8)",
+            "title": "var(--tp-text-primary, #111111)",
+            "body": "var(--tp-text-body, #27272A)",
         },
         "info": {
-            "bg": t["BG_SUBTLE"],
-            "border": t["BORDER_DEFAULT"],
-            "accent": t["INK_BLACK"],
-            "title": t["TEXT_PRIMARY"],
-            "body": t["TEXT_BODY"],
+            "bg": "var(--tp-bg-subtle, #F4F4F5)",
+            "border": "var(--tp-border-default, #E4E4E7)",
+            "accent": "var(--tp-ink-black, #111111)",
+            "title": "var(--tp-text-primary, #111111)",
+            "body": "var(--tp-text-body, #27272A)",
         },
         "success": {
-            "bg": t["SUCCESS_SOFT"],
-            "border": t["SUCCESS_BORDER"],
-            "accent": t["SUCCESS"],
-            "title": t["SUCCESS_TEXT"],
-            "body": t["TEXT_BODY"],
+            "bg": "var(--tp-success-soft, #F0FDF4)",
+            "border": "var(--tp-success-border, #BBF7D0)",
+            "accent": "var(--tp-success, #16A34A)",
+            "title": "var(--tp-success-text, #15803D)",
+            "body": "var(--tp-text-body, #27272A)",
         },
         "warning": {
-            "bg": t["WARNING_SOFT"],
-            "border": t["WARNING_BORDER"],
-            "accent": t["WARNING"],
-            "title": t["WARNING_TEXT"],
-            "body": t["TEXT_BODY"],
+            "bg": "var(--tp-warning-soft, #FFFBEB)",
+            "border": "var(--tp-warning-border, #FDE68A)",
+            "accent": "var(--tp-warning, #D97706)",
+            "title": "var(--tp-warning-text, #B45309)",
+            "body": "var(--tp-text-body, #27272A)",
         },
         "danger": {
-            "bg": t["DANGER_SOFT"],
-            "border": t["DANGER_BORDER"],
-            "accent": t["DANGER"],
-            "title": t["DANGER_TEXT"],
-            "body": t["TEXT_BODY"],
+            "bg": "var(--tp-danger-soft, #FEF2F2)",
+            "border": "var(--tp-danger-border, #FECACA)",
+            "accent": "var(--tp-danger, #DC2626)",
+            "title": "var(--tp-danger-text, #B91C1C)",
+            "body": "var(--tp-text-body, #27272A)",
         },
     }
 
 
 def _get_badge_styles() -> Dict[str, Dict[str, str]]:
-    """Build pill badge palette mapping for the active light or dark theme."""
-    t = get_theme_tokens()
+    """Build pill badge palette mapping backed by --tp-* CSS custom properties."""
     return {
         "blue": {
-            "bg": t["ACCENT_PRIMARY_SOFT"],
-            "border": t["ACCENT_PRIMARY_BORDER"],
-            "fg": t["ACCENT_PRIMARY_DARK"],
+            "bg": "var(--tp-accent-primary-soft, #EFF6FF)",
+            "border": "var(--tp-accent-primary-border, #BFDBFE)",
+            "fg": "var(--tp-accent-primary-dark, #1D4ED8)",
         },
-        "slate": {"bg": t["BG_SUBTLE"], "border": t["BORDER_DEFAULT"], "fg": t["TEXT_BODY"]},
-        "neutral": {"bg": t["BG_APP"], "border": t["BORDER_DEFAULT"], "fg": t["TEXT_BODY"]},
-        "ink": {"bg": t["INK_BLACK"], "border": t["INK_BLACK"], "fg": t["INK_ON_PRIMARY"]},
-        "green": {"bg": t["SUCCESS_SOFT"], "border": t["SUCCESS_BORDER"], "fg": t["SUCCESS_TEXT"]},
-        "amber": {"bg": t["WARNING_SOFT"], "border": t["WARNING_BORDER"], "fg": t["WARNING_TEXT"]},
-        "red": {"bg": t["DANGER_SOFT"], "border": t["DANGER_BORDER"], "fg": t["DANGER_TEXT"]},
+        "slate": {
+            "bg": "var(--tp-bg-subtle, #F4F4F5)",
+            "border": "var(--tp-border-default, #E4E4E7)",
+            "fg": "var(--tp-text-body, #27272A)",
+        },
+        "neutral": {
+            "bg": "var(--tp-bg-app, #FAFAFA)",
+            "border": "var(--tp-border-default, #E4E4E7)",
+            "fg": "var(--tp-text-body, #27272A)",
+        },
+        "ink": {
+            "bg": "var(--tp-ink-black, #111111)",
+            "border": "var(--tp-ink-black, #111111)",
+            "fg": "var(--tp-ink-on-primary, #FFFFFF)",
+        },
+        "green": {
+            "bg": "var(--tp-success-soft, #F0FDF4)",
+            "border": "var(--tp-success-border, #BBF7D0)",
+            "fg": "var(--tp-success-text, #15803D)",
+        },
+        "amber": {
+            "bg": "var(--tp-warning-soft, #FFFBEB)",
+            "border": "var(--tp-warning-border, #FDE68A)",
+            "fg": "var(--tp-warning-text, #B45309)",
+        },
+        "red": {
+            "bg": "var(--tp-danger-soft, #FEF2F2)",
+            "border": "var(--tp-danger-border, #FECACA)",
+            "fg": "var(--tp-danger-text, #B91C1C)",
+        },
     }
 
 
@@ -108,7 +127,9 @@ def render_status_badge(label: str, tone: str = "neutral") -> str:
     return (
         f'<span style="background-color: {palette["bg"]}; border: 1px solid {palette["border"]}; '
         f'color: {palette["fg"]}; font-size: 0.71rem; font-weight: 500; '
-        f'padding: 2px 9px; border-radius: 999px; white-space: nowrap;">{safe_label}</span>'
+        f'padding: 2px 9px; border-radius: 999px; white-space: nowrap; '
+        f'transition: background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.32s ease, color 0.3s ease;">'
+        f"{safe_label}</span>"
     )
 
 
@@ -296,11 +317,11 @@ def render_info_card(
     st.markdown(
         _compact_html(
             f"""
-            <div style="background-color: {palette['bg']}; border: 1px solid {palette['border']}; {left_border} border-radius: {RADIUS_MD}; padding: 14px 16px;">
-                <div style="color: {palette['title']}; font-weight: 600; font-size: 0.86rem; margin-bottom: 4px;">
+            <div class="tp-info-card" style="background-color: {palette['bg']}; border: 1px solid {palette['border']}; {left_border} border-radius: {RADIUS_MD}; padding: 14px 16px;">
+                <div style="color: {palette['title']}; font-weight: 600; font-size: 0.86rem; margin-bottom: 4px; transition: color 0.32s ease;">
                     {safe_title}
                 </div>
-                <div style="color: {palette['body']}; font-size: 0.82rem; line-height: 1.5;">
+                <div style="color: {palette['body']}; font-size: 0.82rem; line-height: 1.5; transition: color 0.32s ease;">
                     {safe_body}
                 </div>
             </div>

@@ -34,8 +34,9 @@ from frontend.styles.theme import (
     FONT_MONO,
     RADIUS_LG,
     RADIUS_SM,
-    get_global_css,
+    get_static_css,
     get_theme_tokens,
+    get_theme_vars_css,
 )
 from frontend.views.job_explorer import (
     render_job_explorer as render_job_explorer_page,
@@ -56,7 +57,8 @@ def configure_page() -> None:
         layout="wide",
         initial_sidebar_state="collapsed",
     )
-    st.markdown(get_global_css(), unsafe_allow_html=True)
+    st.markdown(get_static_css(), unsafe_allow_html=True)
+    st.markdown(get_theme_vars_css(), unsafe_allow_html=True)
 
 
 def render_disconnected_state(api_url: str) -> None:

@@ -20,7 +20,6 @@ from frontend.api.client import TechPulseClient
 from frontend.styles.theme import (
     THEME_SESSION_KEY,
     VALID_THEMES,
-    get_theme_tokens,
 )
 
 _THEME_TOGGLE_WIDGET_KEY = "_theme_toggle_switch"
@@ -82,9 +81,10 @@ def render_top_nav(
         st.session_state[_THEME_TOGGLE_WIDGET_KEY] = st.session_state[THEME_SESSION_KEY] == "dark"
 
     active_page = st.session_state["active_page"]
-    active_theme = st.session_state[THEME_SESSION_KEY]
-    t = get_theme_tokens(active_theme)
-    logo_svg = _build_logo_svg(t["INK_BLACK"], t["INK_ON_PRIMARY"])
+    logo_svg = _build_logo_svg(
+        "var(--tp-ink-black, #111111)",
+        "var(--tp-ink-on-primary, #FFFFFF)",
+    )
 
     col_brand, col_nav_0, col_nav_1, col_nav_2, col_nav_3, col_theme, col_status = st.columns(
         [2.08, 1.3, 1.35, 1.5, 1.05, 0.72, 1.4],
@@ -131,12 +131,12 @@ def render_top_nav(
         is_healthy = client.check_health()
 
     if is_healthy:
-        dot_color = t["SUCCESS"]
-        text_color = t["TEXT_SECONDARY"]
+        dot_color = "var(--tp-success, #16A34A)"
+        text_color = "var(--tp-text-secondary, #52525B)"
         status_label = "API Connected"
     else:
-        dot_color = t["DANGER"]
-        text_color = t["DANGER_TEXT"]
+        dot_color = "var(--tp-danger, #DC2626)"
+        text_color = "var(--tp-danger-text, #B91C1C)"
         status_label = "API Offline"
 
     with col_status:

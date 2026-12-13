@@ -300,45 +300,80 @@ def _svg_data_uri(svg: str) -> str:
     return f'url("data:image/svg+xml,{quote(svg.strip(), safe="")}")'
 
 
-def get_global_css(theme_mode: Optional[str] = None) -> str:
+def get_theme_vars_css(theme_mode: Optional[str] = None) -> str:
     """
-    Build the global CSS stylesheet for the TechPulse Streamlit application.
+    Build the lightweight CSS custom-property (<style id="tp-theme-vars">) block.
 
-    Args:
-        theme_mode: Optional explicit theme override ('light' or 'dark').
-
-    Returns:
-        str: Complete <style> block ready for st.markdown(..., unsafe_allow_html=True).
+    Only this small token map updates on theme switches so the main static
+    stylesheet and Google Fonts remain untouched in the DOM, enabling smooth
+    CSS transitions across all surfaces without font or layout jumps.
     """
     resolved = theme_mode if theme_mode in VALID_THEMES else get_active_theme()
     t = get_theme_tokens(resolved)
-    is_dark = resolved == "dark"
+    df_filter = "invert(0.93) hue-rotate(180deg) contrast(0.95)" if resolved == "dark" else "none"
+
+    return f"""
+        <style>
+            :root {{
+                color-scheme: {t["COLOR_SCHEME"]};
+                --tp-bg-app: {t["BG_APP"]};
+                --tp-bg-card: {t["BG_CARD"]};
+                --tp-bg-subtle: {t["BG_SUBTLE"]};
+                --tp-text-primary: {t["TEXT_PRIMARY"]};
+                --tp-text-body: {t["TEXT_BODY"]};
+                --tp-text-secondary: {t["TEXT_SECONDARY"]};
+                --tp-text-muted: {t["TEXT_MUTED"]};
+                --tp-border-default: {t["BORDER_DEFAULT"]};
+                --tp-border-strong: {t["BORDER_STRONG"]};
+                --tp-ink-black: {t["INK_BLACK"]};
+                --tp-ink-on-primary: {t["INK_ON_PRIMARY"]};
+                --tp-accent-primary: {t["ACCENT_PRIMARY"]};
+                --tp-accent-primary-dark: {t["ACCENT_PRIMARY_DARK"]};
+                --tp-accent-primary-soft: {t["ACCENT_PRIMARY_SOFT"]};
+                --tp-accent-primary-border: {t["ACCENT_PRIMARY_BORDER"]};
+                --tp-success: {t["SUCCESS"]};
+                --tp-success-text: {t["SUCCESS_TEXT"]};
+                --tp-success-soft: {t["SUCCESS_SOFT"]};
+                --tp-success-border: {t["SUCCESS_BORDER"]};
+                --tp-warning: {t["WARNING"]};
+                --tp-warning-text: {t["WARNING_TEXT"]};
+                --tp-warning-soft: {t["WARNING_SOFT"]};
+                --tp-warning-border: {t["WARNING_BORDER"]};
+                --tp-danger: {t["DANGER"]};
+                --tp-danger-text: {t["DANGER_TEXT"]};
+                --tp-danger-body: {t["DANGER_BODY"]};
+                --tp-danger-soft: {t["DANGER_SOFT"]};
+                --tp-danger-border: {t["DANGER_BORDER"]};
+                --tp-focus-ring: {t["FOCUS_RING"]};
+                --tp-df-canvas-filter: {df_filter};
+            }}
+        </style>
+    """
+
+
+def get_static_css() -> str:
+    """
+    Build the invariant structural CSS stylesheet backed by --tp-* CSS variables.
+
+    Because this block is identical in both Light and Dark mode, Streamlit never
+    re-parses fonts or tears down active CSS transitions when toggling themes.
+    """
     sun_active_uri = _svg_data_uri(_TOGGLE_SUN_ACTIVE_SVG)
     moon_hint_uri = _svg_data_uri(_TOGGLE_MOON_HINT_SVG)
     moon_active_uri = _svg_data_uri(_TOGGLE_MOON_ACTIVE_SVG)
     stars_track_uri = _svg_data_uri(_TOGGLE_STARS_TRACK_SVG)
 
-    dataframe_dark_css = (
-        f"""
-            /* Dark-mode adjustment for Streamlit Glide Data Grid canvas */
-            div[data-testid="stDataFrame"] {{
-                background-color: {t["BG_CARD"]};
-                border-color: {t["BORDER_DEFAULT"]} !important;
-            }}
-            div[data-testid="stDataFrame"] canvas {{
-                filter: invert(0.93) hue-rotate(180deg) contrast(0.95);
-            }}
-        """
-        if is_dark
-        else ""
-    )
-
     return f"""
         <style>
             @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
-            :root {{
-                color-scheme: {t["COLOR_SCHEME"]};
+            /* Suppress jarring Streamlit stale opacity blink & rerun status flicker */
+            [data-stale="true"] {{
+                opacity: 1 !important;
+            }}
+            div[data-testid="stStatusWidget"] {{
+                opacity: 0 !important;
+                pointer-events: none !important;
             }}
 
             /* Global canvas and typography */
@@ -349,16 +384,18 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
             .stApp,
             [data-testid="stAppViewContainer"],
             [data-testid="stMain"] {{
-                background-color: {t["BG_APP"]} !important;
-                color: {t["TEXT_PRIMARY"]} !important;
+                background-color: var(--tp-bg-app) !important;
+                color: var(--tp-text-primary) !important;
                 -webkit-font-smoothing: antialiased;
                 -moz-osx-font-smoothing: grayscale;
+                transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1), color 0.32s ease !important;
             }}
             .stMarkdown p,
             .stMarkdown li,
             [data-testid="stMarkdownContainer"] p,
             [data-testid="stMarkdownContainer"] li {{
-                color: {t["TEXT_BODY"]};
+                color: var(--tp-text-body);
+                transition: color 0.32s ease;
             }}
 
             /* Completely remove Streamlit chrome and sidebar rail */
@@ -388,17 +425,19 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
 
             /* Headings */
             h1, h2, h3, h4 {{
-                color: {t["TEXT_PRIMARY"]} !important;
+                color: var(--tp-text-primary) !important;
                 font-weight: 600 !important;
                 letter-spacing: -0.025em !important;
+                transition: color 0.32s ease !important;
             }}
 
             /* Top Navigation Header Bar Container & Buttons */
             div[data-testid="stHorizontalBlock"]:has(.tp-brand) {{
                 align-items: center !important;
-                border-bottom: 1px solid {t["BORDER_DEFAULT"]};
+                border-bottom: 1px solid var(--tp-border-default);
                 padding-bottom: 8px;
                 margin-bottom: 22px;
+                transition: border-color 0.35s ease;
             }}
             div[data-testid="stHorizontalBlock"]:has(.tp-brand) [data-testid="stMarkdown"],
             div[data-testid="stHorizontalBlock"]:has(.tp-brand) [data-testid="stMarkdownContainer"],
@@ -423,29 +462,29 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
                 box-shadow: none !important;
                 min-height: 0 !important;
                 white-space: nowrap !important;
-                transition: color 0.14s ease, border-color 0.14s ease !important;
+                transition: color 0.3s ease, border-color 0.3s ease !important;
             }}
             div[class*="st-key-nav_btn_"] button[kind="secondary"],
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-secondary"] {{
-                color: {t["TEXT_MUTED"]} !important;
+                color: var(--tp-text-muted) !important;
                 font-weight: 500 !important;
             }}
             div[class*="st-key-nav_btn_"] button[kind="secondary"]:hover,
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-secondary"]:hover {{
-                color: {t["TEXT_PRIMARY"]} !important;
+                color: var(--tp-text-primary) !important;
                 background-color: transparent !important;
-                border-bottom-color: {t["BORDER_STRONG"]} !important;
+                border-bottom-color: var(--tp-border-strong) !important;
             }}
             div[class*="st-key-nav_btn_"] button[kind="primary"],
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-primary"] {{
-                color: {t["TEXT_PRIMARY"]} !important;
+                color: var(--tp-text-primary) !important;
                 font-weight: 600 !important;
-                border-bottom: 2px solid {t["INK_BLACK"]} !important;
+                border-bottom: 2px solid var(--tp-ink-black) !important;
                 background-color: transparent !important;
             }}
             div[class*="st-key-nav_btn_"] button[kind="primary"]:hover,
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-primary"]:hover {{
-                color: {t["INK_BLACK"]} !important;
+                color: var(--tp-ink-black) !important;
                 background-color: transparent !important;
             }}
 
@@ -516,9 +555,9 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
                 align-items: center !important;
                 overflow: hidden !important;
                 background: linear-gradient(135deg, #E8EFFA 0%, #F4F4F5 100%) !important;
-                border: 1px solid {t["BORDER_STRONG"]} !important;
+                border: 1px solid var(--tp-border-strong) !important;
                 box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.09), 0 1px 2px rgba(15, 23, 42, 0.04) !important;
-                transition: background 0.3s ease, border-color 0.2s ease, box-shadow 0.25s ease !important;
+                transition: background 0.36s ease, border-color 0.28s ease, box-shadow 0.28s ease !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] label > span + div::before {{
                 content: "" !important;
@@ -536,7 +575,7 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
                 opacity: 0.9 !important;
                 pointer-events: none !important;
                 z-index: 1 !important;
-                transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+                transition: opacity 0.32s ease, transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] label > span + div::after {{
                 content: "" !important;
@@ -554,7 +593,7 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
                 opacity: 0.72 !important;
                 pointer-events: none !important;
                 z-index: 1 !important;
-                transition: opacity 0.25s ease, transform 0.3s ease !important;
+                transition: opacity 0.28s ease, transform 0.34s ease !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] label > span + div > div {{
                 position: relative !important;
@@ -570,7 +609,7 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
                 background: linear-gradient(145deg, #FFFFFF 0%, #FFFBEB 100%) !important;
                 box-shadow: 0 2px 5px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(217, 119, 6, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
                 transform: translateX(0px) !important;
-                transition: transform 0.34s cubic-bezier(0.34, 1.48, 0.64, 1), width 0.16s ease, background 0.3s ease, box-shadow 0.3s ease !important;
+                transition: transform 0.38s cubic-bezier(0.34, 1.48, 0.64, 1), width 0.16s ease, background 0.36s ease, box-shadow 0.36s ease !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] label > span + div > div::before {{
                 content: "" !important;
@@ -581,7 +620,7 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
                 background-size: contain !important;
                 background-repeat: no-repeat !important;
                 background-position: center !important;
-                transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+                transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] label:has(input:checked) > span + div {{
                 background: linear-gradient(135deg, #090D16 0%, #172033 100%) !important;
@@ -618,15 +657,15 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
                 background-image: {moon_active_uri} !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] label:hover > span + div {{
-                border-color: {t["ACCENT_PRIMARY"]} !important;
-                box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.1), 0 0 0 3px {t["ACCENT_PRIMARY_SOFT"]} !important;
+                border-color: var(--tp-accent-primary) !important;
+                box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.1), 0 0 0 3px var(--tp-accent-primary-soft) !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] label:hover > span + div > div::before {{
                 transform: rotate(22deg) scale(1.06) !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] label:has(input:checked):hover > span + div {{
-                border-color: {t["ACCENT_PRIMARY"]} !important;
-                box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7), 0 0 0 3px {t["ACCENT_PRIMARY_SOFT"]} !important;
+                border-color: var(--tp-accent-primary) !important;
+                box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7), 0 0 0 3px var(--tp-accent-primary-soft) !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] label:has(input:checked):hover > span + div > div::before {{
                 transform: rotate(-12deg) scale(1.06) !important;
@@ -639,8 +678,8 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
                 width: 25px !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] label:has(input:focus-visible) > span + div {{
-                border-color: {t["ACCENT_PRIMARY"]} !important;
-                box-shadow: 0 0 0 3px {t["ACCENT_PRIMARY_SOFT"]} !important;
+                border-color: var(--tp-accent-primary) !important;
+                box-shadow: 0 0 0 3px var(--tp-accent-primary-soft) !important;
             }}
 
             /* Main area buttons (Monochrome high-craft controls; support tooltip wrappers) */
@@ -653,44 +692,45 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
             }}
             .stButton button[kind="secondary"],
             .stButton button[data-testid="stBaseButton-secondary"] {{
-                background-color: {t["BG_CARD"]} !important;
-                color: {t["TEXT_PRIMARY"]} !important;
-                border: 1px solid {t["BORDER_DEFAULT"]} !important;
+                background-color: var(--tp-bg-card) !important;
+                color: var(--tp-text-primary) !important;
+                border: 1px solid var(--tp-border-default) !important;
                 font-weight: 500;
-                transition: background-color 0.14s ease, border-color 0.14s ease;
+                transition: background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.32s ease, color 0.3s ease !important;
             }}
             .stButton button[kind="secondary"]:hover,
             .stButton button[data-testid="stBaseButton-secondary"]:hover {{
-                background-color: {t["BG_SUBTLE"]} !important;
-                border-color: {t["BORDER_STRONG"]} !important;
-                color: {t["TEXT_PRIMARY"]} !important;
+                background-color: var(--tp-bg-subtle) !important;
+                border-color: var(--tp-border-strong) !important;
+                color: var(--tp-text-primary) !important;
             }}
             .stButton button[kind="primary"],
             .stButton button[data-testid="stBaseButton-primary"] {{
-                background-color: {t["INK_BLACK"]} !important;
-                color: {t["INK_ON_PRIMARY"]} !important;
-                border: 1px solid {t["INK_BLACK"]} !important;
+                background-color: var(--tp-ink-black) !important;
+                color: var(--tp-ink-on-primary) !important;
+                border: 1px solid var(--tp-ink-black) !important;
                 font-weight: 500;
-                transition: opacity 0.14s ease;
+                transition: background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.32s ease, color 0.3s ease, opacity 0.16s ease !important;
             }}
             .stButton button[kind="primary"]:hover,
             .stButton button[data-testid="stBaseButton-primary"]:hover {{
                 opacity: 0.88;
-                color: {t["INK_ON_PRIMARY"]} !important;
+                color: var(--tp-ink-on-primary) !important;
             }}
             .stButton button:disabled {{
                 opacity: 0.45 !important;
-                color: {t["TEXT_MUTED"]} !important;
-                background-color: {t["BG_SUBTLE"]} !important;
-                border-color: {t["BORDER_DEFAULT"]} !important;
+                color: var(--tp-text-muted) !important;
+                background-color: var(--tp-bg-subtle) !important;
+                border-color: var(--tp-border-default) !important;
             }}
             a[data-testid="stLinkButton"] {{
                 border-radius: {RADIUS_MD} !important;
-                background-color: {t["INK_BLACK"]} !important;
-                border-color: {t["INK_BLACK"]} !important;
-                color: {t["INK_ON_PRIMARY"]} !important;
+                background-color: var(--tp-ink-black) !important;
+                border-color: var(--tp-ink-black) !important;
+                color: var(--tp-ink-on-primary) !important;
                 font-weight: 500 !important;
                 font-size: 0.84rem !important;
+                transition: background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.32s ease, color 0.3s ease !important;
             }}
 
             /* Plotly charts sit directly on the editorial grid with zero nested frames */
@@ -701,22 +741,30 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
                 padding: 0 !important;
                 box-shadow: none !important;
             }}
+            div[data-testid="stPlotlyChart"] svg.main-svg text,
+            div[data-testid="stPlotlyChart"] svg.main-svg path,
+            div[data-testid="stPlotlyChart"] svg.main-svg rect,
+            div[data-testid="stPlotlyChart"] svg.main-svg line {{
+                transition: fill 0.35s ease, stroke 0.35s ease !important;
+            }}
 
             /* Bordered containers (reserved for structured filter bars & summary rail) */
             div[data-testid="stVerticalBlockBorderWrapper"] {{
-                background-color: {t["BG_CARD"]} !important;
-                border-color: {t["BORDER_DEFAULT"]} !important;
+                background-color: var(--tp-bg-card) !important;
+                border-color: var(--tp-border-default) !important;
                 border-radius: {RADIUS_LG} !important;
                 box-shadow: none !important;
+                transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease !important;
             }}
 
             /* Native Streamlit metric cards fallback */
             div[data-testid="stMetric"] {{
-                background-color: {t["BG_CARD"]};
-                border: 1px solid {t["BORDER_DEFAULT"]};
+                background-color: var(--tp-bg-card);
+                border: 1px solid var(--tp-border-default);
                 border-radius: {RADIUS_LG};
                 padding: 14px 18px;
                 box-shadow: none;
+                transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease;
             }}
 
             /* Inputs, Selectboxes & Popovers (React Aria + BaseWeb) */
@@ -724,40 +772,43 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
             div[data-testid="stSelectbox"] label {{
                 font-size: 0.74rem !important;
                 font-weight: 600 !important;
-                color: {t["TEXT_SECONDARY"]} !important;
+                color: var(--tp-text-secondary) !important;
                 text-transform: uppercase;
                 letter-spacing: 0.04em;
+                transition: color 0.3s ease;
             }}
             div[data-testid="stTextInputRootElement"],
             div[data-testid="stSelectbox"] [role="group"],
             div[data-baseweb="select"] > div {{
-                background-color: {t["BG_CARD"]} !important;
-                border-color: {t["BORDER_DEFAULT"]} !important;
+                background-color: var(--tp-bg-card) !important;
+                border-color: var(--tp-border-default) !important;
                 border-radius: {RADIUS_MD} !important;
-                transition: border-color 0.14s ease, box-shadow 0.14s ease;
+                transition: background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.2s ease !important;
             }}
             div[data-testid="stTextInputRootElement"]:focus-within,
             div[data-testid="stSelectbox"] [role="group"]:focus-within {{
-                border-color: {t["INK_BLACK"]} !important;
-                box-shadow: 0 0 0 2px {t["FOCUS_RING"]} !important;
+                border-color: var(--tp-ink-black) !important;
+                box-shadow: 0 0 0 2px var(--tp-focus-ring) !important;
             }}
             div[data-testid="stTextInput"] input,
             div[data-testid="stSelectbox"] input {{
                 background-color: transparent !important;
                 border: none !important;
                 font-size: 0.85rem !important;
-                color: {t["TEXT_PRIMARY"]} !important;
+                color: var(--tp-text-primary) !important;
+                transition: color 0.3s ease !important;
             }}
             div[data-testid="stTextInput"] input::placeholder,
             div[data-testid="stSelectbox"] input::placeholder {{
-                color: {t["TEXT_MUTED"]} !important;
+                color: var(--tp-text-muted) !important;
             }}
             div[data-testid="stSelectbox"] span,
             div[data-testid="stSelectbox"] svg,
             div[data-baseweb="select"] span,
             div[data-baseweb="select"] svg {{
-                color: {t["TEXT_SECONDARY"]} !important;
-                fill: {t["TEXT_SECONDARY"]} !important;
+                color: var(--tp-text-secondary) !important;
+                fill: var(--tp-text-secondary) !important;
+                transition: color 0.3s ease, fill 0.3s ease;
             }}
             div[data-testid="stSelectboxVirtualDropdown"],
             div[data-baseweb="popover"],
@@ -765,76 +816,86 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
             ul[role="listbox"],
             div[role="listbox"],
             div[data-baseweb="menu"] {{
-                background-color: {t["BG_CARD"]} !important;
-                border: 1px solid {t["BORDER_DEFAULT"]} !important;
+                background-color: var(--tp-bg-card) !important;
+                border: 1px solid var(--tp-border-default) !important;
                 border-radius: {RADIUS_MD} !important;
-                color: {t["TEXT_PRIMARY"]} !important;
+                color: var(--tp-text-primary) !important;
             }}
             li[role="option"],
             div[role="option"] {{
-                background-color: {t["BG_CARD"]} !important;
-                color: {t["TEXT_PRIMARY"]} !important;
+                background-color: var(--tp-bg-card) !important;
+                color: var(--tp-text-primary) !important;
             }}
             li[role="option"]:hover,
             li[role="option"][aria-selected="true"],
             div[role="option"]:hover,
             div[role="option"][aria-selected="true"],
             div[role="option"][data-focused="true"] {{
-                background-color: {t["BG_SUBTLE"]} !important;
-                color: {t["TEXT_PRIMARY"]} !important;
+                background-color: var(--tp-bg-subtle) !important;
+                color: var(--tp-text-primary) !important;
             }}
 
             /* Alert & Spinner theming */
             div[data-testid="stAlert"] {{
-                background-color: {t["BG_SUBTLE"]} !important;
-                border: 1px solid {t["BORDER_DEFAULT"]} !important;
-                color: {t["TEXT_PRIMARY"]} !important;
+                background-color: var(--tp-bg-subtle) !important;
+                border: 1px solid var(--tp-border-default) !important;
+                color: var(--tp-text-primary) !important;
+                transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, color 0.3s ease !important;
             }}
             div[data-testid="stAlert"] p {{
-                color: {t["TEXT_BODY"]} !important;
+                color: var(--tp-text-body) !important;
+                transition: color 0.3s ease !important;
             }}
             div[data-testid="stSpinner"] {{
-                color: {t["TEXT_SECONDARY"]} !important;
+                color: var(--tp-text-secondary) !important;
             }}
 
             /* DataFrames */
             div[data-testid="stDataFrame"] {{
-                border: 1px solid {t["BORDER_DEFAULT"]};
+                border: 1px solid var(--tp-border-default) !important;
                 border-radius: {RADIUS_MD};
                 overflow: hidden;
-                background-color: {t["BG_CARD"]};
+                background-color: var(--tp-bg-card) !important;
+                transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease !important;
             }}
-            {dataframe_dark_css}
+            div[data-testid="stDataFrame"] canvas {{
+                filter: var(--tp-df-canvas-filter);
+                transition: filter 0.42s cubic-bezier(0.22, 1, 0.36, 1) !important;
+            }}
 
             /* Subtle horizontal rule */
             hr {{
                 border: none;
-                border-top: 1px solid {t["BORDER_DEFAULT"]};
+                border-top: 1px solid var(--tp-border-default);
                 margin: 18px 0;
+                transition: border-color 0.35s ease;
             }}
 
             /* Minimal Swiss Underline Tab Bar */
             div[data-testid="stTabs"] [data-baseweb="tab-list"] {{
                 gap: 24px;
-                border-bottom: 1px solid {t["BORDER_DEFAULT"]};
+                border-bottom: 1px solid var(--tp-border-default);
+                transition: border-color 0.35s ease;
             }}
             div[data-testid="stTabs"] button[role="tab"] {{
                 font-size: 0.85rem;
                 font-weight: 500;
-                color: {t["TEXT_MUTED"]};
+                color: var(--tp-text-muted);
                 padding: 0.5rem 0.1rem;
                 background-color: transparent !important;
+                transition: color 0.3s ease;
             }}
             div[data-testid="stTabs"] button[role="tab"]:hover {{
-                color: {t["TEXT_PRIMARY"]};
+                color: var(--tp-text-primary);
             }}
             div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
-                color: {t["INK_BLACK"]} !important;
+                color: var(--tp-ink-black) !important;
                 font-weight: 600;
             }}
             div[data-testid="stTabs"] [data-baseweb="tab-highlight"] {{
-                background-color: {t["INK_BLACK"]} !important;
+                background-color: var(--tp-ink-black) !important;
                 height: 2px !important;
+                transition: background-color 0.35s ease;
             }}
 
             /* ---------------------------------------------------------------
@@ -842,9 +903,10 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
                --------------------------------------------------------------- */
 
             .tp-topnav-bar {{
-                border-bottom: 1px solid {t["BORDER_DEFAULT"]};
+                border-bottom: 1px solid var(--tp-border-default);
                 margin-bottom: 22px;
                 padding-bottom: 2px;
+                transition: border-color 0.35s ease;
             }}
             .tp-brand {{
                 display: flex;
@@ -853,20 +915,27 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
                 padding: 6px 0;
                 white-space: nowrap;
             }}
+            .tp-brand svg rect,
+            .tp-brand svg path {{
+                transition: fill 0.38s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+            }}
             .tp-brand-name {{
                 font-size: 0.96rem;
                 font-weight: 700;
-                color: {t["TEXT_PRIMARY"]};
+                color: var(--tp-text-primary);
                 letter-spacing: -0.025em;
+                transition: color 0.32s ease;
             }}
             .tp-brand-sep {{
-                color: {t["BORDER_STRONG"]};
+                color: var(--tp-border-strong);
                 font-size: 0.9rem;
+                transition: color 0.32s ease;
             }}
             .tp-brand-sub {{
                 font-size: 0.78rem;
                 font-weight: 500;
-                color: {t["TEXT_MUTED"]};
+                color: var(--tp-text-muted);
+                transition: color 0.32s ease;
             }}
             .tp-status-pill {{
                 display: inline-flex;
@@ -875,12 +944,13 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
                 gap: 7px;
                 padding: 5px 10px;
                 border-radius: {RADIUS_PILL};
-                border: 1px solid {t["BORDER_DEFAULT"]};
-                background-color: {t["BG_CARD"]};
+                border: 1px solid var(--tp-border-default);
+                background-color: var(--tp-bg-card);
                 font-size: 0.72rem;
                 font-weight: 500;
-                color: {t["TEXT_SECONDARY"]};
+                color: var(--tp-text-secondary);
                 white-space: nowrap;
+                transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, color 0.3s ease;
             }}
             .tp-page-header {{
                 padding-bottom: 4px;
@@ -889,45 +959,49 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
                 font-family: {FONT_MONO};
                 font-size: 0.68rem;
                 font-weight: 500;
-                color: {t["TEXT_MUTED"]};
+                color: var(--tp-text-muted);
                 text-transform: uppercase;
                 letter-spacing: 0.08em;
                 margin-bottom: 4px;
+                transition: color 0.32s ease;
             }}
             .tp-page-title {{
                 font-size: 1.75rem;
                 font-weight: 700;
-                color: {t["TEXT_PRIMARY"]};
+                color: var(--tp-text-primary);
                 letter-spacing: -0.035em;
                 line-height: 1.15;
+                transition: color 0.32s ease;
             }}
             .tp-page-subtitle {{
                 font-size: 0.88rem;
-                color: {t["TEXT_SECONDARY"]};
+                color: var(--tp-text-secondary);
                 margin-top: 5px;
                 line-height: 1.45;
+                transition: color 0.32s ease;
             }}
             .tp-page-divider {{
-                border-bottom: 1px solid {t["BORDER_DEFAULT"]};
+                border-bottom: 1px solid var(--tp-border-default);
                 margin-top: 14px;
                 margin-bottom: 22px;
                 width: 100%;
+                transition: border-color 0.35s ease;
             }}
 
             /* Hairline Editorial Metric Block */
             .tp-kpi-card {{
-                background-color: {t["BG_CARD"]};
-                border: 1px solid {t["BORDER_DEFAULT"]};
+                background-color: var(--tp-bg-card);
+                border: 1px solid var(--tp-border-default);
                 border-radius: {RADIUS_MD};
                 padding: 15px 18px;
                 min-height: 100px;
                 display: flex;
                 flex-direction: column;
                 justify-content: space-between;
-                transition: border-color 0.14s ease;
+                transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.32s ease, color 0.3s ease;
             }}
             .tp-kpi-card:hover {{
-                border-color: {t["BORDER_STRONG"]};
+                border-color: var(--tp-border-strong);
             }}
             .tp-kpi-header {{
                 display: flex;
@@ -938,45 +1012,56 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
             .tp-kpi-label {{
                 font-size: 0.7rem;
                 font-weight: 600;
-                color: {t["TEXT_MUTED"]};
+                color: var(--tp-text-muted);
                 text-transform: uppercase;
                 letter-spacing: 0.06em;
+                transition: color 0.32s ease;
             }}
             .tp-kpi-value {{
                 font-family: {FONT_MONO};
                 font-size: 1.75rem;
                 font-weight: 600;
-                color: {t["TEXT_PRIMARY"]};
+                color: var(--tp-text-primary);
                 letter-spacing: -0.03em;
                 font-variant-numeric: tabular-nums;
                 margin-top: 6px;
                 line-height: 1.1;
+                transition: color 0.32s ease;
             }}
             .tp-kpi-delta {{
                 font-size: 0.76rem;
                 font-weight: 500;
-                color: {t["TEXT_SECONDARY"]};
+                color: var(--tp-text-secondary);
                 margin-top: 6px;
+                transition: color 0.32s ease;
             }}
 
             /* Borderless Editorial Section Headings */
             .tp-section-rule {{
-                border-top: 1px solid {t["BORDER_DEFAULT"]};
+                border-top: 1px solid var(--tp-border-default);
                 padding-top: 14px;
                 margin-bottom: 6px;
+                transition: border-color 0.35s ease;
             }}
             .tp-section-title {{
                 font-size: 0.98rem;
                 font-weight: 600;
-                color: {t["TEXT_PRIMARY"]};
+                color: var(--tp-text-primary);
                 letter-spacing: -0.015em;
                 margin-bottom: 2px;
+                transition: color 0.32s ease;
             }}
             .tp-section-subtitle {{
                 font-size: 0.8rem;
-                color: {t["TEXT_MUTED"]};
+                color: var(--tp-text-muted);
                 line-height: 1.4;
                 margin-bottom: 12px;
+                transition: color 0.32s ease;
+            }}
+
+            /* Notice / Info Card */
+            .tp-info-card {{
+                transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, color 0.3s ease;
             }}
 
             /* Hairline Editorial Job Row */
@@ -984,8 +1069,16 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
                 padding: 14px 4px 10px 4px;
             }}
             .tp-job-divider {{
-                border-bottom: 1px solid {t["BORDER_DEFAULT"]};
+                border-bottom: 1px solid var(--tp-border-default);
                 margin-bottom: 4px;
+                transition: border-color 0.35s ease;
+            }}
+
+            /* Respect OS reduced-motion preference */
+            @media (prefers-reduced-motion: reduce) {{
+                *, *::before, *::after {{
+                    transition-duration: 0.01ms !important;
+                }}
             }}
 
             /* Responsive Tablet & Mobile Adaptation */
@@ -1020,3 +1113,16 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
             }}
         </style>
     """
+
+
+def get_global_css(theme_mode: Optional[str] = None) -> str:
+    """
+    Build the complete global CSS stylesheet (static base + theme variables).
+
+    Args:
+        theme_mode: Optional explicit theme override ('light' or 'dark').
+
+    Returns:
+        str: Combined <style> blocks ready for st.markdown(..., unsafe_allow_html=True).
+    """
+    return f"{get_static_css()}\n{get_theme_vars_css(theme_mode)}"

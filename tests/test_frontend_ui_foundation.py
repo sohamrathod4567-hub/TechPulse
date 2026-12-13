@@ -44,7 +44,9 @@ from frontend.styles import (
     WARNING,
     get_base_chart_layout,
     get_global_css,
+    get_static_css,
     get_theme_tokens,
+    get_theme_vars_css,
 )
 
 
@@ -81,6 +83,18 @@ class TestFrontendUIFoundation(unittest.TestCase):
         self.assertIn(DARK_THEME["BG_CARD"], css)
         self.assertIn("color-scheme: dark", css)
         self.assertEqual(get_theme_tokens("dark")["BG_APP"], "#09090B")
+
+    def test_static_css_invariant_and_theme_vars_split(self):
+        """Verify static CSS uses custom properties, suppresses stale flash, and stays invariant."""
+        static_css = get_static_css()
+        light_vars = get_theme_vars_css("light")
+        dark_vars = get_theme_vars_css("dark")
+        self.assertIn('[data-stale="true"]', static_css)
+        self.assertIn("var(--tp-bg-app)", static_css)
+        self.assertIn("prefers-reduced-motion", static_css)
+        self.assertIn(f"--tp-bg-app: {BG_APP};", light_vars)
+        self.assertIn(f"--tp-bg-app: {DARK_THEME['BG_APP']};", dark_vars)
+        self.assertNotIn(DARK_THEME["BG_APP"], static_css)
 
     def test_get_base_chart_layout(self):
         """Verify base Plotly layout dictionary uses centralized chart tokens."""
