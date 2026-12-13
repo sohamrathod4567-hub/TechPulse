@@ -25,6 +25,10 @@ from frontend.components import (
     render_section_header,
     render_sidebar,
 )
+from frontend.components.sidebar import (
+    _THEME_TOGGLE_WIDGET_KEY,
+    _on_theme_toggle_change,
+)
 from frontend.styles import (
     ACCENT_PRIMARY,
     ACCENT_SECONDARY,
@@ -32,6 +36,7 @@ from frontend.styles import (
     BG_CARD,
     BORDER_DEFAULT,
     CHART_BG_COLOR,
+    DARK_THEME,
     PLOT_BG_COLOR,
     SUCCESS,
     TEXT_PRIMARY,
@@ -39,6 +44,7 @@ from frontend.styles import (
     WARNING,
     get_base_chart_layout,
     get_global_css,
+    get_theme_tokens,
 )
 
 
@@ -65,6 +71,16 @@ class TestFrontendUIFoundation(unittest.TestCase):
         self.assertIn(BG_CARD, css)
         self.assertIn(".tp-kpi-card", css)
         self.assertIn(".tp-section-title", css)
+        self.assertIn("st-key-_theme_toggle_switch", css)
+        self.assertIn("data:image/svg+xml,", css)
+
+    def test_get_global_css_dark_mode_uses_dark_tokens(self):
+        """Verify get_global_css('dark') emits dark theme palette and color-scheme."""
+        css = get_global_css("dark")
+        self.assertIn(DARK_THEME["BG_APP"], css)
+        self.assertIn(DARK_THEME["BG_CARD"], css)
+        self.assertIn("color-scheme: dark", css)
+        self.assertEqual(get_theme_tokens("dark")["BG_APP"], "#09090B")
 
     def test_get_base_chart_layout(self):
         """Verify base Plotly layout dictionary uses centralized chart tokens."""
@@ -148,13 +164,16 @@ class TestFrontendUIFoundation(unittest.TestCase):
         self.assertIn("Macro summary", html_out)
         mock_button.assert_called_once()
 
+    @patch("streamlit.toggle", return_value=False)
+    @patch("streamlit.columns")
     @patch("streamlit.button", return_value=False)
     @patch("streamlit.markdown")
-    @patch("streamlit.sidebar", new_callable=MagicMock)
-    def test_render_sidebar_navigation_and_status(self, mock_sidebar, mock_markdown, mock_button):
-        """Verify render_sidebar renders 4 nav buttons, branding, and API status."""
-        mock_sidebar.__enter__ = MagicMock(return_value=mock_sidebar)
-        mock_sidebar.__exit__ = MagicMock(return_value=False)
+    def test_render_sidebar_navigation_and_status(
+        self, mock_markdown, mock_button, mock_columns, mock_toggle
+    ):
+        """Verify render_sidebar renders 4 nav buttons, slider toggle, branding, and API status."""
+        mock_col = MagicMock()
+        mock_columns.return_value = [mock_col] * 7
         mock_client = MagicMock()
         mock_client.base_url = "http://127.0.0.1:8000"
         fake_state = {}
@@ -163,12 +182,50 @@ class TestFrontendUIFoundation(unittest.TestCase):
             selected = render_sidebar(mock_client, is_healthy=True)
 
         self.assertEqual(selected, "Market Overview")
+        self.assertEqual(fake_state["theme_mode"], "light")
+        self.assertFalse(fake_state[_THEME_TOGGLE_WIDGET_KEY])
         self.assertEqual(mock_button.call_count, 4)
-        # Active item uses type="primary", others use type="secondary"
+        # Active nav uses type="primary", remaining nav buttons use type="secondary"
         self.assertEqual(mock_button.call_args_list[0].kwargs["type"], "primary")
         self.assertEqual(mock_button.call_args_list[1].kwargs["type"], "secondary")
+        mock_toggle.assert_called_once_with(
+            "Dark theme",
+            key=_THEME_TOGGLE_WIDGET_KEY,
+            on_change=_on_theme_toggle_change,
+            label_visibility="collapsed",
+        )
         footer_html = mock_markdown.call_args_list[-1][0][0]
         self.assertIn("API Connected", footer_html)
+
+    @patch("streamlit.toggle", return_value=True)
+    @patch("streamlit.columns")
+    @patch("streamlit.button", return_value=False)
+    @patch("streamlit.markdown")
+    def test_theme_toggle_switches_between_light_and_dark(
+        self, mock_markdown, mock_button, mock_columns, mock_toggle
+    ):
+        """Verify _on_theme_toggle_change syncs theme_mode and sidebar initializes toggle state."""
+        mock_col = MagicMock()
+        mock_columns.return_value = [mock_col] * 7
+        mock_client = MagicMock()
+
+        fake_state = {
+            "active_page": "Market Overview",
+            "theme_mode": "light",
+            _THEME_TOGGLE_WIDGET_KEY: True,
+        }
+        with patch("frontend.components.sidebar.st.session_state", fake_state):
+            _on_theme_toggle_change()
+            self.assertEqual(fake_state["theme_mode"], "dark")
+
+            fake_state[_THEME_TOGGLE_WIDGET_KEY] = False
+            _on_theme_toggle_change()
+            self.assertEqual(fake_state["theme_mode"], "light")
+
+            dark_init_state = {"active_page": "Market Overview", "theme_mode": "dark"}
+            with patch("frontend.components.sidebar.st.session_state", dark_init_state):
+                render_sidebar(mock_client, is_healthy=True)
+            self.assertTrue(dark_init_state[_THEME_TOGGLE_WIDGET_KEY])
 
 
 if __name__ == "__main__":

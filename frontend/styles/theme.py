@@ -1,69 +1,157 @@
 """
 Centralized Design Tokens and Global CSS for TechPulse Dashboard.
 
-Provides a Crisp Swiss / Vercel Monochrome editorial light theme:
-- Clean off-white paper canvas (#FAFAFA) with pure white elevated surfaces (#FFFFFF)
-- Deep obsidian ink (#111111) and crisp secondary zinc typography (#52525B, #71717A)
-- Ultra-thin 1px hairline borders (#E4E4E7) and flat architectural elevation
-- Disciplined single cobalt accent (#2563EB) reserved for focal telemetry & active states
+Provides dual Light and Dark Swiss / Vercel Monochrome editorial themes:
+- Light: Crisp off-white paper canvas (#FAFAFA), white surfaces (#FFFFFF), obsidian ink (#111111)
+- Dark: Deep obsidian canvas (#09090B), elevated zinc surfaces (#111113), crisp ink (#FAFAFA)
+- Ultra-thin 1px hairline borders and flat architectural elevation
+- Disciplined single cobalt accent (#2563EB light / #3B82F6 dark) for focal telemetry
 - Inter sans-serif + JetBrains Mono tabular numerals
 - Zero-emoji policy
 """
 
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 # ---------------------------------------------------------------------------
-# Color Palette Tokens (Swiss / Vercel Monochrome)
+# Dual Theme Token Palettes (Swiss / Vercel Monochrome)
 # ---------------------------------------------------------------------------
 
-BG_APP = "#FAFAFA"
-BG_CARD = "#FFFFFF"
-BG_SUBTLE = "#F4F4F5"
+THEME_SESSION_KEY = "theme_mode"
+VALID_THEMES = ("light", "dark")
 
-TEXT_PRIMARY = "#111111"
-TEXT_BODY = "#27272A"
-TEXT_SECONDARY = "#52525B"
-TEXT_MUTED = "#71717A"
+LIGHT_THEME: Dict[str, str] = {
+    "BG_APP": "#FAFAFA",
+    "BG_CARD": "#FFFFFF",
+    "BG_SUBTLE": "#F4F4F5",
+    "TEXT_PRIMARY": "#111111",
+    "TEXT_BODY": "#27272A",
+    "TEXT_SECONDARY": "#52525B",
+    "TEXT_MUTED": "#71717A",
+    "BORDER_DEFAULT": "#E4E4E7",
+    "BORDER_STRONG": "#D4D4D8",
+    "INK_BLACK": "#111111",
+    "INK_ON_PRIMARY": "#FFFFFF",
+    "ACCENT_PRIMARY": "#2563EB",
+    "ACCENT_PRIMARY_DARK": "#1D4ED8",
+    "ACCENT_PRIMARY_SOFT": "#EFF6FF",
+    "ACCENT_PRIMARY_BORDER": "#BFDBFE",
+    "ACCENT_SECONDARY": "#52525B",
+    "ACCENT_SECONDARY_DARK": "#27272A",
+    "SUCCESS": "#16A34A",
+    "SUCCESS_TEXT": "#15803D",
+    "SUCCESS_BODY": "#166534",
+    "SUCCESS_SOFT": "#F0FDF4",
+    "SUCCESS_BORDER": "#BBF7D0",
+    "WARNING": "#D97706",
+    "WARNING_TEXT": "#B45309",
+    "WARNING_SOFT": "#FFFBEB",
+    "WARNING_BORDER": "#FDE68A",
+    "DANGER": "#DC2626",
+    "DANGER_TEXT": "#B91C1C",
+    "DANGER_BODY": "#991B1B",
+    "DANGER_SOFT": "#FEF2F2",
+    "DANGER_BORDER": "#FECACA",
+    "CHART_BAR_PRIMARY": "#18181B",
+    "CHART_BAR_MUTED": "#A1A1AA",
+    "CHART_BAR_MUTED_LIGHT": "#D4D4D8",
+    "DONUT_TEXT": "#FFFFFF",
+    "DONUT_BG_BORDER": "#FAFAFA",
+    "FOCUS_RING": "rgba(17, 17, 17, 0.08)",
+    "COLOR_SCHEME": "light",
+}
 
-BORDER_DEFAULT = "#E4E4E7"
-BORDER_STRONG = "#D4D4D8"
+DARK_THEME: Dict[str, str] = {
+    "BG_APP": "#09090B",
+    "BG_CARD": "#111113",
+    "BG_SUBTLE": "#18181B",
+    "TEXT_PRIMARY": "#FAFAFA",
+    "TEXT_BODY": "#D4D4D8",
+    "TEXT_SECONDARY": "#A1A1AA",
+    "TEXT_MUTED": "#71717A",
+    "BORDER_DEFAULT": "#27272A",
+    "BORDER_STRONG": "#3F3F46",
+    "INK_BLACK": "#FAFAFA",
+    "INK_ON_PRIMARY": "#09090B",
+    "ACCENT_PRIMARY": "#3B82F6",
+    "ACCENT_PRIMARY_DARK": "#60A5FA",
+    "ACCENT_PRIMARY_SOFT": "rgba(59, 130, 246, 0.14)",
+    "ACCENT_PRIMARY_BORDER": "rgba(59, 130, 246, 0.36)",
+    "ACCENT_SECONDARY": "#A1A1AA",
+    "ACCENT_SECONDARY_DARK": "#E4E4E7",
+    "SUCCESS": "#22C55E",
+    "SUCCESS_TEXT": "#4ADE80",
+    "SUCCESS_BODY": "#86EFAC",
+    "SUCCESS_SOFT": "rgba(34, 197, 94, 0.12)",
+    "SUCCESS_BORDER": "rgba(34, 197, 94, 0.32)",
+    "WARNING": "#F59E0B",
+    "WARNING_TEXT": "#FBBF24",
+    "WARNING_SOFT": "rgba(245, 158, 11, 0.12)",
+    "WARNING_BORDER": "rgba(245, 158, 11, 0.32)",
+    "DANGER": "#EF4444",
+    "DANGER_TEXT": "#F87171",
+    "DANGER_BODY": "#FCA5A5",
+    "DANGER_SOFT": "rgba(239, 68, 68, 0.12)",
+    "DANGER_BORDER": "rgba(239, 68, 68, 0.32)",
+    "CHART_BAR_PRIMARY": "#E4E4E7",
+    "CHART_BAR_MUTED": "#52525B",
+    "CHART_BAR_MUTED_LIGHT": "#3F3F46",
+    "DONUT_TEXT": "#FFFFFF",
+    "DONUT_BG_BORDER": "#09090B",
+    "FOCUS_RING": "rgba(250, 250, 250, 0.14)",
+    "COLOR_SCHEME": "dark",
+}
 
-# Disciplined monochrome + single cobalt accent
-INK_BLACK = "#111111"
-ACCENT_PRIMARY = "#2563EB"
-ACCENT_PRIMARY_DARK = "#1D4ED8"
-ACCENT_PRIMARY_SOFT = "#EFF6FF"
-ACCENT_PRIMARY_BORDER = "#BFDBFE"
+# ---------------------------------------------------------------------------
+# Backwards-Compatible Default (Light) Module-Level Tokens
+# ---------------------------------------------------------------------------
 
-ACCENT_SECONDARY = "#52525B"
-ACCENT_SECONDARY_DARK = "#27272A"
+BG_APP = LIGHT_THEME["BG_APP"]
+BG_CARD = LIGHT_THEME["BG_CARD"]
+BG_SUBTLE = LIGHT_THEME["BG_SUBTLE"]
 
-SUCCESS = "#16A34A"
-SUCCESS_TEXT = "#15803D"
-SUCCESS_BODY = "#166534"
-SUCCESS_SOFT = "#F0FDF4"
-SUCCESS_BORDER = "#BBF7D0"
+TEXT_PRIMARY = LIGHT_THEME["TEXT_PRIMARY"]
+TEXT_BODY = LIGHT_THEME["TEXT_BODY"]
+TEXT_SECONDARY = LIGHT_THEME["TEXT_SECONDARY"]
+TEXT_MUTED = LIGHT_THEME["TEXT_MUTED"]
 
-WARNING = "#D97706"
-WARNING_TEXT = "#B45309"
-WARNING_SOFT = "#FFFBEB"
-WARNING_BORDER = "#FDE68A"
+BORDER_DEFAULT = LIGHT_THEME["BORDER_DEFAULT"]
+BORDER_STRONG = LIGHT_THEME["BORDER_STRONG"]
 
-DANGER = "#DC2626"
-DANGER_TEXT = "#B91C1C"
-DANGER_BODY = "#991B1B"
-DANGER_SOFT = "#FEF2F2"
-DANGER_BORDER = "#FECACA"
+INK_BLACK = LIGHT_THEME["INK_BLACK"]
+ACCENT_PRIMARY = LIGHT_THEME["ACCENT_PRIMARY"]
+ACCENT_PRIMARY_DARK = LIGHT_THEME["ACCENT_PRIMARY_DARK"]
+ACCENT_PRIMARY_SOFT = LIGHT_THEME["ACCENT_PRIMARY_SOFT"]
+ACCENT_PRIMARY_BORDER = LIGHT_THEME["ACCENT_PRIMARY_BORDER"]
+
+ACCENT_SECONDARY = LIGHT_THEME["ACCENT_SECONDARY"]
+ACCENT_SECONDARY_DARK = LIGHT_THEME["ACCENT_SECONDARY_DARK"]
+
+SUCCESS = LIGHT_THEME["SUCCESS"]
+SUCCESS_TEXT = LIGHT_THEME["SUCCESS_TEXT"]
+SUCCESS_BODY = LIGHT_THEME["SUCCESS_BODY"]
+SUCCESS_SOFT = LIGHT_THEME["SUCCESS_SOFT"]
+SUCCESS_BORDER = LIGHT_THEME["SUCCESS_BORDER"]
+
+WARNING = LIGHT_THEME["WARNING"]
+WARNING_TEXT = LIGHT_THEME["WARNING_TEXT"]
+WARNING_SOFT = LIGHT_THEME["WARNING_SOFT"]
+WARNING_BORDER = LIGHT_THEME["WARNING_BORDER"]
+
+DANGER = LIGHT_THEME["DANGER"]
+DANGER_TEXT = LIGHT_THEME["DANGER_TEXT"]
+DANGER_BODY = LIGHT_THEME["DANGER_BODY"]
+DANGER_SOFT = LIGHT_THEME["DANGER_SOFT"]
+DANGER_BORDER = LIGHT_THEME["DANGER_BORDER"]
 
 # Chart-specific tokens (transparent plot on clean canvas + monochrome/cobalt series)
 CHART_BG_COLOR = "rgba(0,0,0,0)"
 PLOT_BG_COLOR = "rgba(0,0,0,0)"
 CHART_GRID_COLOR = BORDER_DEFAULT
-CHART_BAR_PRIMARY = "#18181B"
-CHART_BAR_MUTED = "#A1A1AA"
-CHART_BAR_MUTED_LIGHT = "#D4D4D8"
+CHART_BAR_PRIMARY = LIGHT_THEME["CHART_BAR_PRIMARY"]
+CHART_BAR_MUTED = LIGHT_THEME["CHART_BAR_MUTED"]
+CHART_BAR_MUTED_LIGHT = LIGHT_THEME["CHART_BAR_MUTED_LIGHT"]
 
 # ---------------------------------------------------------------------------
 # Typography Tokens
@@ -104,6 +192,40 @@ CARD_PADDING = "16px 20px"
 
 
 # ---------------------------------------------------------------------------
+# Runtime Theme State Helpers
+# ---------------------------------------------------------------------------
+
+
+def get_active_theme() -> str:
+    """Return active theme mode ('light' or 'dark') from Streamlit session state."""
+    try:
+        import streamlit as st
+
+        mode = st.session_state.get(THEME_SESSION_KEY, "light")
+        return mode if mode in VALID_THEMES else "light"
+    except Exception:
+        return "light"
+
+
+def set_active_theme(mode: str) -> str:
+    """Persist a validated theme mode ('light' or 'dark') in session state."""
+    normalized = mode if mode in VALID_THEMES else "light"
+    try:
+        import streamlit as st
+
+        st.session_state[THEME_SESSION_KEY] = normalized
+    except Exception:
+        pass
+    return normalized
+
+
+def get_theme_tokens(mode: Optional[str] = None) -> Dict[str, str]:
+    """Return the active theme token dictionary for light or dark mode."""
+    resolved = mode if mode in VALID_THEMES else get_active_theme()
+    return DARK_THEME if resolved == "dark" else LIGHT_THEME
+
+
+# ---------------------------------------------------------------------------
 # Chart Layout Helper
 # ---------------------------------------------------------------------------
 
@@ -112,49 +234,131 @@ def get_base_chart_layout(
     *,
     height: int = 340,
     margin: Dict[str, int] | None = None,
+    theme_mode: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    Return base Plotly layout dictionary aligned with Swiss Monochrome tokens.
+    Return base Plotly layout dictionary aligned with active Swiss Monochrome tokens.
     """
+    t = get_theme_tokens(theme_mode)
     return {
         "paper_bgcolor": CHART_BG_COLOR,
         "plot_bgcolor": PLOT_BG_COLOR,
         "height": height,
         "margin": margin or {"l": 8, "r": 24, "t": 12, "b": 16},
-        "font": {"color": TEXT_PRIMARY, "family": FONT_FAMILY},
+        "font": {"color": t["TEXT_PRIMARY"], "family": FONT_FAMILY},
         "hoverlabel": {
-            "bgcolor": BG_CARD,
-            "bordercolor": BORDER_STRONG,
-            "font": {"color": TEXT_PRIMARY, "size": 12, "family": FONT_FAMILY},
+            "bgcolor": t["BG_CARD"],
+            "bordercolor": t["BORDER_STRONG"],
+            "font": {"color": t["TEXT_PRIMARY"], "size": 12, "family": FONT_FAMILY},
         },
     }
 
 
 # ---------------------------------------------------------------------------
-# Global CSS Generator
+# Theme Slider SVG Vectors & Global CSS Generator
 # ---------------------------------------------------------------------------
 
+_TOGGLE_SUN_ACTIVE_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">'
+    '<circle cx="12" cy="12" r="4.2" fill="#FBBF24" stroke="#D97706" stroke-width="1.8"/>'
+    '<path d="M12 2.2v2.1M12 19.7v2.1M4.93 4.93l1.48 1.48M17.59 17.59l1.48 1.48'
+    'M2.2 12h2.1M19.7 12h2.1M4.93 19.07l1.48-1.48M17.59 6.41l1.48-1.48" '
+    'stroke="#D97706" stroke-width="2" stroke-linecap="round"/>'
+    "</svg>"
+)
 
-def get_global_css() -> str:
+_TOGGLE_MOON_HINT_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">'
+    '<path d="M20.2 13.6A8.2 8.2 0 0 1 10.4 3.8a7.4 7.4 0 1 0 9.8 9.8Z" '
+    'stroke="#71717A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
+    '<path d="M18.2 5.2v2.4M17 6.4h2.4" stroke="#71717A" stroke-width="1.7" stroke-linecap="round"/>'
+    "</svg>"
+)
+
+_TOGGLE_MOON_ACTIVE_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">'
+    '<path d="M20.2 13.6A8.2 8.2 0 0 1 10.4 3.8a7.4 7.4 0 1 0 9.8 9.8Z" '
+    'fill="#60A5FA" stroke="#E0F2FE" stroke-width="1.5" stroke-linejoin="round"/>'
+    '<path d="M18.2 4.8v2.8M16.8 6.2h2.8" stroke="#E0F2FE" stroke-width="1.6" stroke-linecap="round"/>'
+    "</svg>"
+)
+
+_TOGGLE_STARS_TRACK_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">'
+    '<path d="M8.5 5.5L9.3 8.2L12 9L9.3 9.8L8.5 12.5L7.7 9.8L5 9L7.7 8.2Z" fill="#93C5FD"/>'
+    '<circle cx="16.5" cy="7.5" r="1.15" fill="#E0F2FE" opacity="0.85"/>'
+    '<circle cx="14" cy="16.5" r="1.4" fill="#60A5FA" opacity="0.9"/>'
+    '<circle cx="7" cy="18" r="0.9" fill="#E0F2FE" opacity="0.65"/>'
+    "</svg>"
+)
+
+
+def _svg_data_uri(svg: str) -> str:
+    """Encode inline SVG markup into a CSS url(...) data URI."""
+    from urllib.parse import quote
+
+    return f'url("data:image/svg+xml,{quote(svg.strip(), safe="")}")'
+
+
+def get_global_css(theme_mode: Optional[str] = None) -> str:
     """
     Build the global CSS stylesheet for the TechPulse Streamlit application.
+
+    Args:
+        theme_mode: Optional explicit theme override ('light' or 'dark').
 
     Returns:
         str: Complete <style> block ready for st.markdown(..., unsafe_allow_html=True).
     """
+    resolved = theme_mode if theme_mode in VALID_THEMES else get_active_theme()
+    t = get_theme_tokens(resolved)
+    is_dark = resolved == "dark"
+    sun_active_uri = _svg_data_uri(_TOGGLE_SUN_ACTIVE_SVG)
+    moon_hint_uri = _svg_data_uri(_TOGGLE_MOON_HINT_SVG)
+    moon_active_uri = _svg_data_uri(_TOGGLE_MOON_ACTIVE_SVG)
+    stars_track_uri = _svg_data_uri(_TOGGLE_STARS_TRACK_SVG)
+
+    dataframe_dark_css = (
+        f"""
+            /* Dark-mode adjustment for Streamlit Glide Data Grid canvas */
+            div[data-testid="stDataFrame"] {{
+                background-color: {t["BG_CARD"]};
+                border-color: {t["BORDER_DEFAULT"]} !important;
+            }}
+            div[data-testid="stDataFrame"] canvas {{
+                filter: invert(0.93) hue-rotate(180deg) contrast(0.95);
+            }}
+        """
+        if is_dark
+        else ""
+    )
+
     return f"""
         <style>
             @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+            :root {{
+                color-scheme: {t["COLOR_SCHEME"]};
+            }}
 
             /* Global canvas and typography */
             html, body, .stApp, .stMarkdown, button, input, select, textarea {{
                 font-family: {FONT_FAMILY} !important;
             }}
-            .stApp {{
-                background-color: {BG_APP};
-                color: {TEXT_PRIMARY};
+            html, body,
+            .stApp,
+            [data-testid="stAppViewContainer"],
+            [data-testid="stMain"] {{
+                background-color: {t["BG_APP"]} !important;
+                color: {t["TEXT_PRIMARY"]} !important;
                 -webkit-font-smoothing: antialiased;
                 -moz-osx-font-smoothing: grayscale;
+            }}
+            .stMarkdown p,
+            .stMarkdown li,
+            [data-testid="stMarkdownContainer"] p,
+            [data-testid="stMarkdownContainer"] li {{
+                color: {t["TEXT_BODY"]};
             }}
 
             /* Completely remove Streamlit chrome and sidebar rail */
@@ -184,25 +388,34 @@ def get_global_css() -> str:
 
             /* Headings */
             h1, h2, h3, h4 {{
-                color: {TEXT_PRIMARY} !important;
+                color: {t["TEXT_PRIMARY"]} !important;
                 font-weight: 600 !important;
                 letter-spacing: -0.025em !important;
             }}
 
             /* Top Navigation Header Bar Container & Buttons */
             div[data-testid="stHorizontalBlock"]:has(.tp-brand) {{
-                align-items: center;
-                border-bottom: 1px solid {BORDER_DEFAULT};
-                padding-bottom: 6px;
+                align-items: center !important;
+                border-bottom: 1px solid {t["BORDER_DEFAULT"]};
+                padding-bottom: 8px;
                 margin-bottom: 22px;
+            }}
+            div[data-testid="stHorizontalBlock"]:has(.tp-brand) [data-testid="stMarkdown"],
+            div[data-testid="stHorizontalBlock"]:has(.tp-brand) [data-testid="stMarkdownContainer"],
+            div[data-testid="stHorizontalBlock"]:has(.tp-brand) [data-testid="stMarkdownContainer"] > p {{
+                margin-bottom: 0 !important;
             }}
             div[class*="st-key-nav_btn_"] {{
                 display: flex;
                 justify-content: center;
             }}
-            div[class*="st-key-nav_btn_"] button {{
+            div[class*="st-key-nav_btn_"] .stButton button,
+            div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-primary"],
+            div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-secondary"] {{
                 background-color: transparent !important;
-                border: none !important;
+                border-top: none !important;
+                border-left: none !important;
+                border-right: none !important;
                 border-bottom: 2px solid transparent !important;
                 border-radius: 0 !important;
                 padding: 0.55rem 0.25rem !important;
@@ -212,63 +425,270 @@ def get_global_css() -> str:
                 white-space: nowrap !important;
                 transition: color 0.14s ease, border-color 0.14s ease !important;
             }}
-            div[class*="st-key-nav_btn_"] button[kind="secondary"] {{
-                color: {TEXT_MUTED} !important;
+            div[class*="st-key-nav_btn_"] button[kind="secondary"],
+            div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-secondary"] {{
+                color: {t["TEXT_MUTED"]} !important;
                 font-weight: 500 !important;
             }}
-            div[class*="st-key-nav_btn_"] button[kind="secondary"]:hover {{
-                color: {TEXT_PRIMARY} !important;
+            div[class*="st-key-nav_btn_"] button[kind="secondary"]:hover,
+            div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-secondary"]:hover {{
+                color: {t["TEXT_PRIMARY"]} !important;
                 background-color: transparent !important;
-                border-bottom-color: {BORDER_STRONG} !important;
+                border-bottom-color: {t["BORDER_STRONG"]} !important;
             }}
-            div[class*="st-key-nav_btn_"] button[kind="primary"] {{
-                color: {TEXT_PRIMARY} !important;
+            div[class*="st-key-nav_btn_"] button[kind="primary"],
+            div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-primary"] {{
+                color: {t["TEXT_PRIMARY"]} !important;
                 font-weight: 600 !important;
-                border-bottom: 2px solid {INK_BLACK} !important;
+                border-bottom: 2px solid {t["INK_BLACK"]} !important;
                 background-color: transparent !important;
             }}
-            div[class*="st-key-nav_btn_"] button[kind="primary"]:hover {{
-                color: {INK_BLACK} !important;
+            div[class*="st-key-nav_btn_"] button[kind="primary"]:hover,
+            div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-primary"]:hover {{
+                color: {t["INK_BLACK"]} !important;
                 background-color: transparent !important;
             }}
 
-            /* Main area buttons (Monochrome high-craft controls) */
-            .stButton > button {{
+            /* Fancy Celestial Theme Slider Toggle */
+            div[class*="st-key-_theme_toggle_switch"] {{
+                display: flex !important;
+                justify-content: flex-end !important;
+                align-items: center !important;
+                width: 100% !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] [data-testid="stCheckbox"] {{
+                margin: 0 !important;
+                padding: 0 !important;
+                min-height: 0 !important;
+                display: flex !important;
+                justify-content: flex-end !important;
+                align-items: center !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label {{
+                position: relative !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                gap: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                cursor: pointer !important;
+                user-select: none !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label > span:first-child {{
+                position: absolute !important;
+                inset: 0 !important;
+                width: 100% !important;
+                height: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                clip: auto !important;
+                clip-path: none !important;
+                opacity: 0 !important;
+                z-index: 5 !important;
+                cursor: pointer !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label > span:first-child input {{
+                width: 100% !important;
+                height: 100% !important;
+                margin: 0 !important;
+                cursor: pointer !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] div[data-testid="stWidgetLabel"] {{
+                position: absolute !important;
+                width: 1px !important;
+                height: 1px !important;
+                padding: 0 !important;
+                margin: -1px !important;
+                overflow: hidden !important;
+                clip-path: inset(50%) !important;
+                white-space: nowrap !important;
+                border: 0 !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label > span + div {{
+                position: relative !important;
+                box-sizing: border-box !important;
+                width: 64px !important;
+                height: 30px !important;
+                padding: 0 3px !important;
+                margin: 0 !important;
+                border-radius: {RADIUS_PILL} !important;
+                display: flex !important;
+                align-items: center !important;
+                overflow: hidden !important;
+                background: linear-gradient(135deg, #E8EFFA 0%, #F4F4F5 100%) !important;
+                border: 1px solid {t["BORDER_STRONG"]} !important;
+                box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.09), 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+                transition: background 0.3s ease, border-color 0.2s ease, box-shadow 0.25s ease !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label > span + div::before {{
+                content: "" !important;
+                position: absolute !important;
+                left: 6px !important;
+                top: 50% !important;
+                width: 22px !important;
+                height: 22px !important;
+                transform: translateY(-50%) scale(0.85) !important;
+                background-color: transparent !important;
+                background-image: radial-gradient(circle, rgba(245, 158, 11, 0.26) 0%, rgba(245, 158, 11, 0) 72%) !important;
+                background-size: cover !important;
+                background-repeat: no-repeat !important;
+                background-position: center !important;
+                opacity: 0.9 !important;
+                pointer-events: none !important;
+                z-index: 1 !important;
+                transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label > span + div::after {{
+                content: "" !important;
+                position: absolute !important;
+                right: 8px !important;
+                top: 50% !important;
+                width: 14px !important;
+                height: 14px !important;
+                transform: translateY(-50%) scale(1) !important;
+                background-color: transparent !important;
+                background-image: {moon_hint_uri} !important;
+                background-size: contain !important;
+                background-repeat: no-repeat !important;
+                background-position: center !important;
+                opacity: 0.72 !important;
+                pointer-events: none !important;
+                z-index: 1 !important;
+                transition: opacity 0.25s ease, transform 0.3s ease !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label > span + div > div {{
+                position: relative !important;
+                z-index: 2 !important;
+                box-sizing: border-box !important;
+                width: 22px !important;
+                height: 22px !important;
+                margin: 0 !important;
+                border-radius: {RADIUS_PILL} !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                background: linear-gradient(145deg, #FFFFFF 0%, #FFFBEB 100%) !important;
+                box-shadow: 0 2px 5px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(217, 119, 6, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+                transform: translateX(0px) !important;
+                transition: transform 0.34s cubic-bezier(0.34, 1.48, 0.64, 1), width 0.16s ease, background 0.3s ease, box-shadow 0.3s ease !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label > span + div > div::before {{
+                content: "" !important;
+                width: 14px !important;
+                height: 14px !important;
+                display: block !important;
+                background-image: {sun_active_uri} !important;
+                background-size: contain !important;
+                background-repeat: no-repeat !important;
+                background-position: center !important;
+                transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label:has(input:checked) > span + div {{
+                background: linear-gradient(135deg, #090D16 0%, #172033 100%) !important;
+                border-color: #3F3F46 !important;
+                box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65), 0 1px 2px rgba(0, 0, 0, 0.35) !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label:has(input:checked) > span + div::before {{
+                left: 7px !important;
+                width: 18px !important;
+                height: 18px !important;
+                background-color: transparent !important;
+                background-image: {stars_track_uri} !important;
+                background-size: contain !important;
+                background-repeat: no-repeat !important;
+                background-position: center !important;
+                transform: translateY(-50%) scale(1) !important;
+                opacity: 0.92 !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label:has(input:checked) > span + div::after {{
+                right: 4px !important;
+                width: 24px !important;
+                height: 24px !important;
+                background-color: transparent !important;
+                background-image: radial-gradient(circle, rgba(59, 130, 246, 0.34) 0%, rgba(59, 130, 246, 0) 72%) !important;
+                background-size: cover !important;
+                opacity: 1 !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label:has(input:checked) > span + div > div {{
+                transform: translateX(34px) !important;
+                background: linear-gradient(145deg, #27272A 0%, #111827 100%) !important;
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.72), 0 0 10px rgba(59, 130, 246, 0.34), 0 0 0 1px rgba(147, 197, 253, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label:has(input:checked) > span + div > div::before {{
+                background-image: {moon_active_uri} !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label:hover > span + div {{
+                border-color: {t["ACCENT_PRIMARY"]} !important;
+                box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.1), 0 0 0 3px {t["ACCENT_PRIMARY_SOFT"]} !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label:hover > span + div > div::before {{
+                transform: rotate(22deg) scale(1.06) !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label:has(input:checked):hover > span + div {{
+                border-color: {t["ACCENT_PRIMARY"]} !important;
+                box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7), 0 0 0 3px {t["ACCENT_PRIMARY_SOFT"]} !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label:has(input:checked):hover > span + div > div::before {{
+                transform: rotate(-12deg) scale(1.06) !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label:active > span + div > div {{
+                width: 25px !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label:has(input:checked):active > span + div > div {{
+                transform: translateX(31px) !important;
+                width: 25px !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label:has(input:focus-visible) > span + div {{
+                border-color: {t["ACCENT_PRIMARY"]} !important;
+                box-shadow: 0 0 0 3px {t["ACCENT_PRIMARY_SOFT"]} !important;
+            }}
+
+            /* Main area buttons (Monochrome high-craft controls; support tooltip wrappers) */
+            .stButton button {{
                 white-space: nowrap;
                 min-height: 36px;
                 font-size: 0.825rem;
                 border-radius: {RADIUS_MD};
                 box-shadow: none !important;
             }}
-            .stButton > button[kind="secondary"] {{
-                background-color: {BG_CARD};
-                color: {TEXT_PRIMARY};
-                border: 1px solid {BORDER_DEFAULT};
+            .stButton button[kind="secondary"],
+            .stButton button[data-testid="stBaseButton-secondary"] {{
+                background-color: {t["BG_CARD"]} !important;
+                color: {t["TEXT_PRIMARY"]} !important;
+                border: 1px solid {t["BORDER_DEFAULT"]} !important;
                 font-weight: 500;
                 transition: background-color 0.14s ease, border-color 0.14s ease;
             }}
-            .stButton > button[kind="secondary"]:hover {{
-                background-color: {BG_SUBTLE};
-                border-color: {BORDER_STRONG};
-                color: {TEXT_PRIMARY};
+            .stButton button[kind="secondary"]:hover,
+            .stButton button[data-testid="stBaseButton-secondary"]:hover {{
+                background-color: {t["BG_SUBTLE"]} !important;
+                border-color: {t["BORDER_STRONG"]} !important;
+                color: {t["TEXT_PRIMARY"]} !important;
             }}
-            .stButton > button[kind="primary"] {{
-                background-color: {INK_BLACK};
-                color: {BG_CARD};
-                border: 1px solid {INK_BLACK};
+            .stButton button[kind="primary"],
+            .stButton button[data-testid="stBaseButton-primary"] {{
+                background-color: {t["INK_BLACK"]} !important;
+                color: {t["INK_ON_PRIMARY"]} !important;
+                border: 1px solid {t["INK_BLACK"]} !important;
                 font-weight: 500;
-                transition: background-color 0.14s ease;
+                transition: opacity 0.14s ease;
             }}
-            .stButton > button[kind="primary"]:hover {{
-                background-color: {TEXT_BODY};
-                border-color: {TEXT_BODY};
-                color: {BG_CARD};
+            .stButton button[kind="primary"]:hover,
+            .stButton button[data-testid="stBaseButton-primary"]:hover {{
+                opacity: 0.88;
+                color: {t["INK_ON_PRIMARY"]} !important;
+            }}
+            .stButton button:disabled {{
+                opacity: 0.45 !important;
+                color: {t["TEXT_MUTED"]} !important;
+                background-color: {t["BG_SUBTLE"]} !important;
+                border-color: {t["BORDER_DEFAULT"]} !important;
             }}
             a[data-testid="stLinkButton"] {{
                 border-radius: {RADIUS_MD} !important;
-                background-color: {INK_BLACK} !important;
-                border-color: {INK_BLACK} !important;
-                color: {BG_CARD} !important;
+                background-color: {t["INK_BLACK"]} !important;
+                border-color: {t["INK_BLACK"]} !important;
+                color: {t["INK_ON_PRIMARY"]} !important;
                 font-weight: 500 !important;
                 font-size: 0.84rem !important;
             }}
@@ -282,81 +702,138 @@ def get_global_css() -> str:
                 box-shadow: none !important;
             }}
 
-            /* Bordered containers (reserved for structured filter bars & tables) */
+            /* Bordered containers (reserved for structured filter bars & summary rail) */
             div[data-testid="stVerticalBlockBorderWrapper"] {{
-                background-color: {BG_CARD};
-                border-color: {BORDER_DEFAULT} !important;
+                background-color: {t["BG_CARD"]} !important;
+                border-color: {t["BORDER_DEFAULT"]} !important;
                 border-radius: {RADIUS_LG} !important;
                 box-shadow: none !important;
             }}
 
             /* Native Streamlit metric cards fallback */
             div[data-testid="stMetric"] {{
-                background-color: {BG_CARD};
-                border: {CARD_BORDER};
+                background-color: {t["BG_CARD"]};
+                border: 1px solid {t["BORDER_DEFAULT"]};
                 border-radius: {RADIUS_LG};
                 padding: 14px 18px;
                 box-shadow: none;
             }}
 
-            /* Inputs & Selectboxes */
+            /* Inputs, Selectboxes & Popovers (React Aria + BaseWeb) */
             div[data-testid="stTextInput"] label,
             div[data-testid="stSelectbox"] label {{
                 font-size: 0.74rem !important;
                 font-weight: 600 !important;
-                color: {TEXT_SECONDARY} !important;
+                color: {t["TEXT_SECONDARY"]} !important;
                 text-transform: uppercase;
                 letter-spacing: 0.04em;
             }}
-            div[data-testid="stTextInput"] input,
+            div[data-testid="stTextInputRootElement"],
+            div[data-testid="stSelectbox"] [role="group"],
             div[data-baseweb="select"] > div {{
-                background-color: {BG_CARD} !important;
-                border-color: {BORDER_DEFAULT} !important;
+                background-color: {t["BG_CARD"]} !important;
+                border-color: {t["BORDER_DEFAULT"]} !important;
                 border-radius: {RADIUS_MD} !important;
-                font-size: 0.85rem !important;
-                color: {TEXT_PRIMARY} !important;
                 transition: border-color 0.14s ease, box-shadow 0.14s ease;
             }}
-            div[data-testid="stTextInput"] input:focus {{
-                border-color: {INK_BLACK} !important;
-                box-shadow: 0 0 0 2px rgba(17, 17, 17, 0.08) !important;
+            div[data-testid="stTextInputRootElement"]:focus-within,
+            div[data-testid="stSelectbox"] [role="group"]:focus-within {{
+                border-color: {t["INK_BLACK"]} !important;
+                box-shadow: 0 0 0 2px {t["FOCUS_RING"]} !important;
+            }}
+            div[data-testid="stTextInput"] input,
+            div[data-testid="stSelectbox"] input {{
+                background-color: transparent !important;
+                border: none !important;
+                font-size: 0.85rem !important;
+                color: {t["TEXT_PRIMARY"]} !important;
+            }}
+            div[data-testid="stTextInput"] input::placeholder,
+            div[data-testid="stSelectbox"] input::placeholder {{
+                color: {t["TEXT_MUTED"]} !important;
+            }}
+            div[data-testid="stSelectbox"] span,
+            div[data-testid="stSelectbox"] svg,
+            div[data-baseweb="select"] span,
+            div[data-baseweb="select"] svg {{
+                color: {t["TEXT_SECONDARY"]} !important;
+                fill: {t["TEXT_SECONDARY"]} !important;
+            }}
+            div[data-testid="stSelectboxVirtualDropdown"],
+            div[data-baseweb="popover"],
+            div[data-baseweb="popover"] > div,
+            ul[role="listbox"],
+            div[role="listbox"],
+            div[data-baseweb="menu"] {{
+                background-color: {t["BG_CARD"]} !important;
+                border: 1px solid {t["BORDER_DEFAULT"]} !important;
+                border-radius: {RADIUS_MD} !important;
+                color: {t["TEXT_PRIMARY"]} !important;
+            }}
+            li[role="option"],
+            div[role="option"] {{
+                background-color: {t["BG_CARD"]} !important;
+                color: {t["TEXT_PRIMARY"]} !important;
+            }}
+            li[role="option"]:hover,
+            li[role="option"][aria-selected="true"],
+            div[role="option"]:hover,
+            div[role="option"][aria-selected="true"],
+            div[role="option"][data-focused="true"] {{
+                background-color: {t["BG_SUBTLE"]} !important;
+                color: {t["TEXT_PRIMARY"]} !important;
+            }}
+
+            /* Alert & Spinner theming */
+            div[data-testid="stAlert"] {{
+                background-color: {t["BG_SUBTLE"]} !important;
+                border: 1px solid {t["BORDER_DEFAULT"]} !important;
+                color: {t["TEXT_PRIMARY"]} !important;
+            }}
+            div[data-testid="stAlert"] p {{
+                color: {t["TEXT_BODY"]} !important;
+            }}
+            div[data-testid="stSpinner"] {{
+                color: {t["TEXT_SECONDARY"]} !important;
             }}
 
             /* DataFrames */
             div[data-testid="stDataFrame"] {{
-                border: 1px solid {BORDER_DEFAULT};
+                border: 1px solid {t["BORDER_DEFAULT"]};
                 border-radius: {RADIUS_MD};
                 overflow: hidden;
-                background-color: {BG_CARD};
+                background-color: {t["BG_CARD"]};
             }}
+            {dataframe_dark_css}
 
             /* Subtle horizontal rule */
             hr {{
                 border: none;
-                border-top: 1px solid {BORDER_DEFAULT};
+                border-top: 1px solid {t["BORDER_DEFAULT"]};
                 margin: 18px 0;
             }}
 
             /* Minimal Swiss Underline Tab Bar */
             div[data-testid="stTabs"] [data-baseweb="tab-list"] {{
                 gap: 24px;
-                border-bottom: 1px solid {BORDER_DEFAULT};
+                border-bottom: 1px solid {t["BORDER_DEFAULT"]};
             }}
             div[data-testid="stTabs"] button[role="tab"] {{
                 font-size: 0.85rem;
                 font-weight: 500;
-                color: {TEXT_MUTED};
+                color: {t["TEXT_MUTED"]};
                 padding: 0.5rem 0.1rem;
+                background-color: transparent !important;
             }}
             div[data-testid="stTabs"] button[role="tab"]:hover {{
-                color: {TEXT_PRIMARY};
+                color: {t["TEXT_PRIMARY"]};
             }}
             div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
-                color: {INK_BLACK} !important;
+                color: {t["INK_BLACK"]} !important;
                 font-weight: 600;
             }}
             div[data-testid="stTabs"] [data-baseweb="tab-highlight"] {{
-                background-color: {INK_BLACK} !important;
+                background-color: {t["INK_BLACK"]} !important;
                 height: 2px !important;
             }}
 
@@ -365,7 +842,7 @@ def get_global_css() -> str:
                --------------------------------------------------------------- */
 
             .tp-topnav-bar {{
-                border-bottom: 1px solid {BORDER_DEFAULT};
+                border-bottom: 1px solid {t["BORDER_DEFAULT"]};
                 margin-bottom: 22px;
                 padding-bottom: 2px;
             }}
@@ -379,17 +856,17 @@ def get_global_css() -> str:
             .tp-brand-name {{
                 font-size: 0.96rem;
                 font-weight: 700;
-                color: {TEXT_PRIMARY};
+                color: {t["TEXT_PRIMARY"]};
                 letter-spacing: -0.025em;
             }}
             .tp-brand-sep {{
-                color: {BORDER_STRONG};
+                color: {t["BORDER_STRONG"]};
                 font-size: 0.9rem;
             }}
             .tp-brand-sub {{
                 font-size: 0.78rem;
                 font-weight: 500;
-                color: {TEXT_MUTED};
+                color: {t["TEXT_MUTED"]};
             }}
             .tp-status-pill {{
                 display: inline-flex;
@@ -398,11 +875,11 @@ def get_global_css() -> str:
                 gap: 7px;
                 padding: 5px 10px;
                 border-radius: {RADIUS_PILL};
-                border: 1px solid {BORDER_DEFAULT};
-                background-color: {BG_CARD};
+                border: 1px solid {t["BORDER_DEFAULT"]};
+                background-color: {t["BG_CARD"]};
                 font-size: 0.72rem;
                 font-weight: 500;
-                color: {TEXT_SECONDARY};
+                color: {t["TEXT_SECONDARY"]};
                 white-space: nowrap;
             }}
             .tp-page-header {{
@@ -412,7 +889,7 @@ def get_global_css() -> str:
                 font-family: {FONT_MONO};
                 font-size: 0.68rem;
                 font-weight: 500;
-                color: {TEXT_MUTED};
+                color: {t["TEXT_MUTED"]};
                 text-transform: uppercase;
                 letter-spacing: 0.08em;
                 margin-bottom: 4px;
@@ -420,27 +897,27 @@ def get_global_css() -> str:
             .tp-page-title {{
                 font-size: 1.75rem;
                 font-weight: 700;
-                color: {TEXT_PRIMARY};
+                color: {t["TEXT_PRIMARY"]};
                 letter-spacing: -0.035em;
                 line-height: 1.15;
             }}
             .tp-page-subtitle {{
                 font-size: 0.88rem;
-                color: {TEXT_SECONDARY};
+                color: {t["TEXT_SECONDARY"]};
                 margin-top: 5px;
                 line-height: 1.45;
             }}
             .tp-page-divider {{
-                border-bottom: 1px solid {BORDER_DEFAULT};
+                border-bottom: 1px solid {t["BORDER_DEFAULT"]};
                 margin-top: 14px;
                 margin-bottom: 22px;
                 width: 100%;
             }}
 
-            /* Hairline Editorial Metric Block (no boxy icons or heavy shadows) */
+            /* Hairline Editorial Metric Block */
             .tp-kpi-card {{
-                background-color: {BG_CARD};
-                border: 1px solid {BORDER_DEFAULT};
+                background-color: {t["BG_CARD"]};
+                border: 1px solid {t["BORDER_DEFAULT"]};
                 border-radius: {RADIUS_MD};
                 padding: 15px 18px;
                 min-height: 100px;
@@ -450,7 +927,7 @@ def get_global_css() -> str:
                 transition: border-color 0.14s ease;
             }}
             .tp-kpi-card:hover {{
-                border-color: {BORDER_STRONG};
+                border-color: {t["BORDER_STRONG"]};
             }}
             .tp-kpi-header {{
                 display: flex;
@@ -461,7 +938,7 @@ def get_global_css() -> str:
             .tp-kpi-label {{
                 font-size: 0.7rem;
                 font-weight: 600;
-                color: {TEXT_MUTED};
+                color: {t["TEXT_MUTED"]};
                 text-transform: uppercase;
                 letter-spacing: 0.06em;
             }}
@@ -469,7 +946,7 @@ def get_global_css() -> str:
                 font-family: {FONT_MONO};
                 font-size: 1.75rem;
                 font-weight: 600;
-                color: {TEXT_PRIMARY};
+                color: {t["TEXT_PRIMARY"]};
                 letter-spacing: -0.03em;
                 font-variant-numeric: tabular-nums;
                 margin-top: 6px;
@@ -478,65 +955,37 @@ def get_global_css() -> str:
             .tp-kpi-delta {{
                 font-size: 0.76rem;
                 font-weight: 500;
-                color: {TEXT_SECONDARY};
+                color: {t["TEXT_SECONDARY"]};
                 margin-top: 6px;
             }}
 
             /* Borderless Editorial Section Headings */
             .tp-section-rule {{
-                border-top: 1px solid {BORDER_DEFAULT};
+                border-top: 1px solid {t["BORDER_DEFAULT"]};
                 padding-top: 14px;
                 margin-bottom: 6px;
             }}
             .tp-section-title {{
                 font-size: 0.98rem;
                 font-weight: 600;
-                color: {TEXT_PRIMARY};
+                color: {t["TEXT_PRIMARY"]};
                 letter-spacing: -0.015em;
                 margin-bottom: 2px;
             }}
             .tp-section-subtitle {{
                 font-size: 0.8rem;
-                color: {TEXT_MUTED};
+                color: {t["TEXT_MUTED"]};
                 line-height: 1.4;
                 margin-bottom: 12px;
             }}
 
-            /* Hairline Editorial Job Row (Feed list without heavy stacked boxes) */
+            /* Hairline Editorial Job Row */
             .tp-job-row {{
                 padding: 14px 4px 10px 4px;
             }}
             .tp-job-divider {{
-                border-bottom: 1px solid {BORDER_DEFAULT};
+                border-bottom: 1px solid {t["BORDER_DEFAULT"]};
                 margin-bottom: 4px;
-            }}
-            .tp-ledger-row {{
-                display: flex;
-                align-items: baseline;
-                justify-content: space-between;
-                padding: 11px 0;
-                border-bottom: 1px solid {BORDER_DEFAULT};
-                gap: 12px;
-            }}
-            .tp-ledger-row:last-child {{
-                border-bottom: none;
-            }}
-            .tp-ledger-label {{
-                font-size: 0.83rem;
-                font-weight: 500;
-                color: {TEXT_SECONDARY};
-            }}
-            .tp-ledger-meta {{
-                font-size: 0.76rem;
-                color: {TEXT_MUTED};
-                margin-top: 1px;
-            }}
-            .tp-ledger-value {{
-                font-family: {FONT_MONO};
-                font-size: 0.95rem;
-                font-weight: 600;
-                color: {TEXT_PRIMARY};
-                white-space: nowrap;
             }}
 
             /* Responsive Tablet & Mobile Adaptation */

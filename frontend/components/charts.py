@@ -9,12 +9,8 @@ Provides modular, reusable chart generation for:
 - Geographic hiring concentration & city-to-city skill comparison
 - Empty / fallback chart states
 
-Adheres to TechPulse Swiss / Vercel Monochrome editorial aesthetic:
-- Transparent plot surfaces integrated directly into the editorial grid
-- Deep obsidian (#18181B) and muted zinc (#A1A1AA) data bars
-- Single disciplined cobalt accent (#2563EB) reserved for focal leaders/comparisons
-- JetBrains Mono tabular data labels and integer-safe count axes
-- Strict zero-emoji policy
+Dynamically adapts colors, typography, gridlines, and hover tooltips
+to the active Light or Dark Swiss Monochrome theme via get_theme_tokens().
 """
 
 from __future__ import annotations
@@ -27,10 +23,6 @@ from frontend.styles.theme import (
     ACCENT_PRIMARY,
     ACCENT_PRIMARY_DARK,
     ACCENT_SECONDARY,
-    BG_APP,
-    BG_CARD,
-    BORDER_DEFAULT,
-    BORDER_STRONG,
     CHART_BAR_MUTED,
     CHART_BAR_MUTED_LIGHT,
     CHART_BAR_PRIMARY,
@@ -39,10 +31,9 @@ from frontend.styles.theme import (
     FONT_FAMILY,
     FONT_MONO,
     PLOT_BG_COLOR,
-    TEXT_BODY,
     TEXT_MUTED,
     TEXT_PRIMARY,
-    TEXT_SECONDARY,
+    get_theme_tokens,
 )
 
 # Backwards-compatible aliases backed by centralized design tokens
@@ -57,46 +48,54 @@ SLATE_ACCENT = CHART_BAR_MUTED
 MUTED_LIGHT = CHART_BAR_MUTED_LIGHT
 
 
-def _build_count_xaxis(title_text: str, counts: List[int]) -> Dict[str, Any]:
+def _build_count_xaxis(
+    title_text: str,
+    counts: List[int],
+    tokens: Optional[Dict[str, str]] = None,
+) -> Dict[str, Any]:
     """Build an integer-friendly, zoom-locked count x-axis configuration."""
+    t = tokens or get_theme_tokens()
     max_val = max(counts) if counts else 0
     axis: Dict[str, Any] = {
-        "title": dict(text=title_text, font=dict(size=11, color=TEXT_MUTED, family=FONT_FAMILY)),
-        "gridcolor": BORDER_DEFAULT,
+        "title": dict(text=title_text, font=dict(size=11, color=t["TEXT_MUTED"], family=FONT_FAMILY)),
+        "gridcolor": t["BORDER_DEFAULT"],
         "griddash": "dot",
         "zeroline": False,
         "fixedrange": True,
         "tickformat": ",d",
-        "tickfont": dict(color=TEXT_MUTED, size=11, family=FONT_MONO),
+        "tickfont": dict(color=t["TEXT_MUTED"], size=11, family=FONT_MONO),
     }
     if max_val <= 6:
         axis["dtick"] = 1
     return axis
 
 
-def _base_yaxis() -> Dict[str, Any]:
+def _base_yaxis(tokens: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """Build clean, zoom-locked horizontal bar y-axis styling."""
+    t = tokens or get_theme_tokens()
     return {
         "automargin": True,
         "fixedrange": True,
         "gridcolor": "rgba(0,0,0,0)",
-        "tickfont": dict(color=TEXT_PRIMARY, size=12, family=FONT_FAMILY),
+        "tickfont": dict(color=t["TEXT_PRIMARY"], size=12, family=FONT_FAMILY),
     }
 
 
-def _base_hoverlabel() -> Dict[str, Any]:
+def _base_hoverlabel(tokens: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """Build crisp monochrome hover tooltip styling."""
+    t = tokens or get_theme_tokens()
     return {
-        "bgcolor": BG_CARD,
-        "bordercolor": BORDER_STRONG,
-        "font": dict(color=TEXT_PRIMARY, size=12, family=FONT_FAMILY),
+        "bgcolor": t["BG_CARD"],
+        "bordercolor": t["BORDER_STRONG"],
+        "font": dict(color=t["TEXT_PRIMARY"], size=12, family=FONT_FAMILY),
     }
 
 
 def create_empty_chart(message: str, height: int = 340) -> go.Figure:
     """
-    Generate an empty light-themed chart displaying a centered informational message.
+    Generate an empty theme-aware chart displaying a centered informational message.
     """
+    t = get_theme_tokens()
     fig = go.Figure()
     fig.add_annotation(
         text=message,
@@ -105,7 +104,7 @@ def create_empty_chart(message: str, height: int = 340) -> go.Figure:
         x=0.5,
         y=0.5,
         showarrow=False,
-        font=dict(size=13, color=MUTED_TEXT_COLOR, family=FONT_FAMILY),
+        font=dict(size=13, color=t["TEXT_MUTED"], family=FONT_FAMILY),
     )
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
@@ -130,15 +129,16 @@ def create_top_titles_chart(
     if not titles_data:
         return create_empty_chart("No job title data available yet.")
 
+    t = get_theme_tokens()
     items = titles_data[:max_items]
     reversed_items = list(reversed(items))
     titles = [item.get("title", "Unknown") for item in reversed_items]
     counts = [int(item.get("job_count", 0)) for item in reversed_items]
 
-    display_labels = [t if len(t) <= 38 else t[:36] + "..." for t in titles]
+    display_labels = [title if len(title) <= 38 else title[:36] + "..." for title in titles]
     max_count = max(counts) if counts else 0
     bar_colors = [
-        OBSIDIAN_BAR if (c == max_count and max_count > 0) else SLATE_ACCENT
+        t["CHART_BAR_PRIMARY"] if (c == max_count and max_count > 0) else t["CHART_BAR_MUTED"]
         for c in counts
     ]
 
@@ -153,7 +153,7 @@ def create_top_titles_chart(
             text=counts,
             textposition="outside",
             cliponaxis=False,
-            textfont=dict(color=TEXT_SECONDARY, size=11, family=FONT_MONO),
+            textfont=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_MONO),
             hovertemplate="<b>%{customdata}</b><br>Openings: %{x:,}<extra></extra>",
         )
     )
@@ -166,10 +166,10 @@ def create_top_titles_chart(
         height=340,
         bargap=0.34,
         margin=dict(l=4, r=36, t=8, b=16),
-        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
-        xaxis=_build_count_xaxis("Number of Job Openings", counts),
-        yaxis=_base_yaxis(),
-        hoverlabel=_base_hoverlabel(),
+        font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
+        xaxis=_build_count_xaxis("Number of Job Openings", counts, tokens=t),
+        yaxis=_base_yaxis(tokens=t),
+        hoverlabel=_base_hoverlabel(tokens=t),
     )
 
     return fig
@@ -185,6 +185,7 @@ def create_top_companies_chart(
     if not companies_data:
         return create_empty_chart("No company hiring data available yet.")
 
+    t = get_theme_tokens()
     items = companies_data[:max_items]
     reversed_items = list(reversed(items))
     companies = [item.get("company_name", "Unknown") for item in reversed_items]
@@ -196,9 +197,9 @@ def create_top_companies_chart(
         for idx, c in enumerate(companies)
     ]
     bar_colors = [
-        PRIMARY_BLUE
+        t["ACCENT_PRIMARY"]
         if idx == total_items - 1
-        else (OBSIDIAN_BAR if idx >= total_items - 3 else SLATE_ACCENT)
+        else (t["CHART_BAR_PRIMARY"] if idx >= total_items - 3 else t["CHART_BAR_MUTED"])
         for idx in range(total_items)
     ]
 
@@ -213,7 +214,7 @@ def create_top_companies_chart(
             text=counts,
             textposition="outside",
             cliponaxis=False,
-            textfont=dict(color=TEXT_SECONDARY, size=11, family=FONT_MONO),
+            textfont=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_MONO),
             hovertemplate="<b>%{customdata}</b><br>Openings: %{x:,}<extra></extra>",
         )
     )
@@ -226,10 +227,10 @@ def create_top_companies_chart(
         height=340,
         bargap=0.34,
         margin=dict(l=4, r=36, t=8, b=16),
-        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
-        xaxis=_build_count_xaxis("Number of Job Openings", counts),
-        yaxis=_base_yaxis(),
-        hoverlabel=_base_hoverlabel(),
+        font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
+        xaxis=_build_count_xaxis("Number of Job Openings", counts, tokens=t),
+        yaxis=_base_yaxis(tokens=t),
+        hoverlabel=_base_hoverlabel(tokens=t),
     )
 
     return fig
@@ -250,14 +251,17 @@ def create_remote_distribution_chart(remote_data: Optional[Dict[str, Any]]) -> g
     if total_jobs <= 0 and (remote_jobs + non_remote_jobs + unspecified_jobs) <= 0:
         return create_empty_chart("No job listings available to analyze remote distribution.")
 
+    t = get_theme_tokens()
+    non_remote_color = "#27272A" if t["COLOR_SCHEME"] == "dark" else t["CHART_BAR_PRIMARY"]
+
     labels: List[str] = ["Remote", "On-Site / Hybrid"]
     values: List[int] = [remote_jobs, non_remote_jobs]
-    colors: List[str] = [PRIMARY_BLUE, OBSIDIAN_BAR]
+    colors: List[str] = [t["ACCENT_PRIMARY"], non_remote_color]
 
     if unspecified_jobs > 0:
         labels.append("Unspecified")
         values.append(unspecified_jobs)
-        colors.append(MUTED_LIGHT)
+        colors.append(t["CHART_BAR_MUTED_LIGHT"])
 
     fig = go.Figure()
     fig.add_trace(
@@ -265,20 +269,20 @@ def create_remote_distribution_chart(remote_data: Optional[Dict[str, Any]]) -> g
             labels=labels,
             values=values,
             hole=0.66,
-            marker=dict(colors=colors, line=dict(color=BG_APP, width=2)),
+            marker=dict(colors=colors, line=dict(color=t["DONUT_BG_BORDER"], width=2)),
             textinfo="percent",
-            textfont=dict(color="#FFFFFF", size=11, family=FONT_MONO),
+            textfont=dict(color=t["DONUT_TEXT"], size=11, family=FONT_MONO),
             hovertemplate="<b>%{label}</b><br>Jobs: %{value:,}<br>Share: %{percent}<extra></extra>",
             sort=False,
         )
     )
 
     fig.add_annotation(
-        text=f"<b>{total_jobs:,}</b><br><span style='font-size:10px; color:{TEXT_MUTED}; letter-spacing:0.06em;'>TOTAL JOBS</span>",
+        text=f"<b>{total_jobs:,}</b><br><span style='font-size:10px; color:{t['TEXT_MUTED']}; letter-spacing:0.06em;'>TOTAL JOBS</span>",
         x=0.5,
         y=0.5,
         showarrow=False,
-        font=dict(size=18, color=TEXT_COLOR, family=FONT_MONO),
+        font=dict(size=18, color=t["TEXT_PRIMARY"], family=FONT_MONO),
     )
 
     fig.update_layout(
@@ -288,16 +292,16 @@ def create_remote_distribution_chart(remote_data: Optional[Dict[str, Any]]) -> g
         clickmode="none",
         height=340,
         margin=dict(l=16, r=16, t=12, b=38),
-        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
         legend=dict(
             orientation="h",
             yanchor="top",
             y=-0.06,
             xanchor="center",
             x=0.5,
-            font=dict(color=TEXT_SECONDARY, size=11, family=FONT_FAMILY),
+            font=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_FAMILY),
         ),
-        hoverlabel=_base_hoverlabel(),
+        hoverlabel=_base_hoverlabel(tokens=t),
     )
 
     return fig
@@ -313,6 +317,7 @@ def create_top_skills_chart(
     if not skills_data:
         return create_empty_chart("No skill demand data available yet.")
 
+    t = get_theme_tokens()
     sorted_items = sorted(
         skills_data,
         key=lambda item: (-int(item.get("job_count", 0)), str(item.get("skill", ""))),
@@ -325,7 +330,7 @@ def create_top_skills_chart(
     custom_pairs = list(zip(skills, categories))
     total_bars = len(counts)
     bar_colors = [
-        PRIMARY_BLUE if idx >= total_bars - 3 else OBSIDIAN_BAR
+        t["ACCENT_PRIMARY"] if idx >= total_bars - 3 else t["CHART_BAR_PRIMARY"]
         for idx in range(total_bars)
     ]
 
@@ -340,7 +345,7 @@ def create_top_skills_chart(
             text=counts,
             textposition="outside",
             cliponaxis=False,
-            textfont=dict(color=TEXT_SECONDARY, size=11, family=FONT_MONO),
+            textfont=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_MONO),
             hovertemplate=(
                 "<b>%{customdata[0]}</b><br>"
                 "Category: %{customdata[1]}<br>"
@@ -357,10 +362,10 @@ def create_top_skills_chart(
         height=430,
         bargap=0.34,
         margin=dict(l=4, r=36, t=8, b=16),
-        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
-        xaxis=_build_count_xaxis("Jobs Requiring Skill", counts),
-        yaxis=_base_yaxis(),
-        hoverlabel=_base_hoverlabel(),
+        font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
+        xaxis=_build_count_xaxis("Jobs Requiring Skill", counts, tokens=t),
+        yaxis=_base_yaxis(tokens=t),
+        hoverlabel=_base_hoverlabel(tokens=t),
     )
 
     return fig
@@ -376,6 +381,7 @@ def create_skills_by_category_chart(
     if not categories_data:
         return create_empty_chart("No skill category data available yet.")
 
+    t = get_theme_tokens()
     sorted_items = sorted(
         categories_data,
         key=lambda item: (-int(item.get("unique_jobs", 0)), str(item.get("category", ""))),
@@ -394,11 +400,11 @@ def create_skills_by_category_chart(
             x=unique_jobs,
             y=categories,
             orientation="h",
-            marker=dict(color=OBSIDIAN_BAR, opacity=0.92),
+            marker=dict(color=t["CHART_BAR_PRIMARY"], opacity=0.92),
             text=unique_jobs,
             textposition="outside",
             cliponaxis=False,
-            textfont=dict(color=TEXT_SECONDARY, size=11, family=FONT_MONO),
+            textfont=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_MONO),
             hovertemplate="<b>%{y}</b><br>Unique Jobs: %{x:,}<extra></extra>",
         )
     )
@@ -408,11 +414,11 @@ def create_skills_by_category_chart(
             x=associations,
             y=categories,
             orientation="h",
-            marker=dict(color=PRIMARY_BLUE, opacity=0.9),
+            marker=dict(color=t["ACCENT_PRIMARY"], opacity=0.9),
             text=associations,
             textposition="outside",
             cliponaxis=False,
-            textfont=dict(color=TEXT_SECONDARY, size=11, family=FONT_MONO),
+            textfont=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_MONO),
             hovertemplate="<b>%{y}</b><br>Total Associations: %{x:,}<extra></extra>",
         )
     )
@@ -422,11 +428,11 @@ def create_skills_by_category_chart(
             x=skill_counts,
             y=categories,
             orientation="h",
-            marker=dict(color=SLATE_ACCENT, opacity=0.9),
+            marker=dict(color=t["CHART_BAR_MUTED"], opacity=0.9),
             text=skill_counts,
             textposition="outside",
             cliponaxis=False,
-            textfont=dict(color=TEXT_SECONDARY, size=11, family=FONT_MONO),
+            textfont=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_MONO),
             hovertemplate="<b>%{y}</b><br>Active Skills: %{x:,}<extra></extra>",
         )
     )
@@ -440,18 +446,18 @@ def create_skills_by_category_chart(
         height=430,
         bargap=0.28,
         margin=dict(l=4, r=36, t=24, b=28),
-        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
         legend=dict(
             orientation="h",
             yanchor="bottom",
             y=1.02,
             xanchor="left",
             x=0.0,
-            font=dict(color=TEXT_SECONDARY, size=11, family=FONT_FAMILY),
+            font=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_FAMILY),
         ),
-        xaxis=_build_count_xaxis("Count", associations + unique_jobs + skill_counts),
-        yaxis=_base_yaxis(),
-        hoverlabel=_base_hoverlabel(),
+        xaxis=_build_count_xaxis("Count", associations + unique_jobs + skill_counts, tokens=t),
+        yaxis=_base_yaxis(tokens=t),
+        hoverlabel=_base_hoverlabel(tokens=t),
     )
 
     return fig
@@ -466,6 +472,7 @@ def create_category_coverage_chart(
     if not categories_data:
         return create_empty_chart("No category coverage data available yet.")
 
+    t = get_theme_tokens()
     sorted_items = sorted(
         categories_data,
         key=lambda item: (-int(item.get("unique_jobs", 0)), str(item.get("category", ""))),
@@ -479,7 +486,7 @@ def create_category_coverage_chart(
     custom_info = list(zip(categories, associations, skill_counts))
     total_cats = len(unique_jobs)
     bar_colors = [
-        OBSIDIAN_BAR if idx >= total_cats - 3 else SLATE_ACCENT
+        t["CHART_BAR_PRIMARY"] if idx >= total_cats - 3 else t["CHART_BAR_MUTED"]
         for idx in range(total_cats)
     ]
 
@@ -494,7 +501,7 @@ def create_category_coverage_chart(
             text=unique_jobs,
             textposition="outside",
             cliponaxis=False,
-            textfont=dict(color=TEXT_SECONDARY, size=11, family=FONT_MONO),
+            textfont=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_MONO),
             hovertemplate=(
                 "<b>%{customdata[0]}</b><br>"
                 "Unique Jobs: %{x:,}<br>"
@@ -512,10 +519,10 @@ def create_category_coverage_chart(
         height=430,
         bargap=0.34,
         margin=dict(l=4, r=36, t=8, b=16),
-        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
-        xaxis=_build_count_xaxis("Unique Jobs Covered", unique_jobs),
-        yaxis=_base_yaxis(),
-        hoverlabel=_base_hoverlabel(),
+        font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
+        xaxis=_build_count_xaxis("Unique Jobs Covered", unique_jobs, tokens=t),
+        yaxis=_base_yaxis(tokens=t),
+        hoverlabel=_base_hoverlabel(tokens=t),
     )
 
     return fig
@@ -531,6 +538,7 @@ def create_top_locations_chart(
     if not locations_data:
         return create_empty_chart("No location data available yet.")
 
+    t = get_theme_tokens()
     sorted_items = sorted(
         locations_data,
         key=lambda item: (-int(item.get("job_count", 0)), str(item.get("location", ""))),
@@ -542,9 +550,9 @@ def create_top_locations_chart(
     display_labels = [loc if len(loc) <= 34 else loc[:32] + "..." for loc in locations]
     total_locs = len(counts)
     bar_colors = [
-        PRIMARY_BLUE
+        t["ACCENT_PRIMARY"]
         if idx == total_locs - 1
-        else (OBSIDIAN_BAR if idx >= total_locs - 3 else SLATE_ACCENT)
+        else (t["CHART_BAR_PRIMARY"] if idx >= total_locs - 3 else t["CHART_BAR_MUTED"])
         for idx in range(total_locs)
     ]
 
@@ -559,7 +567,7 @@ def create_top_locations_chart(
             text=counts,
             textposition="outside",
             cliponaxis=False,
-            textfont=dict(color=TEXT_SECONDARY, size=11, family=FONT_MONO),
+            textfont=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_MONO),
             hovertemplate="<b>%{customdata}</b><br>Openings: %{x:,}<extra></extra>",
         )
     )
@@ -574,10 +582,10 @@ def create_top_locations_chart(
         height=chart_height,
         bargap=0.34,
         margin=dict(l=4, r=36, t=8, b=16),
-        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
-        xaxis=_build_count_xaxis("Number of Job Openings", counts),
-        yaxis=_base_yaxis(),
-        hoverlabel=_base_hoverlabel(),
+        font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
+        xaxis=_build_count_xaxis("Number of Job Openings", counts, tokens=t),
+        yaxis=_base_yaxis(tokens=t),
+        hoverlabel=_base_hoverlabel(tokens=t),
     )
 
     return fig
@@ -599,6 +607,7 @@ def create_skills_by_location_chart(
         )
         return create_empty_chart(msg)
 
+    t = get_theme_tokens()
     sorted_items = sorted(
         skills_data,
         key=lambda item: (-int(item.get("job_count", 0)), str(item.get("skill", ""))),
@@ -611,7 +620,7 @@ def create_skills_by_location_chart(
     custom_pairs = list(zip(skills, categories))
     total_bars = len(counts)
     bar_colors = [
-        PRIMARY_BLUE if idx >= total_bars - 3 else OBSIDIAN_BAR
+        t["ACCENT_PRIMARY"] if idx >= total_bars - 3 else t["CHART_BAR_PRIMARY"]
         for idx in range(total_bars)
     ]
 
@@ -626,7 +635,7 @@ def create_skills_by_location_chart(
             text=counts,
             textposition="outside",
             cliponaxis=False,
-            textfont=dict(color=TEXT_SECONDARY, size=11, family=FONT_MONO),
+            textfont=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_MONO),
             hovertemplate=(
                 "<b>%{customdata[0]}</b><br>"
                 "Category: %{customdata[1]}<br>"
@@ -645,10 +654,10 @@ def create_skills_by_location_chart(
         height=chart_height,
         bargap=0.34,
         margin=dict(l=4, r=36, t=8, b=16),
-        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
-        xaxis=_build_count_xaxis("Jobs Requiring Skill", counts),
-        yaxis=_base_yaxis(),
-        hoverlabel=_base_hoverlabel(),
+        font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
+        xaxis=_build_count_xaxis("Jobs Requiring Skill", counts, tokens=t),
+        yaxis=_base_yaxis(tokens=t),
+        hoverlabel=_base_hoverlabel(tokens=t),
     )
 
     return fig
@@ -669,6 +678,7 @@ def create_location_comparison_chart(
             f"No shared technical skills found between {location_a} and {location_b}."
         )
 
+    t = get_theme_tokens()
     sorted_items = sorted(
         shared_skills,
         key=lambda item: (
@@ -689,11 +699,11 @@ def create_location_comparison_chart(
             x=counts_a,
             y=skills,
             orientation="h",
-            marker=dict(color=OBSIDIAN_BAR, opacity=0.92),
+            marker=dict(color=t["CHART_BAR_PRIMARY"], opacity=0.92),
             text=counts_a,
             textposition="outside",
             cliponaxis=False,
-            textfont=dict(color=TEXT_SECONDARY, size=10, family=FONT_MONO),
+            textfont=dict(color=t["TEXT_SECONDARY"], size=10, family=FONT_MONO),
             hovertemplate=f"<b>%{{y}}</b><br>{location_a}: %{{x:,}} jobs<extra></extra>",
         )
     )
@@ -703,11 +713,11 @@ def create_location_comparison_chart(
             x=counts_b,
             y=skills,
             orientation="h",
-            marker=dict(color=PRIMARY_BLUE, opacity=0.9),
+            marker=dict(color=t["ACCENT_PRIMARY"], opacity=0.9),
             text=counts_b,
             textposition="outside",
             cliponaxis=False,
-            textfont=dict(color=TEXT_SECONDARY, size=10, family=FONT_MONO),
+            textfont=dict(color=t["TEXT_SECONDARY"], size=10, family=FONT_MONO),
             hovertemplate=f"<b>%{{y}}</b><br>{location_b}: %{{x:,}} jobs<extra></extra>",
         )
     )
@@ -723,18 +733,18 @@ def create_location_comparison_chart(
         height=chart_height,
         bargap=0.28,
         margin=dict(l=4, r=32, t=24, b=28),
-        font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
+        font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
         legend=dict(
             orientation="h",
             yanchor="bottom",
             y=1.02,
             xanchor="left",
             x=0.0,
-            font=dict(color=TEXT_SECONDARY, size=11, family=FONT_FAMILY),
+            font=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_FAMILY),
         ),
-        xaxis=_build_count_xaxis("Jobs Requiring Skill", counts_a + counts_b),
-        yaxis=_base_yaxis(),
-        hoverlabel=_base_hoverlabel(),
+        xaxis=_build_count_xaxis("Jobs Requiring Skill", counts_a + counts_b, tokens=t),
+        yaxis=_base_yaxis(tokens=t),
+        hoverlabel=_base_hoverlabel(tokens=t),
     )
 
     return fig

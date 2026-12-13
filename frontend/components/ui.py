@@ -21,80 +21,69 @@ from typing import Any, Callable, Dict, Iterator, List, Optional
 import streamlit as st
 
 from frontend.styles.theme import (
-    ACCENT_PRIMARY,
-    ACCENT_PRIMARY_BORDER,
-    ACCENT_PRIMARY_DARK,
-    ACCENT_PRIMARY_SOFT,
-    BG_APP,
-    BG_CARD,
-    BG_SUBTLE,
-    BORDER_DEFAULT,
-    BORDER_STRONG,
-    DANGER,
-    DANGER_BORDER,
-    DANGER_SOFT,
-    DANGER_TEXT,
-    INK_BLACK,
     RADIUS_MD,
-    SUCCESS,
-    SUCCESS_BORDER,
-    SUCCESS_SOFT,
-    SUCCESS_TEXT,
-    TEXT_BODY,
-    TEXT_PRIMARY,
-    WARNING,
-    WARNING_BORDER,
-    WARNING_SOFT,
-    WARNING_TEXT,
+    get_theme_tokens,
 )
 
-_TONE_STYLES: Dict[str, Dict[str, str]] = {
-    "default": {
-        "bg": BG_CARD,
-        "border": BORDER_DEFAULT,
-        "accent": BORDER_STRONG,
-        "title": TEXT_PRIMARY,
-        "body": TEXT_BODY,
-    },
-    "info": {
-        "bg": BG_SUBTLE,
-        "border": BORDER_DEFAULT,
-        "accent": INK_BLACK,
-        "title": TEXT_PRIMARY,
-        "body": TEXT_BODY,
-    },
-    "success": {
-        "bg": SUCCESS_SOFT,
-        "border": SUCCESS_BORDER,
-        "accent": SUCCESS,
-        "title": SUCCESS_TEXT,
-        "body": TEXT_BODY,
-    },
-    "warning": {
-        "bg": WARNING_SOFT,
-        "border": WARNING_BORDER,
-        "accent": WARNING,
-        "title": WARNING_TEXT,
-        "body": TEXT_BODY,
-    },
-    "danger": {
-        "bg": DANGER_SOFT,
-        "border": DANGER_BORDER,
-        "accent": DANGER,
-        "title": DANGER_TEXT,
-        "body": TEXT_BODY,
-    },
-}
 
-_BADGE_STYLES: Dict[str, Dict[str, str]] = {
-    "blue": {"bg": ACCENT_PRIMARY_SOFT, "border": ACCENT_PRIMARY_BORDER, "fg": ACCENT_PRIMARY_DARK},
-    "slate": {"bg": BG_SUBTLE, "border": BORDER_DEFAULT, "fg": TEXT_BODY},
-    "neutral": {"bg": BG_APP, "border": BORDER_DEFAULT, "fg": TEXT_BODY},
-    "ink": {"bg": INK_BLACK, "border": INK_BLACK, "fg": BG_CARD},
-    "green": {"bg": SUCCESS_SOFT, "border": SUCCESS_BORDER, "fg": SUCCESS_TEXT},
-    "amber": {"bg": WARNING_SOFT, "border": WARNING_BORDER, "fg": WARNING_TEXT},
-    "red": {"bg": DANGER_SOFT, "border": DANGER_BORDER, "fg": DANGER_TEXT},
-}
+def _get_tone_styles() -> Dict[str, Dict[str, str]]:
+    """Build tone palette mapping for the active light or dark theme."""
+    t = get_theme_tokens()
+    return {
+        "default": {
+            "bg": t["BG_CARD"],
+            "border": t["BORDER_DEFAULT"],
+            "accent": t["BORDER_STRONG"],
+            "title": t["TEXT_PRIMARY"],
+            "body": t["TEXT_BODY"],
+        },
+        "info": {
+            "bg": t["BG_SUBTLE"],
+            "border": t["BORDER_DEFAULT"],
+            "accent": t["INK_BLACK"],
+            "title": t["TEXT_PRIMARY"],
+            "body": t["TEXT_BODY"],
+        },
+        "success": {
+            "bg": t["SUCCESS_SOFT"],
+            "border": t["SUCCESS_BORDER"],
+            "accent": t["SUCCESS"],
+            "title": t["SUCCESS_TEXT"],
+            "body": t["TEXT_BODY"],
+        },
+        "warning": {
+            "bg": t["WARNING_SOFT"],
+            "border": t["WARNING_BORDER"],
+            "accent": t["WARNING"],
+            "title": t["WARNING_TEXT"],
+            "body": t["TEXT_BODY"],
+        },
+        "danger": {
+            "bg": t["DANGER_SOFT"],
+            "border": t["DANGER_BORDER"],
+            "accent": t["DANGER"],
+            "title": t["DANGER_TEXT"],
+            "body": t["TEXT_BODY"],
+        },
+    }
+
+
+def _get_badge_styles() -> Dict[str, Dict[str, str]]:
+    """Build pill badge palette mapping for the active light or dark theme."""
+    t = get_theme_tokens()
+    return {
+        "blue": {
+            "bg": t["ACCENT_PRIMARY_SOFT"],
+            "border": t["ACCENT_PRIMARY_BORDER"],
+            "fg": t["ACCENT_PRIMARY_DARK"],
+        },
+        "slate": {"bg": t["BG_SUBTLE"], "border": t["BORDER_DEFAULT"], "fg": t["TEXT_BODY"]},
+        "neutral": {"bg": t["BG_APP"], "border": t["BORDER_DEFAULT"], "fg": t["TEXT_BODY"]},
+        "ink": {"bg": t["INK_BLACK"], "border": t["INK_BLACK"], "fg": t["INK_ON_PRIMARY"]},
+        "green": {"bg": t["SUCCESS_SOFT"], "border": t["SUCCESS_BORDER"], "fg": t["SUCCESS_TEXT"]},
+        "amber": {"bg": t["WARNING_SOFT"], "border": t["WARNING_BORDER"], "fg": t["WARNING_TEXT"]},
+        "red": {"bg": t["DANGER_SOFT"], "border": t["DANGER_BORDER"], "fg": t["DANGER_TEXT"]},
+    }
 
 
 def _compact_html(markup: str) -> str:
@@ -113,7 +102,8 @@ def render_status_badge(label: str, tone: str = "neutral") -> str:
     Returns:
         str: Safe, escaped HTML span element.
     """
-    palette = _BADGE_STYLES.get(tone, _BADGE_STYLES["neutral"])
+    badge_styles = _get_badge_styles()
+    palette = badge_styles.get(tone, badge_styles["neutral"])
     safe_label = html.escape(str(label))
     return (
         f'<span style="background-color: {palette["bg"]}; border: 1px solid {palette["border"]}; '
@@ -293,7 +283,8 @@ def render_info_card(
     """
     Render a clean, quiet informational or status notice with hairline styling.
     """
-    palette = _TONE_STYLES.get(tone, _TONE_STYLES["default"])
+    tone_styles = _get_tone_styles()
+    palette = tone_styles.get(tone, tone_styles["default"])
     safe_title = html.escape(str(title))
     safe_body = html.escape(str(body))
     left_border = (
