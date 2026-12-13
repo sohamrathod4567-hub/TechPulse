@@ -2,7 +2,7 @@
 TechPulse Frontend Reusable UI Components.
 """
 
-from frontend.components.sidebar import render_sidebar
+from frontend.components.sidebar import render_sidebar, render_top_nav
 from frontend.components.ui import (
     render_chart_card,
     render_data_table,
@@ -16,6 +16,7 @@ from frontend.components.ui import (
 
 __all__ = [
     "render_sidebar",
+    "render_top_nav",
     "render_page_header",
     "render_kpi_card",
     "render_section_header",

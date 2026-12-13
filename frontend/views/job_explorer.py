@@ -208,9 +208,8 @@ def apply_filter_change_reset(
 def render_header() -> None:
     """Render the Job Explorer page header and refresh button."""
     if render_page_header(
-        eyebrow="Discovery / Live Listings",
         title="Job Explorer",
-        subtitle="Search, filter, and inspect technical job postings from the live database.",
+        subtitle="Search, filter, and inspect job postings from the live database.",
         action_label="Refresh Data",
         action_key="btn_refresh_job_explorer",
         action_help="Fetch the latest job listings while keeping your active filters",
@@ -307,7 +306,7 @@ def render_search_filters() -> Tuple[Optional[str], Optional[str], Optional[str]
 
 
 def render_job_card(job: Dict[str, Any]) -> None:
-    """Render a recruitment-grade job card with refined badges and integrated View Details."""
+    """Render a minimal editorial job row with refined badges and View Details action."""
     job_id = job.get("id")
     title = html.escape(str(job.get("title") or "Untitled Position"))
     company = html.escape(str(job.get("company_name") or "Unknown Company"))
@@ -328,43 +327,39 @@ def render_job_card(job: Dict[str, Any]) -> None:
         else ""
     )
 
-    with st.container(border=True):
-        col_info, col_action = st.columns([4.8, 1.2])
-        with col_info:
-            st.markdown(
-                f"""
-                <div>
-                    <div style="font-size: 1.08rem; font-weight: 600; color: {TEXT_PRIMARY}; letter-spacing: -0.015em; line-height: 1.3;">
-                        {title}
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px;">
-                        <span style="font-size: 0.88rem; font-weight: 600; color: {ACCENT_PRIMARY};">{company}</span>
-                        {remote_badge}
-                        {type_badge}
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-        with col_action:
-            if job_id is not None and st.button(
-                "View Details",
-                key=f"btn_view_job_{job_id}",
-                width="stretch",
-            ):
-                st.session_state["je_selected_job_id"] = int(job_id)
-                st.rerun()
-
+    col_info, col_action = st.columns([5.0, 1.1])
+    with col_info:
+        badges_html = f"{remote_badge}{type_badge}"
         st.markdown(
-            f"""
-            <div style="display: flex; gap: 22px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid {BG_SUBTLE}; font-size: 0.8rem; color: {TEXT_SECONDARY};">
-                <div>Location: <strong style="color: {TEXT_PRIMARY}; font-weight: 500;">{location}</strong></div>
-                <div>Posted: <strong style="color: {TEXT_PRIMARY}; font-weight: 500;">{posted_label}</strong></div>
-            </div>
-            """,
+            "\n".join(
+                [
+                    '<div class="tp-job-row">',
+                    f'<div style="font-size: 1.0rem; font-weight: 600; color: {TEXT_PRIMARY}; letter-spacing: -0.015em; line-height: 1.3;">{title}</div>',
+                    '<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 5px;">',
+                    f'<span style="font-size: 0.84rem; font-weight: 600; color: {ACCENT_PRIMARY};">{company}</span>',
+                    f'<span style="color: {BORDER_DEFAULT};">&middot;</span>',
+                    f'<span style="font-size: 0.78rem; color: {TEXT_SECONDARY};">{location}</span>',
+                    f'<span style="color: {BORDER_DEFAULT};">&middot;</span>',
+                    f'<span style="font-size: 0.78rem; color: {TEXT_SECONDARY}; font-variant-numeric: tabular-nums;">{posted_label}</span>',
+                    badges_html,
+                    "</div>",
+                    "</div>",
+                ]
+            ),
             unsafe_allow_html=True,
         )
+
+    with col_action:
+        st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
+        if job_id is not None and st.button(
+            "View Details",
+            key=f"btn_view_job_{job_id}",
+            width="stretch",
+        ):
+            st.session_state["je_selected_job_id"] = int(job_id)
+            st.rerun()
+
+    st.markdown('<div class="tp-job-divider"></div>', unsafe_allow_html=True)
 
 
 def render_job_details_panel(client: TechPulseClient, job_id: int) -> None:
@@ -413,32 +408,31 @@ def render_job_details_panel(client: TechPulseClient, job_id: int) -> None:
     col_desc, col_meta = st.columns([1.65, 1], gap="large")
 
     with col_desc:
-        with st.container(border=True):
-            st.markdown(
-                f"""
-                <div style="padding-bottom: 14px; border-bottom: 1px solid {BORDER_DEFAULT}; margin-bottom: 14px;">
-                    <div style="font-size: 1.35rem; font-weight: 700; color: {TEXT_PRIMARY}; letter-spacing: -0.02em;">{title}</div>
-                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px;">
-                        <span style="font-size: 0.96rem; font-weight: 600; color: {ACCENT_PRIMARY};">{company}</span>
-                        {remote_badge}
-                    </div>
+        st.markdown(
+            f"""
+            <div style="padding: 12px 0 14px 0; border-bottom: 1px solid {BORDER_DEFAULT}; margin-bottom: 16px;">
+                <div style="font-size: 1.35rem; font-weight: 700; color: {TEXT_PRIMARY}; letter-spacing: -0.025em;">{title}</div>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px;">
+                    <span style="font-size: 0.94rem; font-weight: 600; color: {ACCENT_PRIMARY};">{company}</span>
+                    {remote_badge}
                 </div>
-                """,
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        render_section_header("Job Description", margin_bottom="8px")
+        paragraphs = format_description_paragraphs(job_detail.get("description"))
+        if not paragraphs:
+            st.info("No description was provided for this job listing.")
+        else:
+            escaped_paragraphs = "".join(
+                f"<p style='margin-bottom: 10px; line-height: 1.65; color: {TEXT_BODY};'>{html.escape(p)}</p>"
+                for p in paragraphs
+            )
+            st.markdown(
+                f"<div style='font-size: 0.9rem;'>{escaped_paragraphs}</div>",
                 unsafe_allow_html=True,
             )
-            render_section_header("Job Description", margin_bottom="8px")
-            paragraphs = format_description_paragraphs(job_detail.get("description"))
-            if not paragraphs:
-                st.info("No description was provided for this job listing.")
-            else:
-                escaped_paragraphs = "".join(
-                    f"<p style='margin-bottom: 10px; line-height: 1.65; color: {TEXT_BODY};'>{html.escape(p)}</p>"
-                    for p in paragraphs
-                )
-                st.markdown(
-                    f"<div style='font-size: 0.9rem;'>{escaped_paragraphs}</div>",
-                    unsafe_allow_html=True,
-                )
 
     with col_meta:
         with st.container(border=True):

@@ -149,7 +149,7 @@ class TestFrontendCharts(unittest.TestCase):
 
         trace = fig.data[0]
         self.assertEqual(trace.type, "pie")
-        self.assertEqual(trace.hole, 0.6)
+        self.assertEqual(trace.hole, 0.66)
         self.assertEqual(list(trace.labels), ["Remote", "On-Site / Hybrid", "Unspecified"])
         self.assertEqual(list(trace.values), [30, 260, 10])
 

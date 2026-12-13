@@ -230,7 +230,6 @@ def compare_location_skills(
 def render_header() -> None:
     """Render the Location Intelligence page header and refresh button."""
     if render_page_header(
-        eyebrow="Analytics / Geographic Intelligence",
         title="Location Intelligence",
         subtitle="Explore hiring concentration by city, inspect local skill demand, and compare markets.",
         action_label="Refresh Data",
@@ -320,6 +319,7 @@ def render_location_explorer_section(
         "Location Explorer",
         subtitle="Select any hiring location to inspect its demanded technical skills.",
         margin_bottom="12px",
+        with_rule=True,
     )
 
     if locations_err:
@@ -399,26 +399,26 @@ def render_location_explorer_section(
         )
 
     with col_table:
-        with st.container(border=True):
-            render_section_header(
-                f"Skills Breakdown: {selected_location}",
-                subtitle="Complete list of detected skills sorted by job count descending.",
-                margin_bottom="10px",
-            )
-            table_rows = prepare_location_skills_table(skills_list)
-            render_data_table(
-                table_rows,
-                height=360,
-                column_config={
-                    "Skill": st.column_config.TextColumn("Skill", width="medium"),
-                    "Category": st.column_config.TextColumn("Category", width="medium"),
-                    "Jobs Requiring Skill": st.column_config.NumberColumn(
-                        "Jobs Requiring Skill",
-                        format="%d",
-                        width="small",
-                    ),
-                },
-            )
+        render_section_header(
+            f"Skills Breakdown: {selected_location}",
+            subtitle="Complete list of detected skills sorted by job count descending.",
+            margin_bottom="10px",
+            with_rule=True,
+        )
+        table_rows = prepare_location_skills_table(skills_list)
+        render_data_table(
+            table_rows,
+            height=360,
+            column_config={
+                "Skill": st.column_config.TextColumn("Skill", width="medium"),
+                "Category": st.column_config.TextColumn("Category", width="medium"),
+                "Jobs Requiring Skill": st.column_config.NumberColumn(
+                    "Jobs Requiring Skill",
+                    format="%d",
+                    width="small",
+                ),
+            },
+        )
 
 
 def render_location_comparison_section(
@@ -547,51 +547,49 @@ def render_location_comparison_section(
         )
 
     with col_table:
-        with st.container(border=True):
-            render_section_header(
-                "Shared Skills Table",
-                subtitle="Side-by-side job counts for overlapping technical skills.",
-                margin_bottom="10px",
+        render_section_header(
+            "Shared Skills Table",
+            subtitle="Side-by-side job counts for overlapping technical skills.",
+            margin_bottom="10px",
+            with_rule=True,
+        )
+        if not shared:
+            st.info(f"No shared skills found between {location_a} and {location_b}.")
+        else:
+            shared_rows = [
+                {
+                    "Skill": item["skill"],
+                    location_a: item["count_a"],
+                    location_b: item["count_b"],
+                }
+                for item in shared
+            ]
+            render_data_table(
+                shared_rows,
+                height=360,
+                column_config={
+                    "Skill": st.column_config.TextColumn("Skill", width="medium"),
+                    location_a: st.column_config.NumberColumn(location_a, format="%d", width="small"),
+                    location_b: st.column_config.NumberColumn(location_b, format="%d", width="small"),
+                },
             )
-            if not shared:
-                st.info(f"No shared skills found between {location_a} and {location_b}.")
-            else:
-                shared_rows = [
-                    {
-                        "Skill": item["skill"],
-                        location_a: item["count_a"],
-                        location_b: item["count_b"],
-                    }
-                    for item in shared
-                ]
-                render_data_table(
-                    shared_rows,
-                    height=360,
-                    column_config={
-                        "Skill": st.column_config.TextColumn("Skill", width="medium"),
-                        location_a: st.column_config.NumberColumn(location_a, format="%d", width="small"),
-                        location_b: st.column_config.NumberColumn(location_b, format="%d", width="small"),
-                    },
-                )
 
     st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
     col_ex_a, col_ex_b = st.columns(2, gap="large")
 
     with col_ex_a:
-        with st.container(border=True):
-            render_section_header(f"Skills Exclusive to {location_a}", margin_bottom="8px")
-            if not only_a:
-                st.info(f"No exclusive skills found for {location_a}.")
-            else:
-                render_data_table(prepare_location_skills_table(only_a), height=240)
+        render_section_header(f"Skills Exclusive to {location_a}", margin_bottom="8px", with_rule=True)
+        if not only_a:
+            st.info(f"No exclusive skills found for {location_a}.")
+        else:
+            render_data_table(prepare_location_skills_table(only_a), height=240)
 
     with col_ex_b:
-        with st.container(border=True):
-            render_section_header(f"Skills Exclusive to {location_b}", margin_bottom="8px")
-            if not only_b:
-                st.info(f"No exclusive skills found for {location_b}.")
-            else:
-                render_data_table(prepare_location_skills_table(only_b), height=240)
+        render_section_header(f"Skills Exclusive to {location_b}", margin_bottom="8px", with_rule=True)
+        if not only_b:
+            st.info(f"No exclusive skills found for {location_b}.")
+        else:
+            render_data_table(prepare_location_skills_table(only_b), height=240)
 
 
 # ---------------------------------------------------------------------------
@@ -642,12 +640,12 @@ def render_location_intelligence(client: TechPulseClient) -> None:
     with tab_overview:
         st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
         if locations_err:
-            with st.container(border=True):
-                render_section_header(
-                    "Top 10 Hiring Locations",
-                    subtitle="Cities and regions with the highest volume of job postings.",
-                )
-                st.error(f"Failed to load top locations chart. {locations_err}")
+            render_section_header(
+                "Top 10 Hiring Locations",
+                subtitle="Cities and regions with the highest volume of job postings.",
+                with_rule=True,
+            )
+            st.error(f"Failed to load top locations chart. {locations_err}")
         else:
             locations_list = (locations_data or {}).get("locations", [])
             fig_locations = create_top_locations_chart(locations_list, max_items=10)
@@ -658,8 +656,7 @@ def render_location_intelligence(client: TechPulseClient) -> None:
             )
 
         st.markdown("<div style='height: 22px;'></div>", unsafe_allow_html=True)
-        with st.container(border=True):
-            render_location_explorer_section(client, location_options, locations_err=locations_err)
+        render_location_explorer_section(client, location_options, locations_err=locations_err)
 
     with tab_compare:
         st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)

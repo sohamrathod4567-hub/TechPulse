@@ -31,6 +31,8 @@ from frontend.styles import (
     BG_APP,
     BG_CARD,
     BORDER_DEFAULT,
+    CHART_BG_COLOR,
+    PLOT_BG_COLOR,
     SUCCESS,
     TEXT_PRIMARY,
     TEXT_SECONDARY,
@@ -44,14 +46,14 @@ class TestFrontendUIFoundation(unittest.TestCase):
     """Test suite for centralized design tokens and reusable UI components."""
 
     def test_design_tokens_match_spec(self):
-        """Verify core design system color tokens match the Linear/Stripe light palette."""
-        self.assertEqual(BG_APP, "#F8FAFC")
+        """Verify core design system color tokens match the Swiss Monochrome palette."""
+        self.assertEqual(BG_APP, "#FAFAFA")
         self.assertEqual(BG_CARD, "#FFFFFF")
-        self.assertEqual(TEXT_PRIMARY, "#0F172A")
-        self.assertEqual(TEXT_SECONDARY, "#64748B")
-        self.assertEqual(BORDER_DEFAULT, "#E2E8F0")
+        self.assertEqual(TEXT_PRIMARY, "#111111")
+        self.assertEqual(TEXT_SECONDARY, "#52525B")
+        self.assertEqual(BORDER_DEFAULT, "#E4E4E7")
         self.assertEqual(ACCENT_PRIMARY, "#2563EB")
-        self.assertEqual(ACCENT_SECONDARY, "#0EA5E9")
+        self.assertEqual(ACCENT_SECONDARY, "#52525B")
         self.assertEqual(SUCCESS, "#16A34A")
         self.assertEqual(WARNING, "#D97706")
 
@@ -67,8 +69,8 @@ class TestFrontendUIFoundation(unittest.TestCase):
     def test_get_base_chart_layout(self):
         """Verify base Plotly layout dictionary uses centralized chart tokens."""
         layout = get_base_chart_layout(height=400)
-        self.assertEqual(layout["paper_bgcolor"], BG_CARD)
-        self.assertEqual(layout["plot_bgcolor"], BG_CARD)
+        self.assertEqual(layout["paper_bgcolor"], CHART_BG_COLOR)
+        self.assertEqual(layout["plot_bgcolor"], PLOT_BG_COLOR)
         self.assertEqual(layout["height"], 400)
         self.assertEqual(layout["font"]["color"], TEXT_PRIMARY)
 
@@ -102,16 +104,16 @@ class TestFrontendUIFoundation(unittest.TestCase):
 
     @patch("streamlit.plotly_chart")
     @patch("streamlit.markdown")
-    @patch("streamlit.container")
-    def test_render_chart_card(self, mock_container, mock_markdown, mock_plotly_chart):
-        """Verify render_chart_card renders inside bordered container with header and chart."""
-        mock_ctx = MagicMock()
-        mock_container.return_value.__enter__.return_value = mock_ctx
+    def test_render_chart_card(self, mock_markdown, mock_plotly_chart):
+        """Verify render_chart_card renders borderless editorial header with hairline rule and chart."""
         fig = go.Figure()
 
         render_chart_card(fig, title="Chart Title", subtitle="Chart Subtitle")
-        mock_container.assert_called_once_with(border=True)
         mock_markdown.assert_called_once()
+        html_out = mock_markdown.call_args[0][0]
+        self.assertIn("tp-section-rule", html_out)
+        self.assertIn("Chart Title", html_out)
+        self.assertIn("Chart Subtitle", html_out)
         mock_plotly_chart.assert_called_once_with(
             fig,
             use_container_width=True,

@@ -28,7 +28,7 @@ from frontend.api.client import (
     TechPulseClient,
     get_api_client,
 )
-from frontend.components.sidebar import render_sidebar
+from frontend.components.sidebar import render_top_nav
 from frontend.config import APP_TITLE
 from frontend.styles.theme import (
     ACCENT_PRIMARY,
@@ -62,7 +62,7 @@ def configure_page() -> None:
     st.set_page_config(
         page_title=APP_TITLE,
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="collapsed",
     )
     st.markdown(get_global_css(), unsafe_allow_html=True)
 
@@ -123,7 +123,7 @@ def main() -> None:
 
     client = get_api_client()
     is_healthy = client.check_health()
-    selected_page = render_sidebar(client, is_healthy=is_healthy)
+    selected_page = render_top_nav(client, is_healthy=is_healthy)
 
     if not is_healthy:
         render_disconnected_state(client.base_url)

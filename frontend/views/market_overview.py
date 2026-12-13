@@ -86,7 +86,6 @@ def clear_market_overview_cache() -> None:
 def render_header() -> None:
     """Render the Market Overview page header and refresh action."""
     if render_page_header(
-        eyebrow="Analytics / Executive Summary",
         title="Market Overview",
         subtitle="Real-time hiring activity, employer concentration, and workforce distribution.",
         action_label="Refresh Data",
@@ -171,104 +170,104 @@ def render_market_summary(
     """
     Render the Market Intelligence Summary section with a 2x2 insight grid and snapshot.
     """
-    with st.container(border=True):
-        render_section_header(
-            "Market Intelligence Summary",
-            subtitle="Key indicators derived directly from current job market records.",
-            margin_bottom="14px",
-        )
+    render_section_header(
+        "Market Intelligence Summary",
+        subtitle="Key indicators derived directly from current job market records.",
+        margin_bottom="14px",
+        with_rule=True,
+    )
 
-        if not overview:
-            render_info_card(
-                title="Summary Unavailable",
-                body="Market summary metrics cannot be displayed due to a backend connection error.",
-                tone="warning",
-            )
-            return
-
-        total_jobs = int(overview.get("total_jobs", 0))
-        remote_jobs = int(overview.get("remote_jobs", 0))
-        unique_companies = int(overview.get("unique_companies", 0))
-        unique_locations = int(overview.get("unique_locations", 0))
-        jobs_with_location = int(overview.get("jobs_with_location", 0))
-
-        if remote and "remote_percentage" in remote:
-            remote_pct = float(remote.get("remote_percentage", 0.0))
-            non_remote_pct = float(remote.get("non_remote_percentage", 0.0))
-        elif total_jobs > 0:
-            remote_pct = round((remote_jobs / total_jobs) * 100, 1)
-            non_remote_pct = round(100.0 - remote_pct, 1)
-        else:
-            remote_pct = 0.0
-            non_remote_pct = 0.0
-
-        avg_per_company = round(total_jobs / unique_companies, 1) if unique_companies > 0 else 0.0
-        loc_coverage_pct = round((jobs_with_location / total_jobs) * 100, 1) if total_jobs > 0 else 0.0
-        non_remote_jobs = max(0, total_jobs - remote_jobs)
-        companies_list = (companies_data or {}).get("companies", [])
-        if companies_list and total_jobs > 0:
-            top_co = companies_list[0]
-            top_name = str(top_co.get("company_name", "Top employer"))
-            top_count = int(top_co.get("job_count", 0))
-            top_share_pct = round((top_count / total_jobs) * 100, 1)
-            concentration_val = f"{avg_per_company:.1f} / co"
-            concentration_delta = f"Top: {top_name} ({top_count})"
-            top_share_val = f"{top_share_pct:.1f}%"
-            top_share_delta = f"{top_name} ({top_count} roles)"
-        else:
-            concentration_val = f"{avg_per_company:.1f} / co"
-            concentration_delta = "Average listings per company"
-            top_share_val = "0.0%"
-            top_share_delta = "No top employer data"
-
-        r1_c1, r1_c2 = st.columns(2, gap="small")
-        with r1_c1:
-            render_kpi_card(
-                label="On-Site / Hybrid",
-                value=f"{non_remote_pct:.1f}%",
-                delta=f"{non_remote_jobs:,} of {total_jobs:,} listings",
-                icon="remote",
-                accent_color=ACCENT_SECONDARY,
-            )
-        with r1_c2:
-            render_kpi_card(
-                label="Hiring Concentration",
-                value=concentration_val,
-                delta=concentration_delta,
-                icon="trend",
-                accent_color=ACCENT_PRIMARY,
-            )
-
-        st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
-        r2_c1, r2_c2 = st.columns(2, gap="small")
-        with r2_c1:
-            render_kpi_card(
-                label="Top Employer Share",
-                value=top_share_val,
-                delta=top_share_delta,
-                icon="companies",
-                accent_color="#6366F1",
-            )
-        with r2_c2:
-            render_kpi_card(
-                label="Location Coverage",
-                value=f"{loc_coverage_pct:.1f}%",
-                delta=f"{jobs_with_location:,} geotagged jobs",
-                icon="locations",
-                accent_color=SUCCESS,
-            )
-
-        st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
+    if not overview:
         render_info_card(
-            title="Dataset Snapshot",
-            body=(
-                f"The live database currently indexes {total_jobs:,} job postings across "
-                f"{unique_companies:,} employers and {unique_locations:,} locations. "
-                f"Fully remote positions account for {remote_pct:.1f}% of listings, while "
-                f"on-site and hybrid roles represent {non_remote_pct:.1f}%."
-            ),
-            tone="info",
+            title="Summary Unavailable",
+            body="Market summary metrics cannot be displayed due to a backend connection error.",
+            tone="warning",
         )
+        return
+
+    total_jobs = int(overview.get("total_jobs", 0))
+    remote_jobs = int(overview.get("remote_jobs", 0))
+    unique_companies = int(overview.get("unique_companies", 0))
+    unique_locations = int(overview.get("unique_locations", 0))
+    jobs_with_location = int(overview.get("jobs_with_location", 0))
+
+    if remote and "remote_percentage" in remote:
+        remote_pct = float(remote.get("remote_percentage", 0.0))
+        non_remote_pct = float(remote.get("non_remote_percentage", 0.0))
+    elif total_jobs > 0:
+        remote_pct = round((remote_jobs / total_jobs) * 100, 1)
+        non_remote_pct = round(100.0 - remote_pct, 1)
+    else:
+        remote_pct = 0.0
+        non_remote_pct = 0.0
+
+    avg_per_company = round(total_jobs / unique_companies, 1) if unique_companies > 0 else 0.0
+    loc_coverage_pct = round((jobs_with_location / total_jobs) * 100, 1) if total_jobs > 0 else 0.0
+    non_remote_jobs = max(0, total_jobs - remote_jobs)
+    companies_list = (companies_data or {}).get("companies", [])
+    if companies_list and total_jobs > 0:
+        top_co = companies_list[0]
+        top_name = str(top_co.get("company_name", "Top employer"))
+        top_count = int(top_co.get("job_count", 0))
+        top_share_pct = round((top_count / total_jobs) * 100, 1)
+        concentration_val = f"{avg_per_company:.1f} / co"
+        concentration_delta = f"Top: {top_name} ({top_count})"
+        top_share_val = f"{top_share_pct:.1f}%"
+        top_share_delta = f"{top_name} ({top_count} roles)"
+    else:
+        concentration_val = f"{avg_per_company:.1f} / co"
+        concentration_delta = "Average listings per company"
+        top_share_val = "0.0%"
+        top_share_delta = "No top employer data"
+
+    r1_c1, r1_c2 = st.columns(2, gap="small")
+    with r1_c1:
+        render_kpi_card(
+            label="On-Site / Hybrid",
+            value=f"{non_remote_pct:.1f}%",
+            delta=f"{non_remote_jobs:,} of {total_jobs:,} listings",
+            icon="remote",
+            accent_color=ACCENT_SECONDARY,
+        )
+    with r1_c2:
+        render_kpi_card(
+            label="Hiring Concentration",
+            value=concentration_val,
+            delta=concentration_delta,
+            icon="trend",
+            accent_color=ACCENT_PRIMARY,
+        )
+
+    st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
+    r2_c1, r2_c2 = st.columns(2, gap="small")
+    with r2_c1:
+        render_kpi_card(
+            label="Top Employer Share",
+            value=top_share_val,
+            delta=top_share_delta,
+            icon="companies",
+            accent_color="#6366F1",
+        )
+    with r2_c2:
+        render_kpi_card(
+            label="Location Coverage",
+            value=f"{loc_coverage_pct:.1f}%",
+            delta=f"{jobs_with_location:,} geotagged jobs",
+            icon="locations",
+            accent_color=SUCCESS,
+        )
+
+    st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
+    render_info_card(
+        title="Dataset Snapshot",
+        body=(
+            f"The live database currently indexes {total_jobs:,} job postings across "
+            f"{unique_companies:,} employers and {unique_locations:,} locations. "
+            f"Fully remote positions account for {remote_pct:.1f}% of listings, while "
+            f"on-site and hybrid roles represent {non_remote_pct:.1f}%."
+        ),
+        tone="info",
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -326,12 +325,12 @@ def render_market_overview(client: TechPulseClient) -> None:
 
     with col_companies:
         if companies_err:
-            with st.container(border=True):
-                render_section_header(
-                    "Top Hiring Companies",
-                    subtitle="Leading organizations ranked by active technical job postings.",
-                )
-                st.error(f"Failed to load hiring companies. {companies_err}")
+            render_section_header(
+                "Top Hiring Companies",
+                subtitle="Leading organizations ranked by active technical job postings.",
+                with_rule=True,
+            )
+            st.error(f"Failed to load hiring companies. {companies_err}")
         else:
             companies_list = (companies_data or {}).get("companies", [])
             fig_companies = create_top_companies_chart(companies_list, max_items=10)
@@ -343,12 +342,12 @@ def render_market_overview(client: TechPulseClient) -> None:
 
     with col_remote:
         if remote_err:
-            with st.container(border=True):
-                render_section_header(
-                    "Remote vs On-site/Hybrid Distribution",
-                    subtitle="Share of fully remote positions compared to on-site or hybrid roles.",
-                )
-                st.error(f"Failed to load remote distribution. {remote_err}")
+            render_section_header(
+                "Remote vs On-site/Hybrid Distribution",
+                subtitle="Share of fully remote positions compared to on-site or hybrid roles.",
+                with_rule=True,
+            )
+            st.error(f"Failed to load remote distribution. {remote_err}")
         else:
             fig_remote = create_remote_distribution_chart(remote_data)
             render_chart_card(
@@ -364,12 +363,12 @@ def render_market_overview(client: TechPulseClient) -> None:
 
     with col_titles:
         if titles_err:
-            with st.container(border=True):
-                render_section_header(
-                    "Top Hiring Job Titles",
-                    subtitle="Most frequently listed job titles ranked by open positions.",
-                )
-                st.error(f"Failed to load job titles. {titles_err}")
+            render_section_header(
+                "Top Hiring Job Titles",
+                subtitle="Most frequently listed job titles ranked by open positions.",
+                with_rule=True,
+            )
+            st.error(f"Failed to load job titles. {titles_err}")
         else:
             titles_list = (titles_data or {}).get("titles", [])
             fig_titles = create_top_titles_chart(titles_list, max_items=10)

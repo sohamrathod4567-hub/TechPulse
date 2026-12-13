@@ -142,7 +142,6 @@ def prepare_skills_table_rows(
 def render_header() -> None:
     """Render the Skills Intelligence page header and refresh button."""
     if render_page_header(
-        eyebrow="Analytics / Taxonomy & Demand",
         title="Skills Intelligence",
         subtitle="Canonical technical skill demand rankings, category coverage, and searchable skill explorer.",
         action_label="Refresh Data",
@@ -269,7 +268,7 @@ def render_skills_table(
 
         badge_html = render_status_badge(
             f"Showing {len(rows)} of {len(skills_list)} skills",
-            tone="blue" if rows else "amber",
+            tone="slate" if rows else "amber",
         )
         st.markdown(f"<div style='margin: 4px 0 10px 0;'>{badge_html}</div>", unsafe_allow_html=True)
 
@@ -335,12 +334,12 @@ def render_skills_intelligence(client: TechPulseClient) -> None:
 
     with col_skills:
         if skills_err:
-            with st.container(border=True):
-                render_section_header(
-                    "Most Demanded Skills (Top 15)",
-                    subtitle="Top 3 skills highlighted; ranked by jobs requiring each skill.",
-                )
-                st.error(f"Failed to load top skills. {skills_err}")
+            render_section_header(
+                "Most Demanded Skills (Top 15)",
+                subtitle="Top 3 skills highlighted; ranked by jobs requiring each skill.",
+                with_rule=True,
+            )
+            st.error(f"Failed to load top skills. {skills_err}")
         else:
             skills_list = (skills_data or {}).get("skills", [])
             fig_skills = create_top_skills_chart(skills_list, max_items=15)
@@ -352,12 +351,12 @@ def render_skills_intelligence(client: TechPulseClient) -> None:
 
     with col_coverage:
         if categories_err:
-            with st.container(border=True):
-                render_section_header(
-                    "Category Coverage",
-                    subtitle="Unique job listings covered by each technical skill category.",
-                )
-                st.error(f"Failed to load category coverage. {categories_err}")
+            render_section_header(
+                "Category Coverage",
+                subtitle="Unique job listings covered by each technical skill category.",
+                with_rule=True,
+            )
+            st.error(f"Failed to load category coverage. {categories_err}")
         else:
             categories_list = (categories_data or {}).get("categories", [])
             fig_coverage = create_category_coverage_chart(categories_list)
@@ -371,12 +370,12 @@ def render_skills_intelligence(client: TechPulseClient) -> None:
 
     # 3. Full-Width Category Distribution Breakdown
     if categories_err:
-        with st.container(border=True):
-            render_section_header(
-                "Skills by Category",
-                subtitle="Unique jobs, total associations, and active skill counts across categories.",
-            )
-            st.error(f"Failed to load category breakdown. {categories_err}")
+        render_section_header(
+            "Skills by Category",
+            subtitle="Unique jobs, total associations, and active skill counts across categories.",
+            with_rule=True,
+        )
+        st.error(f"Failed to load category breakdown. {categories_err}")
     else:
         categories_list = (categories_data or {}).get("categories", [])
         fig_breakdown = create_skills_by_category_chart(categories_list)
