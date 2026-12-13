@@ -58,13 +58,14 @@ MUTED_LIGHT = CHART_BAR_MUTED_LIGHT
 
 
 def _build_count_xaxis(title_text: str, counts: List[int]) -> Dict[str, Any]:
-    """Build an integer-friendly count x-axis configuration."""
+    """Build an integer-friendly, zoom-locked count x-axis configuration."""
     max_val = max(counts) if counts else 0
     axis: Dict[str, Any] = {
         "title": dict(text=title_text, font=dict(size=11, color=TEXT_MUTED, family=FONT_FAMILY)),
         "gridcolor": BORDER_DEFAULT,
         "griddash": "dot",
         "zeroline": False,
+        "fixedrange": True,
         "tickformat": ",d",
         "tickfont": dict(color=TEXT_MUTED, size=11, family=FONT_MONO),
     }
@@ -74,9 +75,10 @@ def _build_count_xaxis(title_text: str, counts: List[int]) -> Dict[str, Any]:
 
 
 def _base_yaxis() -> Dict[str, Any]:
-    """Build clean horizontal bar y-axis styling."""
+    """Build clean, zoom-locked horizontal bar y-axis styling."""
     return {
         "automargin": True,
+        "fixedrange": True,
         "gridcolor": "rgba(0,0,0,0)",
         "tickfont": dict(color=TEXT_PRIMARY, size=12, family=FONT_FAMILY),
     }
@@ -108,10 +110,12 @@ def create_empty_chart(message: str, height: int = 340) -> go.Figure:
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
+        dragmode=False,
+        clickmode="none",
         height=height,
         margin=dict(l=16, r=16, t=16, b=16),
-        xaxis=dict(showgrid=False, showticklabels=False, zeroline=False),
-        yaxis=dict(showgrid=False, showticklabels=False, zeroline=False),
+        xaxis=dict(showgrid=False, showticklabels=False, zeroline=False, fixedrange=True),
+        yaxis=dict(showgrid=False, showticklabels=False, zeroline=False, fixedrange=True),
     )
     return fig
 
@@ -157,6 +161,8 @@ def create_top_titles_chart(
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
+        dragmode=False,
+        clickmode="none",
         height=340,
         bargap=0.34,
         margin=dict(l=4, r=36, t=8, b=16),
@@ -215,6 +221,8 @@ def create_top_companies_chart(
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
+        dragmode=False,
+        clickmode="none",
         height=340,
         bargap=0.34,
         margin=dict(l=4, r=36, t=8, b=16),
@@ -276,6 +284,8 @@ def create_remote_distribution_chart(remote_data: Optional[Dict[str, Any]]) -> g
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
+        dragmode=False,
+        clickmode="none",
         height=340,
         margin=dict(l=16, r=16, t=12, b=38),
         font=dict(color=TEXT_COLOR, family=FONT_FAMILY),
@@ -342,6 +352,8 @@ def create_top_skills_chart(
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
+        dragmode=False,
+        clickmode="none",
         height=430,
         bargap=0.34,
         margin=dict(l=4, r=36, t=8, b=16),
@@ -423,6 +435,8 @@ def create_skills_by_category_chart(
         barmode="group",
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
+        dragmode=False,
+        clickmode="none",
         height=430,
         bargap=0.28,
         margin=dict(l=4, r=36, t=24, b=28),
@@ -493,6 +507,8 @@ def create_category_coverage_chart(
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
+        dragmode=False,
+        clickmode="none",
         height=430,
         bargap=0.34,
         margin=dict(l=4, r=36, t=8, b=16),
@@ -553,6 +569,8 @@ def create_top_locations_chart(
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
+        dragmode=False,
+        clickmode="none",
         height=chart_height,
         bargap=0.34,
         margin=dict(l=4, r=36, t=8, b=16),
@@ -622,6 +640,8 @@ def create_skills_by_location_chart(
     fig.update_layout(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
+        dragmode=False,
+        clickmode="none",
         height=chart_height,
         bargap=0.34,
         margin=dict(l=4, r=36, t=8, b=16),
@@ -698,6 +718,8 @@ def create_location_comparison_chart(
         barmode="group",
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
+        dragmode=False,
+        clickmode="none",
         height=chart_height,
         bargap=0.28,
         margin=dict(l=4, r=32, t=24, b=28),

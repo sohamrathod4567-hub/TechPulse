@@ -117,7 +117,7 @@ class TestFrontendUIFoundation(unittest.TestCase):
         mock_plotly_chart.assert_called_once_with(
             fig,
             use_container_width=True,
-            config={"displayModeBar": False},
+            config={"displayModeBar": False, "scrollZoom": False, "doubleClick": False},
         )
 
     @patch("streamlit.markdown")

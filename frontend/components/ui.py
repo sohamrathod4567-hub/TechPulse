@@ -281,7 +281,7 @@ def render_chart_card(
     st.plotly_chart(
         fig,
         use_container_width=True,
-        config=config or {"displayModeBar": False},
+        config=config or {"displayModeBar": False, "scrollZoom": False, "doubleClick": False},
     )
 
 

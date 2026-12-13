@@ -78,6 +78,9 @@ class TestFrontendCharts(unittest.TestCase):
         ])
         self.assertEqual(fig.layout.paper_bgcolor, CHART_BG_COLOR)
         self.assertEqual(fig.layout.xaxis.title.text, "Number of Job Openings")
+        self.assertFalse(fig.layout.dragmode)
+        self.assertTrue(fig.layout.xaxis.fixedrange)
+        self.assertTrue(fig.layout.yaxis.fixedrange)
 
     def test_create_top_titles_chart_max_items_limit(self):
         """Verify chart honors max_items argument slicing."""
