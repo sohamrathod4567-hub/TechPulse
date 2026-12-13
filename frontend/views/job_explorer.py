@@ -332,7 +332,7 @@ def render_job_card(job: Dict[str, Any]) -> None:
                     '<span style="color: var(--tp-border-default, #E4E4E7); transition: color 0.32s ease;">&middot;</span>',
                     f'<span style="font-size: 0.78rem; color: var(--tp-text-secondary, #52525B); transition: color 0.32s ease;">{location}</span>',
                     '<span style="color: var(--tp-border-default, #E4E4E7); transition: color 0.32s ease;">&middot;</span>',
-                    f'<span style="font-size: 0.78rem; color: var(--tp-text-secondary, #52525B); font-variant-numeric: tabular-nums; transition: color 0.32s ease;">{posted_label}</span>',
+                    f'<span style="font-size: 0.78rem; color: var(--tp-text-secondary, #52525B); font-variant-numeric: tabular-nums slashed-zero; font-feature-settings: \'zero\' 1, \'tnum\' 1; transition: color 0.32s ease;">{posted_label}</span>',
                     badges_html,
                     "</div>",
                     "</div>",

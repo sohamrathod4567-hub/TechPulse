@@ -6,7 +6,7 @@ Provides dual Light and Dark Swiss / Vercel Monochrome editorial themes:
 - Dark: Deep obsidian canvas (#09090B), elevated zinc surfaces (#111113), crisp ink (#FAFAFA)
 - Ultra-thin 1px hairline borders and flat architectural elevation
 - Disciplined single cobalt accent (#2563EB light / #3B82F6 dark) for focal telemetry
-- Inter sans-serif + JetBrains Mono tabular numerals
+- InterVariable sans-serif + IBM Plex Mono numerals with consistent slashed zeros
 - Zero-emoji policy
 """
 
@@ -158,9 +158,9 @@ CHART_BAR_MUTED_LIGHT = LIGHT_THEME["CHART_BAR_MUTED_LIGHT"]
 # ---------------------------------------------------------------------------
 
 FONT_FAMILY = (
-    '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
+    '"InterVariable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
 )
-FONT_MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace'
+FONT_MONO = '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace'
 
 FONT_SIZE_XS = "0.75rem"
 FONT_SIZE_SM = "0.8125rem"
@@ -365,7 +365,8 @@ def get_static_css() -> str:
 
     return f"""
         <style>
-            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+            @import url('https://rsms.me/inter/inter.css');
+            @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
 
             /* Suppress jarring Streamlit stale opacity blink & rerun status flicker */
             [data-stale="true"] {{
@@ -376,9 +377,22 @@ def get_static_css() -> str:
                 pointer-events: none !important;
             }}
 
-            /* Global canvas and typography */
+            /* Global canvas and slashed-zero typography */
+            html, body, .stApp, .stMarkdown, p, span, div, h1, h2, h3, h4,
+            button, input, select, textarea, canvas,
+            div[data-testid="stPlotlyChart"] svg text,
+            div[data-testid="stPlotlyChart"] svg tspan {{
+                font-variant-numeric: slashed-zero;
+                font-feature-settings: "zero" 1;
+            }}
             html, body, .stApp, .stMarkdown, button, input, select, textarea {{
                 font-family: {FONT_FAMILY} !important;
+            }}
+            [data-testid="stIconMaterial"],
+            .material-symbols-rounded,
+            .material-icons {{
+                font-variant-numeric: normal !important;
+                font-feature-settings: "liga" 1 !important;
             }}
             html, body,
             .stApp,
@@ -747,6 +761,11 @@ def get_static_css() -> str:
             div[data-testid="stPlotlyChart"] svg.main-svg line {{
                 transition: fill 0.35s ease, stroke 0.35s ease !important;
             }}
+            div[data-testid="stPlotlyChart"] svg text,
+            div[data-testid="stPlotlyChart"] svg tspan {{
+                font-variant-numeric: slashed-zero !important;
+                font-feature-settings: "zero" 1 !important;
+            }}
 
             /* Bordered containers (reserved for structured filter bars & summary rail) */
             div[data-testid="stVerticalBlockBorderWrapper"] {{
@@ -856,9 +875,13 @@ def get_static_css() -> str:
                 border-radius: {RADIUS_MD};
                 overflow: hidden;
                 background-color: var(--tp-bg-card) !important;
+                font-family: {FONT_FAMILY} !important;
                 transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease !important;
             }}
             div[data-testid="stDataFrame"] canvas {{
+                font-family: {FONT_FAMILY} !important;
+                font-variant-numeric: tabular-nums slashed-zero !important;
+                font-feature-settings: "zero" 1, "tnum" 1 !important;
                 filter: var(--tp-df-canvas-filter);
                 transition: filter 0.42s cubic-bezier(0.22, 1, 0.36, 1) !important;
             }}
@@ -1023,7 +1046,8 @@ def get_static_css() -> str:
                 font-weight: 600;
                 color: var(--tp-text-primary);
                 letter-spacing: -0.03em;
-                font-variant-numeric: tabular-nums;
+                font-variant-numeric: tabular-nums slashed-zero !important;
+                font-feature-settings: "zero" 1, "tnum" 1 !important;
                 margin-top: 6px;
                 line-height: 1.1;
                 transition: color 0.32s ease;

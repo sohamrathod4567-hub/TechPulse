@@ -29,9 +29,12 @@ from frontend.components.charts import (
     TEXT_COLOR,
     create_category_coverage_chart,
     create_empty_chart,
+    create_location_comparison_chart,
     create_remote_distribution_chart,
     create_skills_by_category_chart,
+    create_skills_by_location_chart,
     create_top_companies_chart,
+    create_top_locations_chart,
     create_top_skills_chart,
     create_top_titles_chart,
 )
@@ -275,6 +278,50 @@ class TestFrontendCharts(unittest.TestCase):
         fig_empty = create_category_coverage_chart([])
         self.assertEqual(len(fig_empty.data), 0)
         self.assertIn("No category coverage data available", fig_empty.layout.annotations[0].text)
+
+    def test_horizontal_bar_charts_left_align_y_headers(self):
+        """Verify all horizontal bar charts render left-aligned Y-axis row headers."""
+        companies = [
+            {"company_name": "Setsales <HQ>", "job_count": 16},
+            {"company_name": "ionq", "job_count": 4},
+        ]
+        titles = [{"title": "Engineer", "job_count": 5}, {"title": "DevOps", "job_count": 3}]
+        skills = [
+            {"skill": "Python", "category": "Languages", "job_count": 20},
+            {"skill": "SQL", "category": "Databases", "job_count": 10},
+        ]
+        cats = [
+            {"category": "Languages", "unique_jobs": 20, "total_job_associations": 30, "skill_count": 5},
+            {"category": "Cloud", "unique_jobs": 10, "total_job_associations": 12, "skill_count": 2},
+        ]
+        locs = [{"location": "Berlin", "job_count": 15}, {"location": "Paris", "job_count": 10}]
+        shared = [{"skill": "Python", "category": "Languages", "count_a": 10, "count_b": 7}]
+
+        charts = [
+            create_top_companies_chart(companies),
+            create_top_titles_chart(titles),
+            create_top_skills_chart(skills),
+            create_category_coverage_chart(cats),
+            create_skills_by_category_chart(cats),
+            create_top_locations_chart(locs),
+            create_skills_by_location_chart(skills, location_name="Berlin"),
+            create_location_comparison_chart(shared, "Paris", "Berlin"),
+        ]
+
+        for fig in charts:
+            self.assertFalse(fig.layout.yaxis.showticklabels)
+            self.assertGreaterEqual(len(fig.layout.annotations), 1)
+            left_margin = fig.layout.margin.l
+            self.assertGreaterEqual(left_margin, 110)
+            for ann in fig.layout.annotations:
+                self.assertEqual(ann.xref, "paper")
+                self.assertEqual(ann.x, 0)
+                self.assertEqual(ann.xanchor, "left")
+                self.assertEqual(ann.align, "left")
+                self.assertEqual(ann.xshift, -(left_margin - 1))
+
+        company_texts = [ann.text for ann in charts[0].layout.annotations]
+        self.assertTrue(any("&lt;HQ&gt;" in txt for txt in company_texts))
 
 
 if __name__ == "__main__":

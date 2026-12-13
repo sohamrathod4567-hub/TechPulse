@@ -15,6 +15,7 @@ to the active Light or Dark Swiss Monochrome theme via get_theme_tokens().
 
 from __future__ import annotations
 
+import html
 from typing import Any, Dict, List, Optional
 
 import plotly.graph_objects as go
@@ -70,15 +71,79 @@ def _build_count_xaxis(
     return axis
 
 
-def _base_yaxis(tokens: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+def _estimate_left_margin(labels: List[str], *, min_px: int = 110, max_px: int = 265) -> int:
+    """Estimate pixel left margin needed for left-aligned Y-axis category labels."""
+    if not labels:
+        return min_px
+    widths: List[float] = []
+    for label in labels:
+        px = 0.0
+        for ch in str(label):
+            if ch in "MW@%":
+                px += 9.6
+            elif ch.isupper():
+                px += 8.0
+            elif ch in "iljtIf.,'`():!| /-":
+                px += 3.8
+            else:
+                px += 6.6
+        widths.append(px)
+    estimated = int(round(max(widths) + 18))
+    return max(min_px, min(estimated, max_px))
+
+
+def _base_yaxis(tokens: Optional[Dict[str, str]] = None, *, show_labels: bool = False) -> Dict[str, Any]:
     """Build clean, zoom-locked horizontal bar y-axis styling."""
     t = tokens or get_theme_tokens()
     return {
-        "automargin": True,
+        "automargin": False if not show_labels else True,
+        "showticklabels": show_labels,
         "fixedrange": True,
         "gridcolor": "rgba(0,0,0,0)",
         "tickfont": dict(color=t["TEXT_PRIMARY"], size=12, family=FONT_FAMILY),
     }
+
+
+def _apply_left_aligned_y_labels(
+    fig: go.Figure,
+    labels: List[str],
+    *,
+    tokens: Optional[Dict[str, str]] = None,
+    right_margin: int = 36,
+    top_margin: int = 8,
+    bottom_margin: int = 16,
+) -> int:
+    """
+    Left-align horizontal bar Y-axis category headers flush against the chart's left edge.
+
+    Plotly outside y-axis tick labels are right-aligned against the bars; hiding native
+    tick labels and rendering left-anchored annotations at paper x=0 shifted by the exact
+    left margin aligns every row header cleanly under the section title.
+    """
+    t = tokens or get_theme_tokens()
+    left_margin = _estimate_left_margin(labels)
+    fig.update_layout(
+        margin=dict(l=left_margin, r=right_margin, t=top_margin, b=bottom_margin),
+    )
+    seen: set[str] = set()
+    for label in labels:
+        if label in seen:
+            continue
+        seen.add(label)
+        fig.add_annotation(
+            xref="paper",
+            x=0,
+            xshift=-(left_margin - 1),
+            yref="y",
+            y=label,
+            text=html.escape(str(label)),
+            xanchor="left",
+            yanchor="middle",
+            align="left",
+            showarrow=False,
+            font=dict(color=t["TEXT_PRIMARY"], size=12, family=FONT_FAMILY),
+        )
+    return left_margin
 
 
 def _base_hoverlabel(tokens: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
@@ -165,12 +230,12 @@ def create_top_titles_chart(
         clickmode="none",
         height=340,
         bargap=0.34,
-        margin=dict(l=4, r=36, t=8, b=16),
         font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
         xaxis=_build_count_xaxis("Number of Job Openings", counts, tokens=t),
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
+    _apply_left_aligned_y_labels(fig, display_labels, tokens=t)
 
     return fig
 
@@ -226,12 +291,12 @@ def create_top_companies_chart(
         clickmode="none",
         height=340,
         bargap=0.34,
-        margin=dict(l=4, r=36, t=8, b=16),
         font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
         xaxis=_build_count_xaxis("Number of Job Openings", counts, tokens=t),
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
+    _apply_left_aligned_y_labels(fig, display_labels, tokens=t)
 
     return fig
 
@@ -361,12 +426,12 @@ def create_top_skills_chart(
         clickmode="none",
         height=430,
         bargap=0.34,
-        margin=dict(l=4, r=36, t=8, b=16),
         font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
         xaxis=_build_count_xaxis("Jobs Requiring Skill", counts, tokens=t),
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
+    _apply_left_aligned_y_labels(fig, skills, tokens=t)
 
     return fig
 
@@ -445,7 +510,6 @@ def create_skills_by_category_chart(
         clickmode="none",
         height=430,
         bargap=0.28,
-        margin=dict(l=4, r=36, t=24, b=28),
         font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
         legend=dict(
             orientation="h",
@@ -459,6 +523,7 @@ def create_skills_by_category_chart(
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
+    _apply_left_aligned_y_labels(fig, categories, tokens=t, top_margin=24, bottom_margin=28)
 
     return fig
 
@@ -518,12 +583,12 @@ def create_category_coverage_chart(
         clickmode="none",
         height=430,
         bargap=0.34,
-        margin=dict(l=4, r=36, t=8, b=16),
         font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
         xaxis=_build_count_xaxis("Unique Jobs Covered", unique_jobs, tokens=t),
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
+    _apply_left_aligned_y_labels(fig, categories, tokens=t)
 
     return fig
 
@@ -581,12 +646,12 @@ def create_top_locations_chart(
         clickmode="none",
         height=chart_height,
         bargap=0.34,
-        margin=dict(l=4, r=36, t=8, b=16),
         font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
         xaxis=_build_count_xaxis("Number of Job Openings", counts, tokens=t),
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
+    _apply_left_aligned_y_labels(fig, display_labels, tokens=t)
 
     return fig
 
@@ -653,12 +718,12 @@ def create_skills_by_location_chart(
         clickmode="none",
         height=chart_height,
         bargap=0.34,
-        margin=dict(l=4, r=36, t=8, b=16),
         font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
         xaxis=_build_count_xaxis("Jobs Requiring Skill", counts, tokens=t),
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
+    _apply_left_aligned_y_labels(fig, skills, tokens=t)
 
     return fig
 
@@ -732,7 +797,6 @@ def create_location_comparison_chart(
         clickmode="none",
         height=chart_height,
         bargap=0.28,
-        margin=dict(l=4, r=32, t=24, b=28),
         font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
         legend=dict(
             orientation="h",
@@ -746,5 +810,6 @@ def create_location_comparison_chart(
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
+    _apply_left_aligned_y_labels(fig, skills, tokens=t, right_margin=32, top_margin=24, bottom_margin=28)
 
     return fig
