@@ -227,7 +227,7 @@ def render_kpi_card(
     safe_value = html.escape(str(value))
     title_attr = f' title="{html.escape(str(help_text))}"' if help_text else ""
     delta_html = (
-        f'<div class="tp-kpi-delta">{html.escape(str(delta))}</div>'
+        f'<div class="tp-kpi-delta" data-tp-target="{html.escape(str(delta))}">{html.escape(str(delta))}</div>'
         if delta
         else ""
     )
@@ -239,7 +239,7 @@ def render_kpi_card(
                 <div class="tp-kpi-header">
                     <div class="tp-kpi-label">{safe_label}</div>
                 </div>
-                <div class="tp-kpi-value">{safe_value}</div>
+                <div class="tp-kpi-value" data-tp-target="{safe_value}">{safe_value}</div>
                 {delta_html}
             </div>
             """
