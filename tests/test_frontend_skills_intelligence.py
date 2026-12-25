@@ -29,6 +29,7 @@ from frontend.views.skills_intelligence import (
     fetch_top_skills_data,
     prepare_skills_table_rows,
     render_kpi_cards,
+    render_skills_intelligence,
     render_skills_table,
 )
 
@@ -37,7 +38,11 @@ class TestFrontendSkillsIntelligence(unittest.TestCase):
     """Test suite for Skills Intelligence view logic and data handling."""
 
     def setUp(self):
+        clear_skills_intelligence_cache()
         self.mock_client = MagicMock(spec=TechPulseClient)
+
+    def tearDown(self):
+        clear_skills_intelligence_cache()
 
     def test_fetch_top_skills_data_invokes_client(self):
         """Verify fetch_top_skills_data calls get_top_skills with limit."""
@@ -178,6 +183,28 @@ class TestFrontendSkillsIntelligence(unittest.TestCase):
         mock_error.assert_called_once()
         self.assertIn("API 500 error", mock_error.call_args[0][0])
         mock_dataframe.assert_not_called()
+
+    @patch("frontend.views.skills_intelligence.render_skills_table")
+    @patch("frontend.views.skills_intelligence.render_chart_card")
+    @patch("frontend.views.skills_intelligence.render_kpi_cards")
+    @patch("frontend.views.skills_intelligence.render_header")
+    @patch("streamlit.columns")
+    def test_render_skills_intelligence_requests_limit_100(
+        self,
+        mock_columns,
+        mock_header,
+        mock_kpis,
+        mock_chart_card,
+        mock_table,
+    ):
+        """Verify render_skills_intelligence requests up to 100 skills so table is not capped at 50."""
+        mock_col = MagicMock()
+        mock_columns.return_value = [mock_col, mock_col]
+        self.mock_client.get_top_skills.return_value = {"total_skills": 57, "skills": []}
+        self.mock_client.get_skill_categories.return_value = {"total_categories": 9, "categories": []}
+
+        render_skills_intelligence(self.mock_client)
+        self.mock_client.get_top_skills.assert_called_once_with(limit=100)
 
 
 if __name__ == "__main__":

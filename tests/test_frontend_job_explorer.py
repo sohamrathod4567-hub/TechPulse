@@ -50,6 +50,7 @@ from frontend.views.job_explorer import (
     map_remote_filter,
     normalize_filter_text,
     render_job_details_panel,
+    render_job_explorer,
 )
 
 
@@ -67,26 +68,29 @@ class TestFrontendJobExplorer(unittest.TestCase):
     def test_client_get_jobs_with_filters_and_offset(self):
         """Verify TechPulseClient.get_jobs sends offset, limit, title, company, location, and remote."""
         client = TechPulseClient(base_url="http://testbackend:8000")
-        with patch.object(client, "get", return_value={"total": 1, "jobs": []}) as mock_get:
-            client.get_jobs(
-                limit=20,
-                offset=40,
-                title="Python",
-                company="TechCorp",
-                location="Paris",
-                remote=True,
-            )
-            mock_get.assert_called_once_with(
-                "/jobs",
-                params={
-                    "offset": 40,
-                    "limit": 20,
-                    "title": "Python",
-                    "company": "TechCorp",
-                    "location": "Paris",
-                    "remote": True,
-                },
-            )
+        try:
+            with patch.object(client, "get", return_value={"total": 1, "jobs": []}) as mock_get:
+                client.get_jobs(
+                    limit=20,
+                    offset=40,
+                    title="Python",
+                    company="TechCorp",
+                    location="Paris",
+                    remote=True,
+                )
+                mock_get.assert_called_once_with(
+                    "/jobs",
+                    params={
+                        "offset": 40,
+                        "limit": 20,
+                        "title": "Python",
+                        "company": "TechCorp",
+                        "location": "Paris",
+                        "remote": True,
+                    },
+                )
+        finally:
+            client.close()
 
     def test_fetch_jobs_data_invokes_client(self):
         """Verify fetch_jobs_data delegates all filter and pagination params to client."""
@@ -268,6 +272,7 @@ class TestFrontendJobExplorer(unittest.TestCase):
             "je_filter_remote": "Remote",
             "je_current_page": 5,
             "je_last_filters": ("Python", "Acme", "Paris", True),
+            "je_selected_job_id": 42,
         }
         with patch("frontend.views.job_explorer.st.session_state", fake_state):
             _reset_job_filters()
@@ -277,6 +282,66 @@ class TestFrontendJobExplorer(unittest.TestCase):
         self.assertEqual(fake_state["je_filter_remote"], "All")
         self.assertEqual(fake_state["je_current_page"], 1)
         self.assertEqual(fake_state["je_last_filters"], (None, None, None, None))
+        self.assertIsNone(fake_state["je_selected_job_id"])
+
+    @patch("frontend.views.job_explorer.render_pagination_controls")
+    @patch("frontend.views.job_explorer.render_job_card")
+    @patch("frontend.views.job_explorer.st.markdown")
+    @patch("frontend.views.job_explorer.render_job_details_panel")
+    @patch("frontend.views.job_explorer.render_search_filters", return_value=("Python", None, None, None))
+    @patch("frontend.views.job_explorer.render_header")
+    def test_render_job_explorer_exits_detail_view_when_filters_change(
+        self,
+        mock_header,
+        mock_filters,
+        mock_details_panel,
+        mock_markdown,
+        mock_job_card,
+        mock_pagination,
+    ):
+        """Verify changing filters while viewing job details exits detail view and fetches jobs."""
+        fake_state = {
+            "je_last_filters": (None, None, None, None),
+            "je_current_page": 1,
+            "je_selected_job_id": 99,
+        }
+        self.mock_client.get_jobs.return_value = {
+            "total": 1,
+            "jobs": [{"id": 1, "title": "Python Engineer"}],
+        }
+
+        with patch("frontend.views.job_explorer.st.session_state", fake_state):
+            render_job_explorer(self.mock_client)
+
+        self.assertIsNone(fake_state["je_selected_job_id"])
+        mock_details_panel.assert_not_called()
+        mock_job_card.assert_called_once()
+
+    @patch("frontend.views.job_explorer.st.rerun")
+    @patch("frontend.views.job_explorer.render_search_filters", return_value=(None, None, None, None))
+    @patch("frontend.views.job_explorer.render_header")
+    def test_render_job_explorer_clamps_out_of_bounds_page_and_reruns(
+        self,
+        mock_header,
+        mock_filters,
+        mock_rerun,
+    ):
+        """Verify out-of-bounds page clamps to last valid page and triggers rerun."""
+        fake_state = {
+            "je_last_filters": (None, None, None, None),
+            "je_current_page": 5,
+            "je_selected_job_id": None,
+        }
+        self.mock_client.get_jobs.return_value = {
+            "total": 25,
+            "jobs": [],
+        }
+
+        with patch("frontend.views.job_explorer.st.session_state", fake_state):
+            render_job_explorer(self.mock_client)
+
+        self.assertEqual(fake_state["je_current_page"], 2)
+        mock_rerun.assert_called_once()
 
 
 if __name__ == "__main__":

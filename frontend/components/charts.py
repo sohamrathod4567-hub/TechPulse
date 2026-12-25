@@ -49,6 +49,40 @@ SLATE_ACCENT = CHART_BAR_MUTED
 MUTED_LIGHT = CHART_BAR_MUTED_LIGHT
 
 
+def _safe_text(val: Any, default: str) -> str:
+    """Safely convert a value to string, returning default only when val is None."""
+    return default if val is None else str(val)
+
+
+def _safe_int(val: Any, default: int = 0) -> int:
+    """Safely convert a value to int, returning default on None or invalid input."""
+    if val is None:
+        return default
+    try:
+        return int(val)
+    except (TypeError, ValueError):
+        return default
+
+
+def _escape_hover_text(val: Any) -> str:
+    """Escape HTML and Plotly template syntax for safe hovertemplate interpolation."""
+    return html.escape(str(val)).replace("%", "&#37;")
+
+
+def _make_unique_y_keys(display_labels: List[str]) -> List[str]:
+    """Return unique Plotly y-axis category keys while preserving first-occurrence labels."""
+    counts: Dict[str, int] = {}
+    keys: List[str] = []
+    for label in display_labels:
+        seen_count = counts.get(label, 0)
+        if seen_count == 0:
+            keys.append(label)
+        else:
+            keys.append(label + ("\u200b" * seen_count))
+        counts[label] = seen_count + 1
+    return keys
+
+
 def _build_count_xaxis(
     title_text: str,
     counts: List[int],
@@ -63,10 +97,14 @@ def _build_count_xaxis(
         "griddash": "dot",
         "zeroline": False,
         "fixedrange": True,
+        "rangemode": "nonnegative",
         "tickformat": ",d",
         "tickfont": dict(color=t["TEXT_MUTED"], size=11, family=FONT_MONO),
     }
-    if max_val <= 6:
+    if max_val <= 0:
+        axis["range"] = [0, 1]
+        axis["dtick"] = 1
+    elif 0 < max_val <= 6:
         axis["dtick"] = 1
     return axis
 
@@ -108,6 +146,7 @@ def _apply_left_aligned_y_labels(
     fig: go.Figure,
     labels: List[str],
     *,
+    y_keys: Optional[List[str]] = None,
     tokens: Optional[Dict[str, str]] = None,
     right_margin: int = 36,
     top_margin: int = 8,
@@ -125,17 +164,18 @@ def _apply_left_aligned_y_labels(
     fig.update_layout(
         margin=dict(l=left_margin, r=right_margin, t=top_margin, b=bottom_margin),
     )
+    resolved_keys = y_keys if y_keys is not None else labels
     seen: set[str] = set()
-    for label in labels:
-        if label in seen:
+    for label, y_key in zip(labels, resolved_keys):
+        if y_key in seen:
             continue
-        seen.add(label)
+        seen.add(y_key)
         fig.add_annotation(
             xref="paper",
             x=0,
             xshift=-(left_margin - 1),
             yref="y",
-            y=label,
+            y=y_key,
             text=html.escape(str(label)),
             xanchor="left",
             yanchor="middle",
@@ -163,7 +203,7 @@ def create_empty_chart(message: str, height: int = 340) -> go.Figure:
     t = get_theme_tokens()
     fig = go.Figure()
     fig.add_annotation(
-        text=message,
+        text=html.escape(str(message)),
         xref="paper",
         yref="paper",
         x=0.5,
@@ -197,10 +237,11 @@ def create_top_titles_chart(
     t = get_theme_tokens()
     items = titles_data[:max_items]
     reversed_items = list(reversed(items))
-    titles = [item.get("title", "Unknown") for item in reversed_items]
-    counts = [int(item.get("job_count", 0)) for item in reversed_items]
+    titles = [_safe_text(item.get("title"), "Unknown") for item in reversed_items]
+    counts = [_safe_int(item.get("job_count"), 0) for item in reversed_items]
 
     display_labels = [title if len(title) <= 38 else title[:36] + "..." for title in titles]
+    y_keys = _make_unique_y_keys(display_labels)
     max_count = max(counts) if counts else 0
     bar_colors = [
         t["CHART_BAR_PRIMARY"] if (c == max_count and max_count > 0) else t["CHART_BAR_MUTED"]
@@ -211,7 +252,7 @@ def create_top_titles_chart(
     fig.add_trace(
         go.Bar(
             x=counts,
-            y=display_labels,
+            y=y_keys,
             customdata=titles,
             orientation="h",
             marker=dict(color=bar_colors, opacity=0.92),
@@ -235,7 +276,7 @@ def create_top_titles_chart(
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
-    _apply_left_aligned_y_labels(fig, display_labels, tokens=t)
+    _apply_left_aligned_y_labels(fig, display_labels, y_keys=y_keys, tokens=t)
 
     return fig
 
@@ -253,14 +294,15 @@ def create_top_companies_chart(
     t = get_theme_tokens()
     items = companies_data[:max_items]
     reversed_items = list(reversed(items))
-    companies = [item.get("company_name", "Unknown") for item in reversed_items]
-    counts = [int(item.get("job_count", 0)) for item in reversed_items]
+    companies = [_safe_text(item.get("company_name"), "Unknown") for item in reversed_items]
+    counts = [_safe_int(item.get("job_count"), 0) for item in reversed_items]
 
     total_items = len(items)
     display_labels = [
         f"#{total_items - idx}  {c if len(c) <= 24 else c[:22] + '...'}"
         for idx, c in enumerate(companies)
     ]
+    y_keys = _make_unique_y_keys(display_labels)
     bar_colors = [
         t["ACCENT_PRIMARY"]
         if idx == total_items - 1
@@ -272,7 +314,7 @@ def create_top_companies_chart(
     fig.add_trace(
         go.Bar(
             x=counts,
-            y=display_labels,
+            y=y_keys,
             customdata=companies,
             orientation="h",
             marker=dict(color=bar_colors, opacity=0.92),
@@ -296,7 +338,7 @@ def create_top_companies_chart(
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
-    _apply_left_aligned_y_labels(fig, display_labels, tokens=t)
+    _apply_left_aligned_y_labels(fig, display_labels, y_keys=y_keys, tokens=t)
 
     return fig
 
@@ -308,12 +350,12 @@ def create_remote_distribution_chart(remote_data: Optional[Dict[str, Any]]) -> g
     if not remote_data:
         return create_empty_chart("No remote distribution data available yet.")
 
-    total_jobs = int(remote_data.get("total_jobs", 0))
-    remote_jobs = int(remote_data.get("remote_jobs", 0))
-    non_remote_jobs = int(remote_data.get("non_remote_jobs", 0))
-    unspecified_jobs = int(remote_data.get("unspecified_jobs", 0))
+    total_jobs = max(0, _safe_int(remote_data.get("total_jobs"), 0))
+    remote_jobs = max(0, _safe_int(remote_data.get("remote_jobs"), 0))
+    non_remote_jobs = max(0, _safe_int(remote_data.get("non_remote_jobs"), 0))
+    unspecified_jobs = max(0, _safe_int(remote_data.get("unspecified_jobs"), 0))
 
-    if total_jobs <= 0 and (remote_jobs + non_remote_jobs + unspecified_jobs) <= 0:
+    if total_jobs <= 0 or (remote_jobs + non_remote_jobs + unspecified_jobs) <= 0:
         return create_empty_chart("No job listings available to analyze remote distribution.")
 
     t = get_theme_tokens()
@@ -385,13 +427,14 @@ def create_top_skills_chart(
     t = get_theme_tokens()
     sorted_items = sorted(
         skills_data,
-        key=lambda item: (-int(item.get("job_count", 0)), str(item.get("skill", ""))),
+        key=lambda item: (-_safe_int(item.get("job_count"), 0), _safe_text(item.get("skill"), "")),
     )[:max_items]
 
     reversed_items = list(reversed(sorted_items))
-    skills = [str(item.get("skill", "Unknown")) for item in reversed_items]
-    categories = [str(item.get("category", "Uncategorized")) for item in reversed_items]
-    counts = [int(item.get("job_count", 0)) for item in reversed_items]
+    skills = [_safe_text(item.get("skill"), "Unknown") for item in reversed_items]
+    categories = [_safe_text(item.get("category"), "Uncategorized") for item in reversed_items]
+    counts = [_safe_int(item.get("job_count"), 0) for item in reversed_items]
+    y_keys = _make_unique_y_keys(skills)
     custom_pairs = list(zip(skills, categories))
     total_bars = len(counts)
     bar_colors = [
@@ -403,7 +446,7 @@ def create_top_skills_chart(
     fig.add_trace(
         go.Bar(
             x=counts,
-            y=skills,
+            y=y_keys,
             customdata=custom_pairs,
             orientation="h",
             marker=dict(color=bar_colors, opacity=0.92),
@@ -431,7 +474,7 @@ def create_top_skills_chart(
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
-    _apply_left_aligned_y_labels(fig, skills, tokens=t)
+    _apply_left_aligned_y_labels(fig, skills, y_keys=y_keys, tokens=t)
 
     return fig
 
@@ -449,21 +492,22 @@ def create_skills_by_category_chart(
     t = get_theme_tokens()
     sorted_items = sorted(
         categories_data,
-        key=lambda item: (-int(item.get("unique_jobs", 0)), str(item.get("category", ""))),
+        key=lambda item: (-_safe_int(item.get("unique_jobs"), 0), _safe_text(item.get("category"), "")),
     )
     reversed_items = list(reversed(sorted_items))
 
-    categories = [str(item.get("category", "Unknown")) for item in reversed_items]
-    skill_counts = [int(item.get("skill_count", 0)) for item in reversed_items]
-    associations = [int(item.get("total_job_associations", 0)) for item in reversed_items]
-    unique_jobs = [int(item.get("unique_jobs", 0)) for item in reversed_items]
+    categories = [_safe_text(item.get("category"), "Unknown") for item in reversed_items]
+    y_keys = _make_unique_y_keys(categories)
+    skill_counts = [_safe_int(item.get("skill_count"), 0) for item in reversed_items]
+    associations = [_safe_int(item.get("total_job_associations"), 0) for item in reversed_items]
+    unique_jobs = [_safe_int(item.get("unique_jobs"), 0) for item in reversed_items]
 
     fig = go.Figure()
     fig.add_trace(
         go.Bar(
             name="Unique Jobs",
             x=unique_jobs,
-            y=categories,
+            y=y_keys,
             orientation="h",
             marker=dict(color=t["CHART_BAR_PRIMARY"], opacity=0.92),
             text=unique_jobs,
@@ -477,7 +521,7 @@ def create_skills_by_category_chart(
         go.Bar(
             name="Total Associations",
             x=associations,
-            y=categories,
+            y=y_keys,
             orientation="h",
             marker=dict(color=t["ACCENT_PRIMARY"], opacity=0.9),
             text=associations,
@@ -491,7 +535,7 @@ def create_skills_by_category_chart(
         go.Bar(
             name="Active Skills",
             x=skill_counts,
-            y=categories,
+            y=y_keys,
             orientation="h",
             marker=dict(color=t["CHART_BAR_MUTED"], opacity=0.9),
             text=skill_counts,
@@ -523,7 +567,7 @@ def create_skills_by_category_chart(
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
-    _apply_left_aligned_y_labels(fig, categories, tokens=t, top_margin=24, bottom_margin=28)
+    _apply_left_aligned_y_labels(fig, categories, y_keys=y_keys, tokens=t, top_margin=24, bottom_margin=28)
 
     return fig
 
@@ -540,14 +584,15 @@ def create_category_coverage_chart(
     t = get_theme_tokens()
     sorted_items = sorted(
         categories_data,
-        key=lambda item: (-int(item.get("unique_jobs", 0)), str(item.get("category", ""))),
+        key=lambda item: (-_safe_int(item.get("unique_jobs"), 0), _safe_text(item.get("category"), "")),
     )
     reversed_items = list(reversed(sorted_items))
 
-    categories = [str(item.get("category", "Unknown")) for item in reversed_items]
-    unique_jobs = [int(item.get("unique_jobs", 0)) for item in reversed_items]
-    associations = [int(item.get("total_job_associations", 0)) for item in reversed_items]
-    skill_counts = [int(item.get("skill_count", 0)) for item in reversed_items]
+    categories = [_safe_text(item.get("category"), "Unknown") for item in reversed_items]
+    y_keys = _make_unique_y_keys(categories)
+    unique_jobs = [_safe_int(item.get("unique_jobs"), 0) for item in reversed_items]
+    associations = [_safe_int(item.get("total_job_associations"), 0) for item in reversed_items]
+    skill_counts = [_safe_int(item.get("skill_count"), 0) for item in reversed_items]
     custom_info = list(zip(categories, associations, skill_counts))
     total_cats = len(unique_jobs)
     bar_colors = [
@@ -559,7 +604,7 @@ def create_category_coverage_chart(
     fig.add_trace(
         go.Bar(
             x=unique_jobs,
-            y=categories,
+            y=y_keys,
             customdata=custom_info,
             orientation="h",
             marker=dict(color=bar_colors, opacity=0.92),
@@ -588,7 +633,7 @@ def create_category_coverage_chart(
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
-    _apply_left_aligned_y_labels(fig, categories, tokens=t)
+    _apply_left_aligned_y_labels(fig, categories, y_keys=y_keys, tokens=t)
 
     return fig
 
@@ -606,13 +651,14 @@ def create_top_locations_chart(
     t = get_theme_tokens()
     sorted_items = sorted(
         locations_data,
-        key=lambda item: (-int(item.get("job_count", 0)), str(item.get("location", ""))),
+        key=lambda item: (-_safe_int(item.get("job_count"), 0), _safe_text(item.get("location"), "")),
     )[:max_items]
 
     reversed_items = list(reversed(sorted_items))
-    locations = [str(item.get("location", "Unknown")) for item in reversed_items]
-    counts = [int(item.get("job_count", 0)) for item in reversed_items]
+    locations = [_safe_text(item.get("location"), "Unknown") for item in reversed_items]
+    counts = [_safe_int(item.get("job_count"), 0) for item in reversed_items]
     display_labels = [loc if len(loc) <= 34 else loc[:32] + "..." for loc in locations]
+    y_keys = _make_unique_y_keys(display_labels)
     total_locs = len(counts)
     bar_colors = [
         t["ACCENT_PRIMARY"]
@@ -625,7 +671,7 @@ def create_top_locations_chart(
     fig.add_trace(
         go.Bar(
             x=counts,
-            y=display_labels,
+            y=y_keys,
             customdata=locations,
             orientation="h",
             marker=dict(color=bar_colors, opacity=0.92),
@@ -651,7 +697,7 @@ def create_top_locations_chart(
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
-    _apply_left_aligned_y_labels(fig, display_labels, tokens=t)
+    _apply_left_aligned_y_labels(fig, display_labels, y_keys=y_keys, tokens=t)
 
     return fig
 
@@ -675,13 +721,14 @@ def create_skills_by_location_chart(
     t = get_theme_tokens()
     sorted_items = sorted(
         skills_data,
-        key=lambda item: (-int(item.get("job_count", 0)), str(item.get("skill", ""))),
+        key=lambda item: (-_safe_int(item.get("job_count"), 0), _safe_text(item.get("skill"), "")),
     )[:max_items]
 
     reversed_items = list(reversed(sorted_items))
-    skills = [str(item.get("skill", "Unknown")) for item in reversed_items]
-    categories = [str(item.get("category", "Uncategorized")) for item in reversed_items]
-    counts = [int(item.get("job_count", 0)) for item in reversed_items]
+    skills = [_safe_text(item.get("skill"), "Unknown") for item in reversed_items]
+    categories = [_safe_text(item.get("category"), "Uncategorized") for item in reversed_items]
+    counts = [_safe_int(item.get("job_count"), 0) for item in reversed_items]
+    y_keys = _make_unique_y_keys(skills)
     custom_pairs = list(zip(skills, categories))
     total_bars = len(counts)
     bar_colors = [
@@ -693,7 +740,7 @@ def create_skills_by_location_chart(
     fig.add_trace(
         go.Bar(
             x=counts,
-            y=skills,
+            y=y_keys,
             customdata=custom_pairs,
             orientation="h",
             marker=dict(color=bar_colors, opacity=0.92),
@@ -723,7 +770,7 @@ def create_skills_by_location_chart(
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
-    _apply_left_aligned_y_labels(fig, skills, tokens=t)
+    _apply_left_aligned_y_labels(fig, skills, y_keys=y_keys, tokens=t)
 
     return fig
 
@@ -738,52 +785,57 @@ def create_location_comparison_chart(
     Generate a grouped horizontal bar chart comparing shared skill demand
     between two locations.
     """
+    safe_loc_a = _safe_text(location_a, "Location A")
+    safe_loc_b = _safe_text(location_b, "Location B")
     if not shared_skills:
         return create_empty_chart(
-            f"No shared technical skills found between {location_a} and {location_b}."
+            f"No shared technical skills found between {safe_loc_a} and {safe_loc_b}."
         )
 
     t = get_theme_tokens()
     sorted_items = sorted(
         shared_skills,
         key=lambda item: (
-            -(int(item.get("count_a", 0)) + int(item.get("count_b", 0))),
-            str(item.get("skill", "")),
+            -(_safe_int(item.get("count_a"), 0) + _safe_int(item.get("count_b"), 0)),
+            _safe_text(item.get("skill"), ""),
         ),
     )[:max_items]
 
     reversed_items = list(reversed(sorted_items))
-    skills = [str(item.get("skill", "Unknown")) for item in reversed_items]
-    counts_a = [int(item.get("count_a", 0)) for item in reversed_items]
-    counts_b = [int(item.get("count_b", 0)) for item in reversed_items]
+    skills = [_safe_text(item.get("skill"), "Unknown") for item in reversed_items]
+    y_keys = _make_unique_y_keys(skills)
+    counts_a = [_safe_int(item.get("count_a"), 0) for item in reversed_items]
+    counts_b = [_safe_int(item.get("count_b"), 0) for item in reversed_items]
+    hover_loc_a = _escape_hover_text(safe_loc_a)
+    hover_loc_b = _escape_hover_text(safe_loc_b)
 
     fig = go.Figure()
     fig.add_trace(
         go.Bar(
-            name=location_a,
+            name=safe_loc_a,
             x=counts_a,
-            y=skills,
+            y=y_keys,
             orientation="h",
             marker=dict(color=t["CHART_BAR_PRIMARY"], opacity=0.92),
             text=counts_a,
             textposition="outside",
             cliponaxis=False,
             textfont=dict(color=t["TEXT_SECONDARY"], size=10, family=FONT_MONO),
-            hovertemplate=f"<b>%{{y}}</b><br>{location_a}: %{{x:,}} jobs<extra></extra>",
+            hovertemplate=f"<b>%{{y}}</b><br>{hover_loc_a}: %{{x:,}} jobs<extra></extra>",
         )
     )
     fig.add_trace(
         go.Bar(
-            name=location_b,
+            name=safe_loc_b,
             x=counts_b,
-            y=skills,
+            y=y_keys,
             orientation="h",
             marker=dict(color=t["ACCENT_PRIMARY"], opacity=0.9),
             text=counts_b,
             textposition="outside",
             cliponaxis=False,
             textfont=dict(color=t["TEXT_SECONDARY"], size=10, family=FONT_MONO),
-            hovertemplate=f"<b>%{{y}}</b><br>{location_b}: %{{x:,}} jobs<extra></extra>",
+            hovertemplate=f"<b>%{{y}}</b><br>{hover_loc_b}: %{{x:,}} jobs<extra></extra>",
         )
     )
 
@@ -810,6 +862,6 @@ def create_location_comparison_chart(
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
-    _apply_left_aligned_y_labels(fig, skills, tokens=t, right_margin=32, top_margin=24, bottom_margin=28)
+    _apply_left_aligned_y_labels(fig, skills, y_keys=y_keys, tokens=t, right_margin=32, top_margin=24, bottom_margin=28)
 
     return fig

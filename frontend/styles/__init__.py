@@ -50,10 +50,12 @@ from frontend.styles.theme import (
     WARNING_SOFT,
     get_active_theme,
     get_base_chart_layout,
+    get_entrance_animation_script,
     get_global_css,
     get_static_css,
     get_theme_tokens,
     get_theme_vars_css,
+    get_toggle_drag_script,
     set_active_theme,
 )
 
@@ -110,4 +112,6 @@ __all__ = [
     "get_global_css",
     "get_static_css",
     "get_theme_vars_css",
+    "get_toggle_drag_script",
+    "get_entrance_animation_script",
 ]

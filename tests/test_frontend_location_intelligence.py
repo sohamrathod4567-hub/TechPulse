@@ -328,11 +328,43 @@ class TestFrontendLocationIntelligence(unittest.TestCase):
 
     # 11. Refresh and cache invalidation
     def test_clear_location_intelligence_cache(self):
-        """Verify clear_location_intelligence_cache executes cleanly."""
-        try:
-            clear_location_intelligence_cache()
-        except Exception as exc:
-            self.fail(f"clear_location_intelligence_cache raised an unexpected exception: {exc}")
+        """Verify clear_location_intelligence_cache executes cleanly and clears shared overview cache."""
+        from frontend.views.market_overview import fetch_overview_data
+
+        self.mock_client.get_analytics_overview.return_value = {"total_jobs": 300}
+        fetch_overview_data(self.mock_client)
+        self.assertEqual(self.mock_client.get_analytics_overview.call_count, 1)
+
+        clear_location_intelligence_cache()
+        fetch_overview_data(self.mock_client)
+        self.assertEqual(self.mock_client.get_analytics_overview.call_count, 2)
+
+    @patch("frontend.views.location_intelligence.render_data_table")
+    @patch("frontend.views.location_intelligence.render_chart_card")
+    @patch("frontend.views.location_intelligence.render_kpi_card")
+    @patch("streamlit.columns")
+    @patch("streamlit.selectbox", return_value="Paris")
+    @patch("streamlit.markdown")
+    def test_location_explorer_requests_limit_100(
+        self,
+        mock_markdown,
+        mock_selectbox,
+        mock_columns,
+        mock_kpi,
+        mock_chart,
+        mock_table,
+    ):
+        """Verify location explorer requests limit=100 skills per city."""
+        mock_col = MagicMock()
+        mock_columns.return_value = [mock_col, mock_col]
+        self.mock_client.get_skills_by_location.return_value = {
+            "location": "Paris",
+            "total_skills": 1,
+            "skills": [{"skill": "Python", "category": "Languages", "job_count": 10}],
+        }
+
+        render_location_explorer_section(self.mock_client, ["Paris", "Berlin"])
+        self.mock_client.get_skills_by_location.assert_called_once_with(location="Paris", limit=100)
 
 
 if __name__ == "__main__":

@@ -1,11 +1,11 @@
 """
 Centralized Design Tokens and Global CSS for TechPulse Dashboard.
 
-Provides dual Light and Dark Swiss / Vercel Monochrome editorial themes:
+Provides dual Light and Dark Swiss / Editorial Monochrome themes:
 - Light: Crisp off-white paper canvas (#FAFAFA), white surfaces (#FFFFFF), obsidian ink (#111111)
 - Dark: Deep obsidian canvas (#09090B), elevated zinc surfaces (#111113), crisp ink (#FAFAFA)
 - Ultra-thin 1px hairline borders and flat architectural elevation
-- Disciplined single cobalt accent (#2563EB light / #3B82F6 dark) for focal telemetry
+- Disciplined single accent (#2563EB cobalt light / #C86446 terracotta-copper dark, #E8A086 soft highlight) for focal telemetry
 - InterVariable sans-serif + IBM Plex Mono numerals with consistent slashed zeros
 - Zero-emoji policy
 """
@@ -60,6 +60,27 @@ LIGHT_THEME: Dict[str, str] = {
     "DONUT_BG_BORDER": "#FAFAFA",
     "FOCUS_RING": "rgba(17, 17, 17, 0.08)",
     "COLOR_SCHEME": "light",
+    "GLASS_NAV_BG": "rgba(255, 255, 255, 0.72)",
+    "GLASS_HEADER_BG": "rgba(255, 255, 255, 0.62)",
+    "GLASS_PILL_BG": "rgba(255, 255, 255, 0.60)",
+    "GLASS_ACTIVE_NAV_BG": "rgba(255, 255, 255, 0.90)",
+    "GLASS_HOVER_NAV_BG": "rgba(17, 17, 17, 0.045)",
+    "GLASS_BORDER": "rgba(17, 17, 17, 0.09)",
+    "GLASS_SPECULAR": "rgba(255, 255, 255, 0.94)",
+    "GLASS_SHEEN": "rgba(255, 255, 255, 0.42)",
+    "GLASS_SHADOW": "0 10px 30px -10px rgba(17, 17, 17, 0.09), 0 1px 3px rgba(17, 17, 17, 0.04)",
+    "GLASS_HEADER_SHADOW": "0 6px 24px -8px rgba(17, 17, 17, 0.06), 0 1px 3px rgba(17, 17, 17, 0.03)",
+    "HERO_GLOW_1": "rgba(37, 99, 235, 0.19)",
+    "HERO_GLOW_2": "rgba(99, 102, 241, 0.15)",
+    "HERO_GLOW_3": "rgba(14, 165, 233, 0.14)",
+    "HERO_GLOW_4": "rgba(139, 92, 246, 0.11)",
+    "BG_GRID": "rgba(15, 23, 42, 0.075)",
+    "BG_DOT": "rgba(37, 99, 235, 0.28)",
+    "BG_VEIL": "rgba(250, 250, 250, 0.22)",
+    "BG_BEAM": "rgba(59, 130, 246, 0.07)",
+    "GLASS_HOVER_PILL_BG": "rgba(255, 255, 255, 0.84)",
+    "GLASS_ACTIVE_BORDER": "rgba(37, 99, 235, 0.34)",
+    "GLASS_ACTIVE_GLOW": "rgba(37, 99, 235, 0.16)",
 }
 
 DARK_THEME: Dict[str, str] = {
@@ -74,10 +95,10 @@ DARK_THEME: Dict[str, str] = {
     "BORDER_STRONG": "#3F3F46",
     "INK_BLACK": "#FAFAFA",
     "INK_ON_PRIMARY": "#09090B",
-    "ACCENT_PRIMARY": "#3B82F6",
-    "ACCENT_PRIMARY_DARK": "#60A5FA",
-    "ACCENT_PRIMARY_SOFT": "rgba(59, 130, 246, 0.14)",
-    "ACCENT_PRIMARY_BORDER": "rgba(59, 130, 246, 0.36)",
+    "ACCENT_PRIMARY": "#C86446",
+    "ACCENT_PRIMARY_DARK": "#E8A086",
+    "ACCENT_PRIMARY_SOFT": "rgba(200, 100, 70, 0.13)",
+    "ACCENT_PRIMARY_BORDER": "rgba(232, 160, 134, 0.34)",
     "ACCENT_SECONDARY": "#A1A1AA",
     "ACCENT_SECONDARY_DARK": "#E4E4E7",
     "SUCCESS": "#22C55E",
@@ -101,6 +122,27 @@ DARK_THEME: Dict[str, str] = {
     "DONUT_BG_BORDER": "#09090B",
     "FOCUS_RING": "rgba(250, 250, 250, 0.14)",
     "COLOR_SCHEME": "dark",
+    "GLASS_NAV_BG": "rgba(18, 18, 20, 0.72)",
+    "GLASS_HEADER_BG": "rgba(20, 19, 21, 0.62)",
+    "GLASS_PILL_BG": "rgba(255, 255, 255, 0.048)",
+    "GLASS_ACTIVE_NAV_BG": "rgba(255, 255, 255, 0.11)",
+    "GLASS_HOVER_NAV_BG": "rgba(255, 255, 255, 0.065)",
+    "GLASS_BORDER": "rgba(255, 255, 255, 0.10)",
+    "GLASS_SPECULAR": "rgba(255, 255, 255, 0.15)",
+    "GLASS_SHEEN": "rgba(255, 255, 255, 0.04)",
+    "GLASS_SHADOW": "0 14px 36px -10px rgba(0, 0, 0, 0.68), 0 2px 6px rgba(0, 0, 0, 0.38)",
+    "GLASS_HEADER_SHADOW": "0 10px 28px -10px rgba(0, 0, 0, 0.54), 0 1px 3px rgba(0, 0, 0, 0.32)",
+    "HERO_GLOW_1": "rgba(245, 240, 235, 0.055)",
+    "HERO_GLOW_2": "rgba(196, 118, 86, 0.075)",
+    "HERO_GLOW_3": "rgba(214, 208, 198, 0.032)",
+    "HERO_GLOW_4": "rgba(184, 134, 96, 0.045)",
+    "BG_GRID": "rgba(255, 255, 255, 0.048)",
+    "BG_DOT": "rgba(229, 178, 148, 0.24)",
+    "BG_VEIL": "rgba(9, 9, 11, 0.26)",
+    "BG_BEAM": "rgba(255, 248, 240, 0.025)",
+    "GLASS_HOVER_PILL_BG": "rgba(255, 255, 255, 0.095)",
+    "GLASS_ACTIVE_BORDER": "rgba(232, 160, 134, 0.42)",
+    "GLASS_ACTIVE_GLOW": "rgba(200, 100, 70, 0.20)",
 }
 
 # ---------------------------------------------------------------------------
@@ -278,17 +320,17 @@ _TOGGLE_MOON_HINT_SVG = (
 _TOGGLE_MOON_ACTIVE_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">'
     '<path d="M20.2 13.6A8.2 8.2 0 0 1 10.4 3.8a7.4 7.4 0 1 0 9.8 9.8Z" '
-    'fill="#60A5FA" stroke="#E0F2FE" stroke-width="1.5" stroke-linejoin="round"/>'
-    '<path d="M18.2 4.8v2.8M16.8 6.2h2.8" stroke="#E0F2FE" stroke-width="1.6" stroke-linecap="round"/>'
+    'fill="#EAE4DC" stroke="#FAF7F2" stroke-width="1.5" stroke-linejoin="round"/>'
+    '<path d="M18.2 4.8v2.8M16.8 6.2h2.8" stroke="#E8A086" stroke-width="1.6" stroke-linecap="round"/>'
     "</svg>"
 )
 
 _TOGGLE_STARS_TRACK_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">'
-    '<path d="M8.5 5.5L9.3 8.2L12 9L9.3 9.8L8.5 12.5L7.7 9.8L5 9L7.7 8.2Z" fill="#93C5FD"/>'
-    '<circle cx="16.5" cy="7.5" r="1.15" fill="#E0F2FE" opacity="0.85"/>'
-    '<circle cx="14" cy="16.5" r="1.4" fill="#60A5FA" opacity="0.9"/>'
-    '<circle cx="7" cy="18" r="0.9" fill="#E0F2FE" opacity="0.65"/>'
+    '<path d="M8.5 5.5L9.3 8.2L12 9L9.3 9.8L8.5 12.5L7.7 9.8L5 9L7.7 8.2Z" fill="#E8D5C4"/>'
+    '<circle cx="16.5" cy="7.5" r="1.15" fill="#FAF7F2" opacity="0.85"/>'
+    '<circle cx="14" cy="16.5" r="1.4" fill="#E8A086" opacity="0.9"/>'
+    '<circle cx="7" cy="18" r="0.9" fill="#E8D5C4" opacity="0.65"/>'
     "</svg>"
 )
 
@@ -346,6 +388,27 @@ def get_theme_vars_css(theme_mode: Optional[str] = None) -> str:
                 --tp-danger-border: {t["DANGER_BORDER"]};
                 --tp-focus-ring: {t["FOCUS_RING"]};
                 --tp-df-canvas-filter: {df_filter};
+                --tp-glass-nav-bg: {t["GLASS_NAV_BG"]};
+                --tp-glass-header-bg: {t["GLASS_HEADER_BG"]};
+                --tp-glass-pill-bg: {t["GLASS_PILL_BG"]};
+                --tp-glass-active-nav-bg: {t["GLASS_ACTIVE_NAV_BG"]};
+                --tp-glass-hover-nav-bg: {t["GLASS_HOVER_NAV_BG"]};
+                --tp-glass-border: {t["GLASS_BORDER"]};
+                --tp-glass-specular: {t["GLASS_SPECULAR"]};
+                --tp-glass-sheen: {t["GLASS_SHEEN"]};
+                --tp-glass-shadow: {t["GLASS_SHADOW"]};
+                --tp-glass-header-shadow: {t["GLASS_HEADER_SHADOW"]};
+                --tp-hero-glow-1: {t["HERO_GLOW_1"]};
+                --tp-hero-glow-2: {t["HERO_GLOW_2"]};
+                --tp-hero-glow-3: {t["HERO_GLOW_3"]};
+                --tp-hero-glow-4: {t["HERO_GLOW_4"]};
+                --tp-bg-grid: {t["BG_GRID"]};
+                --tp-bg-dot: {t["BG_DOT"]};
+                --tp-bg-veil: {t["BG_VEIL"]};
+                --tp-bg-beam: {t["BG_BEAM"]};
+                --tp-glass-hover-pill-bg: {t["GLASS_HOVER_PILL_BG"]};
+                --tp-glass-active-border: {t["GLASS_ACTIVE_BORDER"]};
+                --tp-glass-active-glow: {t["GLASS_ACTIVE_GLOW"]};
             }}
         </style>
     """
@@ -367,6 +430,77 @@ def get_static_css() -> str:
         <style>
             @import url('https://rsms.me/inter/inter.css');
             @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+
+            @property --tp-knob-l {{
+                syntax: "<number>";
+                inherits: true;
+                initial-value: 0;
+            }}
+            @property --tp-knob-r {{
+                syntax: "<number>";
+                inherits: true;
+                initial-value: 22;
+            }}
+            @property --tp-bg-app {{
+                syntax: "<color>";
+                inherits: true;
+                initial-value: #FAFAFA;
+            }}
+            @property --tp-glass-specular {{
+                syntax: "<color>";
+                inherits: true;
+                initial-value: rgba(255, 255, 255, 0.94);
+            }}
+            @property --tp-hero-glow-1 {{
+                syntax: "<color>";
+                inherits: true;
+                initial-value: rgba(37, 99, 235, 0.19);
+            }}
+            @property --tp-hero-glow-2 {{
+                syntax: "<color>";
+                inherits: true;
+                initial-value: rgba(99, 102, 241, 0.15);
+            }}
+            @property --tp-hero-glow-3 {{
+                syntax: "<color>";
+                inherits: true;
+                initial-value: rgba(14, 165, 233, 0.14);
+            }}
+            @property --tp-hero-glow-4 {{
+                syntax: "<color>";
+                inherits: true;
+                initial-value: rgba(139, 92, 246, 0.11);
+            }}
+            @property --tp-bg-grid {{
+                syntax: "<color>";
+                inherits: true;
+                initial-value: rgba(15, 23, 42, 0.075);
+            }}
+            @property --tp-bg-dot {{
+                syntax: "<color>";
+                inherits: true;
+                initial-value: rgba(37, 99, 235, 0.28);
+            }}
+            @property --tp-bg-veil {{
+                syntax: "<color>";
+                inherits: true;
+                initial-value: rgba(250, 250, 250, 0.22);
+            }}
+            @property --tp-bg-beam {{
+                syntax: "<color>";
+                inherits: true;
+                initial-value: rgba(59, 130, 246, 0.07);
+            }}
+            @property --tp-glass-active-border {{
+                syntax: "<color>";
+                inherits: true;
+                initial-value: rgba(37, 99, 235, 0.34);
+            }}
+            @property --tp-glass-active-glow {{
+                syntax: "<color>";
+                inherits: true;
+                initial-value: rgba(37, 99, 235, 0.16);
+            }}
 
             /* Suppress jarring Streamlit stale opacity blink & rerun status flicker */
             [data-stale="true"] {{
@@ -404,6 +538,49 @@ def get_static_css() -> str:
                 -moz-osx-font-smoothing: grayscale;
                 transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1), color 0.32s ease !important;
             }}
+            [data-testid="stMain"] {{
+                background-image:
+                    radial-gradient(52% 44% at 50% 48%, var(--tp-bg-veil) 0%, transparent 82%),
+                    radial-gradient(circle, var(--tp-bg-dot) 1.4px, transparent 1.5px),
+                    linear-gradient(to right, var(--tp-bg-grid) 1px, transparent 1px),
+                    linear-gradient(to bottom, var(--tp-bg-grid) 1px, transparent 1px),
+                    linear-gradient(125deg, transparent 18%, var(--tp-bg-beam) 46%, transparent 74%),
+                    radial-gradient(66% 400px at 50% -40px, var(--tp-hero-glow-1) 0%, transparent 74%),
+                    radial-gradient(48% 46% at 10% 22%, var(--tp-hero-glow-2) 0%, transparent 70%),
+                    radial-gradient(46% 48% at 90% 66%, var(--tp-hero-glow-3) 0%, transparent 72%),
+                    radial-gradient(56% 46% at 46% 106%, var(--tp-hero-glow-4) 0%, transparent 70%);
+                background-size:
+                    100% 100%,
+                    56px 56px,
+                    56px 56px,
+                    56px 56px,
+                    100% 100%,
+                    100% 100%,
+                    100% 100%,
+                    100% 100%,
+                    100% 100%;
+                background-position:
+                    0 0,
+                    -0.5px -0.5px,
+                    0 0,
+                    0 0,
+                    0 0,
+                    0 0,
+                    0 0,
+                    0 0,
+                    0 0;
+                transition:
+                    background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                    color 0.32s ease,
+                    --tp-hero-glow-1 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                    --tp-hero-glow-2 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                    --tp-hero-glow-3 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                    --tp-hero-glow-4 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                    --tp-bg-grid 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                    --tp-bg-dot 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                    --tp-bg-veil 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                    --tp-bg-beam 0.42s cubic-bezier(0.22, 1, 0.36, 1) !important;
+            }}
             .stMarkdown p,
             .stMarkdown li,
             [data-testid="stMarkdownContainer"] p,
@@ -420,7 +597,8 @@ def get_static_css() -> str:
             [data-testid="stToolbarActions"],
             section[data-testid="stSidebar"],
             div[data-testid="stSidebarCollapsedControl"],
-            button[data-testid="stExpandSidebarButton"] {{
+            button[data-testid="stExpandSidebarButton"],
+            div[data-testid="stMainBlockContainer"] div[data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] style) {{
                 display: none !important;
             }}
             header[data-testid="stHeader"] {{
@@ -445,13 +623,25 @@ def get_static_css() -> str:
                 transition: color 0.32s ease !important;
             }}
 
-            /* Top Navigation Header Bar Container & Buttons */
+            /* Top Navigation Header Bar Container & Individual Floating Oval Glass Pills */
+            div[data-testid="stLayoutWrapper"]:has(.tp-brand) {{
+                position: sticky !important;
+                top: 10px;
+                z-index: 90;
+                overflow: visible !important;
+            }}
             div[data-testid="stHorizontalBlock"]:has(.tp-brand) {{
                 align-items: center !important;
-                border-bottom: 1px solid var(--tp-border-default);
-                padding-bottom: 8px;
-                margin-bottom: 22px;
-                transition: border-color 0.35s ease;
+                background: transparent !important;
+                background-image: none !important;
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
+                border: none !important;
+                border-radius: 0 !important;
+                padding: 6px 0 !important;
+                margin-bottom: 10px !important;
+                box-shadow: none !important;
+                overflow: visible !important;
             }}
             div[data-testid="stHorizontalBlock"]:has(.tp-brand) [data-testid="stMarkdown"],
             div[data-testid="stHorizontalBlock"]:has(.tp-brand) [data-testid="stMarkdownContainer"],
@@ -465,44 +655,83 @@ def get_static_css() -> str:
             div[class*="st-key-nav_btn_"] .stButton button,
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-primary"],
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-secondary"] {{
-                background-color: transparent !important;
-                border-top: none !important;
-                border-left: none !important;
-                border-right: none !important;
-                border-bottom: 2px solid transparent !important;
-                border-radius: 0 !important;
-                padding: 0.55rem 0.25rem !important;
-                font-size: 0.85rem !important;
-                box-shadow: none !important;
+                border-radius: 999px !important;
+                padding: 0.48rem 0.92rem !important;
+                font-size: 0.83rem !important;
                 min-height: 0 !important;
                 white-space: nowrap !important;
-                transition: color 0.3s ease, border-color 0.3s ease !important;
+                backdrop-filter: blur(16px) saturate(170%) !important;
+                -webkit-backdrop-filter: blur(16px) saturate(170%) !important;
+                transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.32s ease, border-color 0.32s ease, color 0.28s ease, box-shadow 0.36s ease !important;
             }}
             div[class*="st-key-nav_btn_"] button[kind="secondary"],
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-secondary"] {{
-                color: var(--tp-text-muted) !important;
+                color: var(--tp-text-secondary) !important;
                 font-weight: 500 !important;
+                background-color: var(--tp-glass-pill-bg) !important;
+                border: 1px solid var(--tp-glass-border) !important;
+                box-shadow: inset 0 1px 0 var(--tp-glass-specular), 0 4px 14px -6px rgba(0, 0, 0, 0.08) !important;
             }}
             div[class*="st-key-nav_btn_"] button[kind="secondary"]:hover,
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-secondary"]:hover {{
                 color: var(--tp-text-primary) !important;
-                background-color: transparent !important;
-                border-bottom-color: var(--tp-border-strong) !important;
+                background-color: var(--tp-glass-hover-pill-bg) !important;
+                border-color: var(--tp-border-strong) !important;
+                transform: translateY(-1px) !important;
+                box-shadow: inset 0 1px 0 var(--tp-glass-specular), 0 8px 20px -8px rgba(0, 0, 0, 0.14) !important;
             }}
             div[class*="st-key-nav_btn_"] button[kind="primary"],
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-primary"] {{
                 color: var(--tp-text-primary) !important;
                 font-weight: 600 !important;
-                border-bottom: 2px solid var(--tp-ink-black) !important;
-                background-color: transparent !important;
+                background-color: var(--tp-glass-active-nav-bg) !important;
+                border: 1px solid var(--tp-glass-active-border) !important;
+                box-shadow: inset 0 1px 0 var(--tp-glass-specular), 0 8px 24px -6px var(--tp-glass-active-glow), 0 2px 6px rgba(0, 0, 0, 0.06) !important;
             }}
             div[class*="st-key-nav_btn_"] button[kind="primary"]:hover,
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-primary"]:hover {{
                 color: var(--tp-ink-black) !important;
-                background-color: transparent !important;
+                background-color: var(--tp-glass-active-nav-bg) !important;
+            }}
+            div[class*="st-key-nav_btn_"] .stButton button:active,
+            div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-primary"]:active,
+            div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-secondary"]:active {{
+                transform: scale(0.97) !important;
+            }}
+            #tp-nav-glide-pill {{
+                position: fixed;
+                pointer-events: none;
+                z-index: 95;
+                border-radius: 999px;
+                backdrop-filter: blur(18px) saturate(180%);
+                -webkit-backdrop-filter: blur(18px) saturate(180%);
+                border: 1px solid var(--tp-glass-active-border);
+                background-color: var(--tp-glass-active-nav-bg);
+                box-shadow: inset 0 1px 0 var(--tp-glass-specular), 0 8px 24px -6px var(--tp-glass-active-glow);
+            }}
+            div[data-testid="stMainBlockContainer"].tp-page-leaving div[data-testid="stVerticalBlock"] > *:not(:has(.tp-brand)) {{
+                opacity: 0.52 !important;
+                transition: opacity 200ms ease !important;
             }}
 
             /* Fancy Celestial Theme Slider Toggle */
+            div[data-testid="stElementContainer"]:has(#tp-toggle-drag-hook),
+            div[data-testid="stHtml"]:has(#tp-toggle-drag-hook),
+            div[data-testid="stElementContainer"]:has(#tp-entrance-anim-hook),
+            div[data-testid="stHtml"]:has(#tp-entrance-anim-hook) {{
+                position: absolute !important;
+                width: 0 !important;
+                height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: hidden !important;
+                pointer-events: none !important;
+            }}
+            body.tp-toggle-grabbing,
+            body.tp-toggle-grabbing * {{
+                cursor: grabbing !important;
+                user-select: none !important;
+            }}
             div[class*="st-key-_theme_toggle_switch"] {{
                 display: flex !important;
                 justify-content: flex-end !important;
@@ -524,7 +753,8 @@ def get_static_css() -> str:
                 gap: 0 !important;
                 margin: 0 !important;
                 padding: 0 !important;
-                cursor: pointer !important;
+                touch-action: none !important;
+                cursor: grab !important;
                 user-select: none !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] label > span:first-child {{
@@ -538,13 +768,15 @@ def get_static_css() -> str:
                 clip-path: none !important;
                 opacity: 0 !important;
                 z-index: 5 !important;
-                cursor: pointer !important;
+                touch-action: none !important;
+                cursor: grab !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] label > span:first-child input {{
                 width: 100% !important;
                 height: 100% !important;
                 margin: 0 !important;
-                cursor: pointer !important;
+                touch-action: none !important;
+                cursor: grab !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] div[data-testid="stWidgetLabel"] {{
                 position: absolute !important;
@@ -613,7 +845,9 @@ def get_static_css() -> str:
                 position: relative !important;
                 z-index: 2 !important;
                 box-sizing: border-box !important;
-                width: 22px !important;
+                --tp-knob-l: 0;
+                --tp-knob-r: 22;
+                width: calc((var(--tp-knob-r) - var(--tp-knob-l)) * 1px) !important;
                 height: 22px !important;
                 margin: 0 !important;
                 border-radius: {RADIUS_PILL} !important;
@@ -622,8 +856,8 @@ def get_static_css() -> str:
                 justify-content: center !important;
                 background: linear-gradient(145deg, #FFFFFF 0%, #FFFBEB 100%) !important;
                 box-shadow: 0 2px 5px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(217, 119, 6, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
-                transform: translateX(0px) !important;
-                transition: transform 0.38s cubic-bezier(0.34, 1.48, 0.64, 1), width 0.16s ease, background 0.36s ease, box-shadow 0.36s ease !important;
+                transform: translateX(calc(var(--tp-knob-l) * 1px)) scaleY(clamp(0.86, calc(1 + (22 - (var(--tp-knob-r) - var(--tp-knob-l))) * 0.028), 1.14)) !important;
+                transition: --tp-knob-l 0.36s cubic-bezier(0.25, 0.9, 0.35, 1) 0s, --tp-knob-r 0.42s linear(0, 0.32 20%, 0.68 42%, 0.94 62%, 1.11 77%, 0.985 91%, 1) 0.02s, background 0.36s ease, box-shadow 0.36s ease !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] label > span + div > div::before {{
                 content: "" !important;
@@ -636,12 +870,12 @@ def get_static_css() -> str:
                 background-position: center !important;
                 transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
             }}
-            div[class*="st-key-_theme_toggle_switch"] label:has(input:checked) > span + div {{
-                background: linear-gradient(135deg, #090D16 0%, #172033 100%) !important;
+            div[class*="st-key-_theme_toggle_switch"] label:is(:has(input:checked):not([data-tp-drag-target="light"]), [data-tp-drag-target="dark"]) > span + div {{
+                background: linear-gradient(135deg, #121113 0%, #1E1C1D 100%) !important;
                 border-color: #3F3F46 !important;
                 box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65), 0 1px 2px rgba(0, 0, 0, 0.35) !important;
             }}
-            div[class*="st-key-_theme_toggle_switch"] label:has(input:checked) > span + div::before {{
+            div[class*="st-key-_theme_toggle_switch"] label:is(:has(input:checked):not([data-tp-drag-target="light"]), [data-tp-drag-target="dark"]) > span + div::before {{
                 left: 7px !important;
                 width: 18px !important;
                 height: 18px !important;
@@ -653,22 +887,30 @@ def get_static_css() -> str:
                 transform: translateY(-50%) scale(1) !important;
                 opacity: 0.92 !important;
             }}
-            div[class*="st-key-_theme_toggle_switch"] label:has(input:checked) > span + div::after {{
+            div[class*="st-key-_theme_toggle_switch"] label:is(:has(input:checked):not([data-tp-drag-target="light"]), [data-tp-drag-target="dark"]) > span + div::after {{
                 right: 4px !important;
                 width: 24px !important;
                 height: 24px !important;
                 background-color: transparent !important;
-                background-image: radial-gradient(circle, rgba(59, 130, 246, 0.34) 0%, rgba(59, 130, 246, 0) 72%) !important;
+                background-image: radial-gradient(circle, rgba(232, 160, 134, 0.22) 0%, rgba(232, 160, 134, 0) 72%) !important;
                 background-size: cover !important;
                 opacity: 1 !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] label:has(input:checked) > span + div > div {{
-                transform: translateX(34px) !important;
-                background: linear-gradient(145deg, #27272A 0%, #111827 100%) !important;
-                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.72), 0 0 10px rgba(59, 130, 246, 0.34), 0 0 0 1px rgba(147, 197, 253, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+                --tp-knob-l: 34;
+                --tp-knob-r: 56;
+                transition: --tp-knob-r 0.36s cubic-bezier(0.25, 0.9, 0.35, 1) 0s, --tp-knob-l 0.42s linear(0, 0.32 20%, 0.68 42%, 0.94 62%, 1.11 77%, 0.985 91%, 1) 0.02s, background 0.36s ease, box-shadow 0.36s ease !important;
             }}
-            div[class*="st-key-_theme_toggle_switch"] label:has(input:checked) > span + div > div::before {{
+            div[class*="st-key-_theme_toggle_switch"] label:is(:has(input:checked):not([data-tp-drag-target="light"]), [data-tp-drag-target="dark"]) > span + div > div {{
+                background: linear-gradient(145deg, #2A2829 0%, #151416 100%) !important;
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.72), 0 0 8px rgba(232, 160, 134, 0.22), 0 0 0 1px rgba(232, 160, 134, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label:is(:has(input:checked):not([data-tp-drag-target="light"]), [data-tp-drag-target="dark"]) > span + div > div::before {{
                 background-image: {moon_active_uri} !important;
+            }}
+            div[class*="st-key-_theme_toggle_switch"] label[data-tp-dragging="true"] > span + div > div,
+            div[class*="st-key-_theme_toggle_switch"] label:has(input:checked)[data-tp-dragging="true"] > span + div > div {{
+                transition: none !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] label:hover > span + div {{
                 border-color: var(--tp-accent-primary) !important;
@@ -685,15 +927,35 @@ def get_static_css() -> str:
                 transform: rotate(-12deg) scale(1.06) !important;
             }}
             div[class*="st-key-_theme_toggle_switch"] label:active > span + div > div {{
-                width: 25px !important;
+                --tp-knob-r: 25;
             }}
             div[class*="st-key-_theme_toggle_switch"] label:has(input:checked):active > span + div > div {{
-                transform: translateX(31px) !important;
-                width: 25px !important;
+                --tp-knob-l: 31;
             }}
             div[class*="st-key-_theme_toggle_switch"] label:has(input:focus-visible) > span + div {{
                 border-color: var(--tp-accent-primary) !important;
                 box-shadow: 0 0 0 3px var(--tp-accent-primary-soft) !important;
+            }}
+
+            /* Radial View Transition theme spill */
+            ::view-transition {{
+                pointer-events: none;
+            }}
+            ::view-transition-old(root),
+            ::view-transition-new(root) {{
+                animation: none;
+                mix-blend-mode: normal;
+            }}
+            ::view-transition-old(root) {{
+                z-index: 1;
+            }}
+            ::view-transition-new(root) {{
+                z-index: 9999;
+            }}
+            html.tp-theme-instant *,
+            html.tp-theme-instant *::before,
+            html.tp-theme-instant *::after {{
+                transition: none !important;
             }}
 
             /* Main area buttons (Monochrome high-craft controls; support tooltip wrappers) */
@@ -934,8 +1196,8 @@ def get_static_css() -> str:
             .tp-brand {{
                 display: flex;
                 align-items: center;
-                gap: 9px;
-                padding: 6px 0;
+                gap: 8px;
+                padding: 5px 0;
                 white-space: nowrap;
             }}
             .tp-brand svg rect,
@@ -943,7 +1205,7 @@ def get_static_css() -> str:
                 transition: fill 0.38s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.38s cubic-bezier(0.22, 1, 0.36, 1);
             }}
             .tp-brand-name {{
-                font-size: 0.96rem;
+                font-size: 0.94rem;
                 font-weight: 700;
                 color: var(--tp-text-primary);
                 letter-spacing: -0.025em;
@@ -955,7 +1217,7 @@ def get_static_css() -> str:
                 transition: color 0.32s ease;
             }}
             .tp-brand-sub {{
-                font-size: 0.78rem;
+                font-size: 0.75rem;
                 font-weight: 500;
                 color: var(--tp-text-muted);
                 transition: color 0.32s ease;
@@ -967,16 +1229,54 @@ def get_static_css() -> str:
                 gap: 7px;
                 padding: 5px 10px;
                 border-radius: {RADIUS_PILL};
-                border: 1px solid var(--tp-border-default);
-                background-color: var(--tp-bg-card);
+                border: 1px solid var(--tp-glass-border);
+                background-color: var(--tp-glass-pill-bg);
+                backdrop-filter: blur(14px) saturate(165%);
+                -webkit-backdrop-filter: blur(14px) saturate(165%);
+                box-shadow: inset 0 1px 0 var(--tp-glass-specular);
                 font-size: 0.72rem;
                 font-weight: 500;
                 color: var(--tp-text-secondary);
                 white-space: nowrap;
-                transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, color 0.3s ease;
+                transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, color 0.3s ease, box-shadow 0.35s ease;
+            }}
+            div[data-testid="stHorizontalBlock"]:has(.tp-page-header),
+            div[data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] .tp-page-header):not(div[data-testid="stColumn"] div) {{
+                background-color: var(--tp-glass-header-bg) !important;
+                background-image: linear-gradient(135deg, var(--tp-glass-sheen) 0%, transparent 65%) !important;
+                backdrop-filter: blur(16px) saturate(160%) !important;
+                -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
+                border: 1px solid var(--tp-glass-border) !important;
+                border-radius: 14px !important;
+                padding: 18px 22px !important;
+                margin-bottom: 6px !important;
+                box-shadow: inset 0 1px 0 var(--tp-glass-specular), var(--tp-glass-header-shadow) !important;
+                transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease, --tp-glass-specular 0.42s ease !important;
+            }}
+            div[data-testid="stHorizontalBlock"]:has(.tp-page-header) {{
+                align-items: center !important;
+            }}
+            div[data-testid="stHorizontalBlock"]:has(.tp-page-header) [data-testid="stMarkdown"],
+            div[data-testid="stHorizontalBlock"]:has(.tp-page-header) [data-testid="stMarkdownContainer"],
+            div[data-testid="stHorizontalBlock"]:has(.tp-page-header) [data-testid="stMarkdownContainer"] > p {{
+                margin-bottom: 0 !important;
+            }}
+            div[data-testid="stHorizontalBlock"]:has(.tp-page-header) .stButton button[kind="secondary"],
+            div[data-testid="stHorizontalBlock"]:has(.tp-page-header) .stButton button[data-testid="stBaseButton-secondary"] {{
+                background-color: var(--tp-glass-pill-bg) !important;
+                border: 1px solid var(--tp-glass-border) !important;
+                border-radius: 9px !important;
+                box-shadow: inset 0 1px 0 var(--tp-glass-specular) !important;
+                backdrop-filter: blur(8px) !important;
+                -webkit-backdrop-filter: blur(8px) !important;
+            }}
+            div[data-testid="stHorizontalBlock"]:has(.tp-page-header) .stButton button[kind="secondary"]:hover,
+            div[data-testid="stHorizontalBlock"]:has(.tp-page-header) .stButton button[data-testid="stBaseButton-secondary"]:hover {{
+                background-color: var(--tp-glass-active-nav-bg) !important;
+                border-color: var(--tp-border-strong) !important;
             }}
             .tp-page-header {{
-                padding-bottom: 4px;
+                padding-bottom: 0;
             }}
             .tp-page-eyebrow {{
                 font-family: {FONT_MONO};
@@ -1003,12 +1303,13 @@ def get_static_css() -> str:
                 line-height: 1.45;
                 transition: color 0.32s ease;
             }}
+            div[data-testid="stElementContainer"]:has(.tp-page-divider) {{
+                display: none !important;
+            }}
             .tp-page-divider {{
-                border-bottom: 1px solid var(--tp-border-default);
-                margin-top: 14px;
-                margin-bottom: 22px;
-                width: 100%;
-                transition: border-color 0.35s ease;
+                border-bottom: none;
+                margin: 0;
+                height: 0;
             }}
 
             /* Hairline Editorial Metric Block */
@@ -1127,12 +1428,42 @@ def get_static_css() -> str:
                     min-width: max-content !important;
                     flex: 1 1 auto !important;
                 }}
+                div[data-testid="stLayoutWrapper"]:has(.tp-brand) {{
+                    top: 6px;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) {{
+                    padding: 4px 0 !important;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-page-header) {{
+                    padding: 14px 16px !important;
+                    border-radius: 12px !important;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-page-header) > div[data-testid="stColumn"]:first-child {{
+                    flex: 1 1 320px !important;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-page-header) > div[data-testid="stColumn"]:last-child {{
+                    flex: 0 0 auto !important;
+                    min-width: max-content !important;
+                }}
             }}
             @media (max-width: 768px) {{
                 .block-container {{
                     padding-top: 0.85rem;
                     padding-left: 0.9rem;
                     padding-right: 0.9rem;
+                }}
+            }}
+            @media (max-width: 640px) {{
+                div[data-testid="stLayoutWrapper"]:has(.tp-brand) {{
+                    position: static !important;
+                }}
+                div[data-testid="stHorizontalBlock"]:not(:has(.tp-brand)) > div[data-testid="stColumn"] {{
+                    min-width: 100% !important;
+                    flex: 1 1 100% !important;
+                }}
+                .tp-col-spacer {{
+                    display: none !important;
+                    height: 0 !important;
                 }}
             }}
         </style>
@@ -1150,3 +1481,1476 @@ def get_global_css(theme_mode: Optional[str] = None) -> str:
         str: Combined <style> blocks ready for st.markdown(..., unsafe_allow_html=True).
     """
     return f"{get_static_css()}\n{get_theme_vars_css(theme_mode)}"
+
+
+def get_toggle_drag_script() -> str:
+    """
+    Build the client-side pointer-drag script for the Light/Dark theme switch.
+
+    Enables horizontal dragging with live velocity-driven squash-and-stretch
+    while preserving regular click-to-toggle behavior.
+    """
+    return """
+        <div id="tp-toggle-drag-hook"></div>
+        <script>
+        (() => {
+            if (window.__tpToggleDragInstalled) return;
+            window.__tpToggleDragInstalled = true;
+
+            const SWITCH_SEL = '[class*="st-key-_theme_toggle_switch"] label';
+            const DRAG_THRESHOLD_PX = 5;
+            const MAX_TRAVEL = 34;
+            const KNOB_W = 22;
+
+            let dragState = null;
+            let suppressClickUntil = 0;
+            let allowProgrammaticClick = false;
+            let pendingSpillOrigin = null;
+            let activeSpillTransition = null;
+
+            const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+
+            function resolveToggleOrigin(input) {
+                if (pendingSpillOrigin) {
+                    const origin = pendingSpillOrigin;
+                    pendingSpillOrigin = null;
+                    return origin;
+                }
+                const label = input && input.closest ? input.closest(SWITCH_SEL) : null;
+                const track = label ? label.querySelector("span + div") : null;
+                const thumb = track ? track.firstElementChild : null;
+                for (const el of [thumb, track, label]) {
+                    if (!el || typeof el.getBoundingClientRect !== "function") continue;
+                    const rect = el.getBoundingClientRect();
+                    if (rect.width > 0 && rect.height > 0) {
+                        return {
+                            x: rect.left + rect.width / 2,
+                            y: rect.top + rect.height / 2,
+                        };
+                    }
+                }
+                return { x: window.innerWidth - 96, y: 28 };
+            }
+
+            function arePlotsAlignedToScheme(targetScheme) {
+                const charts = document.querySelectorAll('[data-testid="stPlotlyChart"]');
+                if (!charts.length) return true;
+
+                const wantLightText = targetScheme === "dark";
+                for (const chart of charts) {
+                    const chartRect = chart.getBoundingClientRect();
+                    if (chartRect.width <= 0 || chartRect.height <= 0) continue;
+
+                    const texts = chart.querySelectorAll("svg.main-svg text:not(.slicetext)");
+                    if (!texts.length) continue;
+
+                    let sampled = 0;
+                    for (const t of texts) {
+                        const rect = t.getBoundingClientRect();
+                        if (rect.width <= 0 || rect.height <= 0) continue;
+                        const fill = getComputedStyle(t).fill || "";
+                        const m = fill.match(/rgba?\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)/i);
+                        if (!m) continue;
+                        const sum = Number(m[1]) + Number(m[2]) + Number(m[3]);
+                        const isLightText = sum > 360;
+                        sampled += 1;
+                        if (isLightText !== wantLightText) return false;
+                        if (sampled >= 3) break;
+                    }
+                }
+                return true;
+            }
+
+            function waitForThemeApplied(targetScheme) {
+                return new Promise((resolve) => {
+                    const startAt = performance.now();
+                    let schemeMatchedAt = null;
+
+                    function finish() {
+                        setTimeout(resolve, 24);
+                    }
+
+                    function poll() {
+                        const now = performance.now();
+                        const currentScheme = getComputedStyle(document.documentElement).colorScheme;
+                        if (currentScheme === targetScheme && schemeMatchedAt === null) {
+                            schemeMatchedAt = now;
+                        }
+                        if (
+                            (currentScheme === targetScheme &&
+                                (arePlotsAlignedToScheme(targetScheme) ||
+                                    (now - schemeMatchedAt >= 650))) ||
+                            now - startAt >= 2000
+                        ) {
+                            finish();
+                            return;
+                        }
+                        setTimeout(poll, 16);
+                    }
+
+                    setTimeout(poll, 16);
+                });
+            }
+
+            function startThemeSpill(targetScheme, ox, oy) {
+                if (
+                    window.matchMedia &&
+                    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                ) {
+                    return;
+                }
+                if (typeof document.startViewTransition !== "function") {
+                    return;
+                }
+                if (activeSpillTransition) {
+                    try {
+                        activeSpillTransition.skipTransition();
+                    } catch (_) {}
+                    document.documentElement.classList.remove("tp-theme-instant");
+                    activeSpillTransition = null;
+                }
+
+                const vt = document.startViewTransition(async () => {
+                    document.documentElement.classList.add("tp-theme-instant");
+                    await waitForThemeApplied(targetScheme);
+                });
+                activeSpillTransition = vt;
+
+                let spillAnim = null;
+
+                vt.ready.then(() => {
+                    const endRadius = Math.hypot(
+                        Math.max(ox, window.innerWidth - ox),
+                        Math.max(oy, window.innerHeight - oy)
+                    );
+                    spillAnim = document.documentElement.animate(
+                        {
+                            clipPath: [
+                                `circle(12px at ${ox.toFixed(1)}px ${oy.toFixed(1)}px)`,
+                                `circle(${endRadius.toFixed(1)}px at ${ox.toFixed(1)}px ${oy.toFixed(1)}px)`,
+                            ],
+                        },
+                        {
+                            duration: 720,
+                            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                            fill: "both",
+                            pseudoElement: "::view-transition-new(root)",
+                        }
+                    );
+                }).catch(() => {});
+
+                vt.finished.catch(() => {}).finally(() => {
+                    if (spillAnim) {
+                        try {
+                            spillAnim.cancel();
+                        } catch (_) {}
+                        spillAnim = null;
+                    }
+                    document.documentElement.classList.remove("tp-theme-instant");
+                    if (activeSpillTransition === vt) {
+                        activeSpillTransition = null;
+                    }
+                });
+            }
+
+            function endDrag(commit, clientX) {
+                if (!dragState) return;
+                const state = dragState;
+                dragState = null;
+
+                window.removeEventListener("pointermove", onPointerMove, true);
+                window.removeEventListener("pointerup", onPointerUp, true);
+                window.removeEventListener("pointercancel", onPointerCancel, true);
+                document.body.classList.remove("tp-toggle-grabbing");
+
+                const { label, input, thumb, startChecked, isDragging, currentPos } = state;
+                delete label.dataset.tpDragging;
+                delete label.dataset.tpDragTarget;
+                const wantDark = currentPos >= MAX_TRAVEL / 2;
+                if (isDragging && commit && wantDark !== startChecked) {
+                    const rect = thumb.getBoundingClientRect();
+                    pendingSpillOrigin = {
+                        x: rect.left + rect.width / 2,
+                        y: rect.top + rect.height / 2,
+                    };
+                }
+                thumb.style.removeProperty("--tp-knob-l");
+                thumb.style.removeProperty("--tp-knob-r");
+
+                if (!isDragging) return;
+
+                suppressClickUntil = performance.now() + 300;
+                if (commit && wantDark !== startChecked) {
+                    allowProgrammaticClick = true;
+                    try {
+                        input.click();
+                    } finally {
+                        allowProgrammaticClick = false;
+                    }
+                }
+            }
+
+            function onPointerMove(e) {
+                if (!dragState || e.pointerId !== dragState.pointerId) return;
+                const dx = e.clientX - dragState.startX;
+                if (!dragState.isDragging) {
+                    if (Math.abs(dx) < DRAG_THRESHOLD_PX) return;
+                    dragState.isDragging = true;
+                    dragState.label.dataset.tpDragging = "true";
+                    document.body.classList.add("tp-toggle-grabbing");
+                }
+                e.preventDefault();
+
+                const basePos = dragState.startChecked ? MAX_TRAVEL : 0;
+                const rawPos = basePos + dx;
+                const clampedPos = clamp(rawPos, 0, MAX_TRAVEL);
+                dragState.currentPos = clampedPos;
+
+                const vx = e.clientX - dragState.lastClientX;
+                dragState.lastClientX = e.clientX;
+                dragState.smoothVel = dragState.smoothVel * 0.55 + vx * 0.45;
+                const velStretch = clamp(Math.abs(dragState.smoothVel) * 0.45, 0, 7.5);
+
+                let knobL = clampedPos;
+                let knobR = clampedPos + KNOB_W;
+
+                if (rawPos > MAX_TRAVEL) {
+                    const edgeSquash = clamp((rawPos - MAX_TRAVEL) * 0.16, 0, 3.8);
+                    knobR = MAX_TRAVEL + KNOB_W;
+                    knobL = MAX_TRAVEL + edgeSquash;
+                } else if (rawPos < 0) {
+                    const edgeSquash = clamp(Math.abs(rawPos) * 0.16, 0, 3.8);
+                    knobL = 0;
+                    knobR = KNOB_W - edgeSquash;
+                } else if (dragState.smoothVel >= 0) {
+                    knobR = clamp(knobR + velStretch, KNOB_W, MAX_TRAVEL + KNOB_W);
+                } else {
+                    knobL = clamp(knobL - velStretch, 0, MAX_TRAVEL);
+                }
+
+                dragState.thumb.style.setProperty("--tp-knob-l", knobL.toFixed(2));
+                dragState.thumb.style.setProperty("--tp-knob-r", knobR.toFixed(2));
+                dragState.label.dataset.tpDragTarget = clampedPos >= MAX_TRAVEL / 2 ? "dark" : "light";
+            }
+
+            function onPointerUp(e) {
+                if (!dragState || e.pointerId !== dragState.pointerId) return;
+                endDrag(true, e.clientX);
+            }
+
+            function onPointerCancel(e) {
+                if (!dragState || e.pointerId !== dragState.pointerId) return;
+                endDrag(false, e.clientX);
+            }
+
+            document.addEventListener("pointerdown", (e) => {
+                if (e.button !== undefined && e.button !== 0) return;
+                const label = e.target && e.target.closest ? e.target.closest(SWITCH_SEL) : null;
+                if (!label) return;
+                const input = label.querySelector('input[type="checkbox"]');
+                const track = label.querySelector("span + div");
+                const thumb = track ? track.firstElementChild : null;
+                if (!input || !thumb) return;
+
+                dragState = {
+                    pointerId: e.pointerId,
+                    label,
+                    input,
+                    thumb,
+                    startX: e.clientX,
+                    lastClientX: e.clientX,
+                    smoothVel: 0,
+                    startChecked: Boolean(input.checked),
+                    currentPos: input.checked ? MAX_TRAVEL : 0,
+                    isDragging: false,
+                };
+                window.addEventListener("pointermove", onPointerMove, { passive: false, capture: true });
+                window.addEventListener("pointerup", onPointerUp, true);
+                window.addEventListener("pointercancel", onPointerCancel, true);
+            }, true);
+
+            document.addEventListener("click", (e) => {
+                if (allowProgrammaticClick) return;
+                const label = e.target && e.target.closest ? e.target.closest(SWITCH_SEL) : null;
+                if (!label) return;
+                if (performance.now() < suppressClickUntil) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            }, true);
+
+            document.addEventListener("change", (e) => {
+                const target = e.target;
+                if (!target || !target.matches || !target.matches(`${SWITCH_SEL} input[type="checkbox"]`)) {
+                    return;
+                }
+                const targetScheme = target.checked ? "dark" : "light";
+                const { x, y } = resolveToggleOrigin(target);
+                startThemeSpill(targetScheme, x, y);
+            }, true);
+        })();
+        </script>
+    """
+
+
+def get_entrance_animation_script() -> str:
+    """
+    Build the client-side zero-to-target entrance animation script for KPI cards
+    and Plotly charts.
+
+    Animates numeric KPI/summary values, horizontal bar widths/labels, and donut
+    radial sweeps smoothly on page/tab/filter loads while staying steady during
+    Light/Dark theme switches.
+    """
+    return """
+        <div id="tp-entrance-anim-hook"></div>
+        <script>
+        (() => {
+            if (window.__tpEntranceAnimInstalled) return;
+            window.__tpEntranceAnimInstalled = true;
+
+            if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                return;
+            }
+
+            const SVG_NS = "http://www.w3.org/2000/svg";
+            const KPI_DURATION_MS = 1800;
+            const KPI_STAGGER_MS = 110;
+            const BAR_DURATION_MS = 1850;
+            const PIE_DURATION_MS = 1950;
+
+            const KPI_VALUE_RE = /^([^0-9-]*)(-?\\d[\\d,]*(?:\\.\\d+)?)(.*)$/;
+            const KPI_DELTA_RE = /^(\\s*)(\\d[\\d,]*(?:\\.\\d+)?)(%.*| of \\d+.*| geotagged.*)?$/;
+            const ISO_DATE_RE = /^\\d{4}-\\d{2}-\\d{2}$/;
+            const BAR_PATH_RE = /^M\\s*([+-]?[\\d.eE+-]+)\\s*,\\s*([+-]?[\\d.eE+-]+)\\s*V\\s*([+-]?[\\d.eE+-]+)\\s*H\\s*([+-]?[\\d.eE+-]+)\\s*V\\s*([+-]?[\\d.eE+-]+)\\s*Z$/i;
+            const TRANSLATE_RE = /^translate\\(\\s*([+-]?[\\d.eE+-]+)\\s*,\\s*([+-]?[\\d.eE+-]+)\\s*\\)(.*)$/;
+            const PURE_NUM_RE = /^(\\d[\\d,]*(?:\\.\\d+)?)$/;
+
+            const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+            const easeGentle = (t) => 0.5 * (1 - Math.cos(Math.PI * clamp(t, 0, 1)));
+            const getScrollRoot = () => document.querySelector('main[data-testid="stMain"]') || null;
+            const getThemeScheme = () => getComputedStyle(document.documentElement).colorScheme || "light";
+            const getPageTitle = () => document.querySelector(".tp-page-title")?.textContent?.trim() || "";
+
+            function formatNumber(val, decimals, useCommas) {
+                const fixed = val.toFixed(decimals);
+                if (!useCommas) return fixed;
+                const parts = fixed.split(".");
+                parts[0] = parts[0].replace(/\\B(?=(\\d{3})+(?!\\d))/g, ",");
+                return parts.join(".");
+            }
+
+            function parseNumericParts(text) {
+                const m = KPI_VALUE_RE.exec(text);
+                if (!m) return null;
+                const numStr = m[2];
+                const targetVal = parseFloat(numStr.replace(/,/g, ""));
+                if (!Number.isFinite(targetVal)) return null;
+                const dotIdx = numStr.indexOf(".");
+                return {
+                    prefix: m[1] || "",
+                    targetVal,
+                    decimals: dotIdx >= 0 ? numStr.length - dotIdx - 1 : 0,
+                    useCommas: numStr.includes(","),
+                    suffix: m[3] || "",
+                };
+            }
+
+            function parseKpiText(el, raw) {
+                if (!raw || ISO_DATE_RE.test(raw)) return null;
+                if (el.classList.contains("tp-kpi-delta")) {
+                    const m = KPI_DELTA_RE.exec(raw);
+                    if (!m) return null;
+                    const numStr = m[2];
+                    const targetVal = parseFloat(numStr.replace(/,/g, ""));
+                    if (!Number.isFinite(targetVal)) return null;
+                    const dotIdx = numStr.indexOf(".");
+                    return {
+                        prefix: m[1] || "",
+                        targetVal,
+                        decimals: dotIdx >= 0 ? numStr.length - dotIdx - 1 : 0,
+                        useCommas: numStr.includes(","),
+                        suffix: m[3] || "",
+                    };
+                }
+                return parseNumericParts(raw);
+            }
+
+            function isVisibleElement(el) {
+                if (!el || !el.isConnected) return false;
+                if (el.closest('[hidden], [aria-hidden="true"]')) return false;
+                const rect = el.getBoundingClientRect();
+                return rect.width > 0 || rect.height > 0;
+            }
+
+            function isInScrollViewport(el) {
+                const rect = el.getBoundingClientRect();
+                if (rect.width === 0 && rect.height === 0) return false;
+                const root = getScrollRoot();
+                const bounds = root
+                    ? root.getBoundingClientRect()
+                    : { top: 0, bottom: window.innerHeight || document.documentElement.clientHeight };
+                return rect.bottom >= bounds.top - 12 && rect.top <= bounds.bottom + 12;
+            }
+
+            let lastTheme = getThemeScheme();
+            let lastPage = "";
+            let themeFreezeUntil = 0;
+            let pageRevealUntil = 0;
+            let pageRevealIdx = 0;
+            let kpiOrderCounter = 0;
+            let pieMaskCounter = 0;
+            let isScanning = false;
+            let pendingRefresh = false;
+            let refreshRequestedAt = 0;
+            let refreshTimerId = 0;
+            let activeGlideEl = null;
+            let activeGlideTimer = 0;
+            let leaveCleanupTimer = 0;
+
+            let kpiRecords = new WeakMap();
+            let revealedBlocks = new WeakSet();
+            let settledSvgs = new WeakSet();
+            let activeSvgs = new WeakMap();
+            let svgRecords = new WeakMap();
+            let activeCancelers = new Set();
+            let pendingCallbacks = new WeakMap();
+            let ioInstance = null;
+            let ioRoot = null;
+
+            function ensureObserver() {
+                const root = getScrollRoot();
+                if (ioInstance && ioRoot === root) return ioInstance;
+                if (ioInstance) ioInstance.disconnect();
+                ioRoot = root;
+                ioInstance = new IntersectionObserver(
+                    (entries) => {
+                        for (const entry of entries) {
+                            if (!entry.isIntersecting) continue;
+                            const cb = pendingCallbacks.get(entry.target);
+                            if (cb) {
+                                pendingCallbacks.delete(entry.target);
+                                ioInstance.unobserve(entry.target);
+                                cb();
+                            }
+                        }
+                    },
+                    { root, threshold: 0.08 }
+                );
+                return ioInstance;
+            }
+
+            function observeOnce(target, cb) {
+                if (isInScrollViewport(target)) {
+                    cb();
+                    return;
+                }
+                pendingCallbacks.set(target, cb);
+                ensureObserver().observe(target);
+            }
+
+            function getContentBlocks() {
+                const mainBlock = document.querySelector('div[data-testid="stMainBlockContainer"]');
+                const vBlock = mainBlock
+                    ? mainBlock.querySelector(':scope > div[data-testid="stVerticalBlock"], :scope div[data-testid="stVerticalBlock"]')
+                    : null;
+                if (!vBlock) return [];
+                const navWrapper = vBlock.querySelector('div[data-testid="stLayoutWrapper"]:has(.tp-brand)');
+                const children = Array.from(vBlock.children);
+                const startIdx = navWrapper ? children.indexOf(navWrapper) + 1 : 0;
+                return children.slice(startIdx).filter((el) => {
+                    if (!isVisibleElement(el)) return false;
+                    if (el.querySelector("#tp-toggle-drag-hook, #tp-entrance-anim-hook")) return false;
+                    if (el.matches('div[data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] style)')) return false;
+                    const rect = el.getBoundingClientRect();
+                    return rect.height > 2;
+                });
+            }
+
+            function setPageLeaving(active) {
+                const container = document.querySelector('div[data-testid="stMainBlockContainer"]');
+                if (!container) return;
+                if (leaveCleanupTimer) {
+                    clearTimeout(leaveCleanupTimer);
+                    leaveCleanupTimer = 0;
+                }
+                if (active) {
+                    container.classList.add("tp-page-leaving");
+                    leaveCleanupTimer = setTimeout(() => {
+                        container.classList.remove("tp-page-leaving");
+                        leaveCleanupTimer = 0;
+                    }, 900);
+                } else {
+                    container.classList.remove("tp-page-leaving");
+                }
+            }
+
+            function cleanupNavGlide() {
+                if (activeGlideTimer) {
+                    clearTimeout(activeGlideTimer);
+                    activeGlideTimer = 0;
+                }
+                if (activeGlideEl) {
+                    activeGlideEl.remove();
+                    activeGlideEl = null;
+                }
+            }
+
+            function startNavGlide(prevRect, targetRect) {
+                cleanupNavGlide();
+                const glide = document.createElement("div");
+                glide.id = "tp-nav-glide-pill";
+                glide.style.left = `${prevRect.left}px`;
+                glide.style.top = `${prevRect.top}px`;
+                glide.style.width = `${prevRect.width}px`;
+                glide.style.height = `${prevRect.height}px`;
+                glide.style.opacity = "1";
+                document.body.appendChild(glide);
+                activeGlideEl = glide;
+
+                if (typeof glide.animate !== "function") {
+                    activeGlideTimer = setTimeout(cleanupNavGlide, 420);
+                    return;
+                }
+
+                const fadeOutAndRemove = () => {
+                    if (activeGlideEl !== glide || !glide.isConnected) return;
+                    const fade = glide.animate([{ opacity: 1 }, { opacity: 0 }], {
+                        duration: 200,
+                        easing: "ease",
+                        fill: "forwards",
+                    });
+                    fade.onfinish = () => {
+                        if (activeGlideEl === glide) cleanupNavGlide();
+                        else glide.remove();
+                    };
+                };
+
+                const anim = glide.animate(
+                    [
+                        {
+                            left: `${prevRect.left}px`,
+                            top: `${prevRect.top}px`,
+                            width: `${prevRect.width}px`,
+                            height: `${prevRect.height}px`,
+                        },
+                        {
+                            left: `${targetRect.left}px`,
+                            top: `${targetRect.top}px`,
+                            width: `${targetRect.width}px`,
+                            height: `${targetRect.height}px`,
+                        },
+                    ],
+                    {
+                        duration: 420,
+                        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                        fill: "forwards",
+                    }
+                );
+                anim.onfinish = fadeOutAndRemove;
+                activeGlideTimer = setTimeout(fadeOutAndRemove, 900);
+            }
+
+            function animateSectionReveal() {
+                if (performance.now() < themeFreezeUntil) return;
+                if (performance.now() > pageRevealUntil) return;
+                getContentBlocks().forEach((block) => {
+                    if (revealedBlocks.has(block)) return;
+                    revealedBlocks.add(block);
+                    const idx = pageRevealIdx++;
+                    if (typeof block.animate === "function") {
+                        block.animate(
+                            [
+                                { opacity: 0, transform: "translateY(8px)" },
+                                { opacity: 1, transform: "translateY(0px)" },
+                            ],
+                            {
+                                duration: 580,
+                                delay: Math.min(idx, 5) * 115,
+                                easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                                fill: "backwards",
+                            }
+                        );
+                    }
+                });
+            }
+
+            function checkThemeTransition() {
+                const nextTheme = getThemeScheme();
+                const nextPage = getPageTitle();
+                if (nextPage && nextPage !== lastPage) {
+                    Array.from(activeCancelers).forEach((cancel) => cancel());
+                    activeCancelers.clear();
+                    kpiRecords = new WeakMap();
+                    settledSvgs = new WeakSet();
+                    activeSvgs = new WeakMap();
+                    svgRecords = new WeakMap();
+                    pendingCallbacks = new WeakMap();
+                    if (ioInstance) ioInstance.disconnect();
+                    lastPage = nextPage;
+                    lastTheme = nextTheme;
+                    themeFreezeUntil = 0;
+                    kpiOrderCounter = 0;
+                    revealedBlocks = new WeakSet();
+                    pageRevealUntil = performance.now() + 900;
+                    pageRevealIdx = 0;
+                    setPageLeaving(false);
+                    return;
+                }
+                if (nextPage && performance.now() <= pageRevealUntil) {
+                    setPageLeaving(false);
+                }
+                if (nextTheme !== lastTheme && nextPage !== "") {
+                    lastTheme = nextTheme;
+                    themeFreezeUntil = performance.now() + 900;
+                }
+            }
+
+            function writeTextPreserveNode(el, value) {
+                const first = el.firstChild;
+                if (first && first.nodeType === 3 && el.childNodes.length === 1) {
+                    if (first.nodeValue !== value) first.nodeValue = value;
+                } else if (el.textContent !== value) {
+                    el.textContent = value;
+                }
+            }
+
+            function processKpiEl(el) {
+                if (!isVisibleElement(el)) return;
+                const raw = (el.getAttribute("data-tp-target") || el.textContent || "").trim();
+                const rec = kpiRecords.get(el);
+
+                if (performance.now() < themeFreezeUntil) {
+                    if (rec && rec.cancel) rec.cancel();
+                    writeTextPreserveNode(el, raw);
+                    if (!rec || rec.rawTarget !== raw) {
+                        kpiRecords.set(el, {
+                            rawTarget: raw,
+                            currentRendered: raw,
+                            state: "done",
+                            cancel: null,
+                        });
+                    }
+                    return;
+                }
+
+                if (rec) {
+                    if (rec.state !== "done" && (raw === rec.currentRendered || raw === rec.rawTarget)) {
+                        return;
+                    }
+                    if (rec.state === "done" && raw === rec.rawTarget) {
+                        return;
+                    }
+                    if (rec.cancel) rec.cancel();
+                }
+
+                const parsed = parseKpiText(el, raw);
+                if (!parsed) {
+                    writeTextPreserveNode(el, raw);
+                    kpiRecords.set(el, {
+                        rawTarget: raw,
+                        currentRendered: raw,
+                        state: "done",
+                        cancel: null,
+                    });
+                    return;
+                }
+
+                const zeroText = parsed.prefix + formatNumber(0, parsed.decimals, parsed.useCommas) + parsed.suffix;
+                const orderIdx = kpiOrderCounter++;
+                const nextRec = {
+                    rawTarget: raw,
+                    currentRendered: zeroText,
+                    state: "pending",
+                    parsed,
+                    rafId: 0,
+                    cancel: null,
+                };
+                nextRec.cancel = () => {
+                    if (nextRec.rafId) cancelAnimationFrame(nextRec.rafId);
+                    nextRec.rafId = 0;
+                    pendingCallbacks.delete(el);
+                    if (ioInstance) ioInstance.unobserve(el);
+                    activeCancelers.delete(nextRec.cancel);
+                    if (el.isConnected) {
+                        writeTextPreserveNode(el, nextRec.rawTarget);
+                    }
+                    nextRec.currentRendered = nextRec.rawTarget;
+                    nextRec.state = "done";
+                };
+
+                kpiRecords.set(el, nextRec);
+                writeTextPreserveNode(el, zeroText);
+                activeCancelers.add(nextRec.cancel);
+
+                observeOnce(el, () => {
+                    if (kpiRecords.get(el) !== nextRec || !el.isConnected) {
+                        activeCancelers.delete(nextRec.cancel);
+                        return;
+                    }
+                    nextRec.state = "running";
+                    const startTime = performance.now();
+                    const delayMs = Math.min(orderIdx, 6) * KPI_STAGGER_MS;
+
+                    const tick = (now) => {
+                        if (kpiRecords.get(el) !== nextRec || !el.isConnected) {
+                            activeCancelers.delete(nextRec.cancel);
+                            return;
+                        }
+                        const authTarget = (el.getAttribute("data-tp-target") || "").trim();
+                        if (authTarget && authTarget !== nextRec.rawTarget) {
+                            activeCancelers.delete(nextRec.cancel);
+                            nextRec.rafId = 0;
+                            kpiRecords.delete(el);
+                            processKpiEl(el);
+                            return;
+                        }
+                        const elapsed = now - startTime;
+                        if (elapsed < delayMs) {
+                            nextRec.rafId = requestAnimationFrame(tick);
+                            return;
+                        }
+                        const p = easeGentle((elapsed - delayMs) / KPI_DURATION_MS);
+                        const curVal = parsed.targetVal * p;
+                        const rendered = parsed.prefix + formatNumber(curVal, parsed.decimals, parsed.useCommas) + parsed.suffix;
+                        nextRec.currentRendered = rendered;
+                        writeTextPreserveNode(el, rendered);
+
+                        if (elapsed >= delayMs + KPI_DURATION_MS) {
+                            nextRec.currentRendered = nextRec.rawTarget;
+                            writeTextPreserveNode(el, nextRec.rawTarget);
+                            nextRec.state = "done";
+                            nextRec.rafId = 0;
+                            activeCancelers.delete(nextRec.cancel);
+                            return;
+                        }
+                        nextRec.rafId = requestAnimationFrame(tick);
+                    };
+                    nextRec.rafId = requestAnimationFrame(tick);
+                });
+            }
+
+            function getPlotSignature(gd, svg) {
+                const w = (gd && gd._fullLayout && gd._fullLayout.width) || svg.getAttribute("width") || "";
+                const h = (gd && gd._fullLayout && gd._fullLayout.height) || svg.getAttribute("height") || "";
+                const toStr = (v) =>
+                    Array.isArray(v) || ArrayBuffer.isView(v) ? Array.from(v).join(",") : "";
+                if (gd && Array.isArray(gd.data) && gd.data.length) {
+                    const parts = gd.data.map((tr) => {
+                        const type = tr && tr.type ? tr.type : "";
+                        const x = toStr(tr && tr.x);
+                        const y = toStr(tr && tr.y);
+                        const vals = toStr(tr && tr.values);
+                        const labs = toStr(tr && tr.labels);
+                        return `${type}:${x}:${y}:${vals}:${labs}`;
+                    });
+                    return `data|${w}x${h}|${parts.join("|")}`;
+                }
+                const existingRec = svgRecords.get(svg);
+                const barPaths = Array.from(svg.querySelectorAll("g.trace.bars g.point path")).map((p) => {
+                    const curD = p.getAttribute("d") || "";
+                    const exp = existingRec ? existingRec.expectedPaths.get(p) : null;
+                    return exp && exp.curD === curD ? exp.origD : curD;
+                });
+                const piePaths = Array.from(svg.querySelectorAll("g.pielayer g.slice path")).map(
+                    (p) => p.getAttribute("d") || ""
+                );
+                return `dom|${w}x${h}|${barPaths.length}:${barPaths.join(";")}|${piePaths.length}:${piePaths.join(";")}`;
+            }
+
+            function prepareBarChart(gd, svg, sig) {
+                const traces = Array.from(svg.querySelectorAll("g.trace.bars"));
+                if (!traces.length) return false;
+
+                const bars = [];
+                let minY = Infinity;
+                let maxY = -Infinity;
+
+                traces.forEach((trace, traceIdx) => {
+                    const paths = Array.from(trace.querySelectorAll("g.point path"));
+                    const fallbackTexts = Array.from(trace.querySelectorAll("text.bartext"));
+                    paths.forEach((path, ptIdx) => {
+                        const origD = path.getAttribute("d") || "";
+                        if (!origD || origD === "M0,0Z") return;
+                        const m = BAR_PATH_RE.exec(origD);
+                        if (!m) return;
+
+                        const x0 = parseFloat(m[1]);
+                        const y1 = parseFloat(m[2]);
+                        const y0 = parseFloat(m[3]);
+                        const x1 = parseFloat(m[4]);
+                        const y1b = parseFloat(m[5]);
+                        if (![x0, y1, y0, x1, y1b].every(Number.isFinite)) return;
+
+                        const topY = Math.min(y0, y1);
+                        if (topY < minY) minY = topY;
+                        if (topY > maxY) maxY = topY;
+
+                        const point = path.closest("g.point");
+                        const bartext = (point ? point.querySelector("text.bartext") : null) || fallbackTexts[ptIdx] || null;
+
+                        let origTransform = "";
+                        let hasTransform = false;
+                        let tx = 0;
+                        let ty = 0;
+                        let txSuffix = "";
+                        let tipGap = 0;
+                        let origBtText = "";
+                        let btParsed = null;
+
+                        if (bartext) {
+                            origTransform = bartext.getAttribute("transform") || "";
+                            const tm = TRANSLATE_RE.exec(origTransform);
+                            if (tm) {
+                                tx = parseFloat(tm[1]);
+                                ty = parseFloat(tm[2]);
+                                txSuffix = tm[3] || "";
+                                if (Number.isFinite(tx) && Number.isFinite(ty)) {
+                                    hasTransform = true;
+                                    tipGap = tx - x1;
+                                }
+                            }
+                            origBtText = bartext.textContent || "";
+                            btParsed = parseNumericParts(origBtText.trim());
+                        }
+
+                        bars.push({
+                            traceIdx,
+                            path,
+                            origD,
+                            x0,
+                            y1,
+                            y0,
+                            x1,
+                            y1b,
+                            topY,
+                            bartext,
+                            origTransform,
+                            hasTransform,
+                            ty,
+                            txSuffix,
+                            tipGap,
+                            origBtText,
+                            btParsed,
+                            delayMs: 0,
+                        });
+                    });
+                });
+
+                if (!bars.length) return false;
+
+                const expectedPaths = new WeakMap();
+                const expectedTexts = new WeakMap();
+                const ownNodes = new WeakSet();
+
+                const rowsCount = Math.max(1, Math.round(bars.length / traces.length));
+                const maxStagger = Math.min(440, rowsCount * 42);
+                const ySpan = Math.max(1, maxY - minY);
+                let maxDelay = 0;
+
+                for (const bar of bars) {
+                    const rowNorm = (bar.topY - minY) / ySpan;
+                    bar.delayMs = bar.traceIdx * 50 + rowNorm * maxStagger;
+                    if (bar.delayMs > maxDelay) maxDelay = bar.delayMs;
+
+                    const zeroD = `M${bar.x0},${bar.y1}V${bar.y0}H${bar.x0}V${bar.y1b}Z`;
+                    expectedPaths.set(bar.path, { origD: bar.origD, curD: zeroD });
+                    bar.path.setAttribute("d", zeroD);
+                    if (bar.bartext) {
+                        let zeroBtText = bar.origBtText;
+                        if (bar.btParsed) {
+                            zeroBtText =
+                                bar.btParsed.prefix +
+                                formatNumber(0, bar.btParsed.decimals, bar.btParsed.useCommas) +
+                                bar.btParsed.suffix;
+                        }
+                        let zeroTxf = bar.origTransform;
+                        if (bar.hasTransform) {
+                            zeroTxf = `translate(${bar.x0 + bar.tipGap},${bar.ty})${bar.txSuffix}`;
+                        }
+                        expectedTexts.set(bar.bartext, { curText: zeroBtText, curTxf: zeroTxf, curOp: null });
+                        if (bar.btParsed) bar.bartext.textContent = zeroBtText;
+                        if (bar.hasTransform) bar.bartext.setAttribute("transform", zeroTxf);
+                    }
+                }
+
+                const state = { rafId: 0, cancelled: false };
+                const cleanupCommon = () => {
+                    state.cancelled = true;
+                    if (state.rafId) cancelAnimationFrame(state.rafId);
+                    state.rafId = 0;
+                    pendingCallbacks.delete(gd);
+                    if (ioInstance) ioInstance.unobserve(gd);
+                    activeCancelers.delete(restore);
+                    activeSvgs.delete(svg);
+                };
+                const abort = () => {
+                    for (const bar of bars) {
+                        const pathState = expectedPaths.get(bar.path);
+                        if (bar.path.isConnected && pathState && bar.path.getAttribute("d") === pathState.curD) {
+                            pathState.curD = bar.origD;
+                            bar.path.setAttribute("d", bar.origD);
+                        }
+                        if (bar.bartext && bar.bartext.isConnected) {
+                            const txtState = expectedTexts.get(bar.bartext);
+                            if (bar.btParsed && txtState && bar.bartext.textContent === txtState.curText) {
+                                txtState.curText = bar.origBtText;
+                                bar.bartext.textContent = bar.origBtText;
+                            }
+                            if (bar.hasTransform && txtState && bar.bartext.getAttribute("transform") === txtState.curTxf) {
+                                txtState.curTxf = bar.origTransform;
+                                bar.bartext.setAttribute("transform", bar.origTransform);
+                            }
+                        }
+                    }
+                    cleanupCommon();
+                };
+                const restore = () => {
+                    for (const bar of bars) {
+                        const pathState = expectedPaths.get(bar.path);
+                        if (pathState) pathState.curD = bar.origD;
+                        if (bar.path.isConnected) bar.path.setAttribute("d", bar.origD);
+                        if (bar.bartext && bar.bartext.isConnected) {
+                            const txtState = expectedTexts.get(bar.bartext);
+                            if (txtState) {
+                                txtState.curText = bar.origBtText;
+                                txtState.curTxf = bar.origTransform;
+                            }
+                            bar.bartext.textContent = bar.origBtText;
+                            if (bar.origTransform) {
+                                bar.bartext.setAttribute("transform", bar.origTransform);
+                            }
+                        }
+                    }
+                    cleanupCommon();
+                };
+                const svgRec = {
+                    sig,
+                    gd,
+                    restore,
+                    abort,
+                    expectedPaths,
+                    expectedTexts,
+                    ownNodes,
+                    isStillConnected: () => bars.every((b) => b.path.isConnected),
+                };
+                activeSvgs.set(svg, restore);
+                svgRecords.set(svg, svgRec);
+                activeCancelers.add(restore);
+
+                observeOnce(gd, () => {
+                    if (state.cancelled || !svg.isConnected) {
+                        activeCancelers.delete(restore);
+                        return;
+                    }
+                    const startTime = performance.now();
+
+                    const tick = (now) => {
+                        if (state.cancelled || !svg.isConnected) {
+                            activeCancelers.delete(restore);
+                            return;
+                        }
+                        const elapsed = now - startTime;
+                        for (const bar of bars) {
+                            const p = easeGentle((elapsed - bar.delayMs) / BAR_DURATION_MS);
+                            const curX1 = bar.x0 + (bar.x1 - bar.x0) * p;
+                            const nextD = `M${bar.x0},${bar.y1}V${bar.y0}H${curX1.toFixed(2)}V${bar.y1b}Z`;
+                            const pathState = expectedPaths.get(bar.path);
+                            if (pathState) pathState.curD = nextD;
+                            bar.path.setAttribute("d", nextD);
+                            if (bar.bartext) {
+                                const txtState = expectedTexts.get(bar.bartext);
+                                if (bar.btParsed) {
+                                    const curNum =
+                                        bar.btParsed.decimals === 0
+                                            ? Math.round(bar.btParsed.targetVal * p)
+                                            : bar.btParsed.targetVal * p;
+                                    const nextBt =
+                                        bar.btParsed.prefix +
+                                        formatNumber(curNum, bar.btParsed.decimals, bar.btParsed.useCommas) +
+                                        bar.btParsed.suffix;
+                                    if (txtState) txtState.curText = nextBt;
+                                    bar.bartext.textContent = nextBt;
+                                }
+                                if (bar.hasTransform) {
+                                    const nextTxf = `translate(${(curX1 + bar.tipGap).toFixed(2)},${bar.ty})${bar.txSuffix}`;
+                                    if (txtState) txtState.curTxf = nextTxf;
+                                    bar.bartext.setAttribute("transform", nextTxf);
+                                }
+                            }
+                        }
+
+                        if (elapsed >= maxDelay + BAR_DURATION_MS) {
+                            restore();
+                            settledSvgs.add(svg);
+                            return;
+                        }
+                        state.rafId = requestAnimationFrame(tick);
+                    };
+                    state.rafId = requestAnimationFrame(tick);
+                });
+
+                return true;
+            }
+
+            function preparePieChart(gd, svg, sig) {
+                const pieLayer = svg.querySelector("g.pielayer");
+                if (!pieLayer) return false;
+
+                let box;
+                try {
+                    box = pieLayer.getBBox();
+                } catch (_err) {
+                    return false;
+                }
+                if (!box || box.width <= 0 || box.height <= 0) return false;
+
+                const expectedPaths = new WeakMap();
+                const expectedTexts = new WeakMap();
+                const ownNodes = new WeakSet();
+
+                const cx = box.x + box.width / 2;
+                const cy = box.y + box.height / 2;
+                const outerR = Math.max(box.width, box.height) / 2;
+                const maskR = outerR * 0.55;
+                const strokeW = outerR * 1.15;
+                const circumference = 2 * Math.PI * maskR;
+
+                let defs = svg.querySelector("defs");
+                if (!defs) {
+                    defs = document.createElementNS(SVG_NS, "defs");
+                    ownNodes.add(defs);
+                    svg.insertBefore(defs, svg.firstChild);
+                }
+
+                const maskId = `tp-pie-mask-${++pieMaskCounter}`;
+                const maskEl = document.createElementNS(SVG_NS, "mask");
+                maskEl.setAttribute("id", maskId);
+                ownNodes.add(maskEl);
+
+                const circleEl = document.createElementNS(SVG_NS, "circle");
+                circleEl.setAttribute("cx", String(cx));
+                circleEl.setAttribute("cy", String(cy));
+                circleEl.setAttribute("r", String(maskR));
+                circleEl.setAttribute("fill", "none");
+                circleEl.setAttribute("stroke", "white");
+                circleEl.setAttribute("stroke-width", String(strokeW));
+                circleEl.setAttribute("transform", `rotate(-90 ${cx} ${cy})`);
+                circleEl.setAttribute("stroke-dasharray", `${circumference} ${circumference}`);
+                circleEl.setAttribute("stroke-dashoffset", String(circumference));
+                ownNodes.add(circleEl);
+
+                maskEl.appendChild(circleEl);
+                defs.appendChild(maskEl);
+                pieLayer.setAttribute("mask", `url(#${maskId})`);
+
+                const sliceLabels = [];
+                svg.querySelectorAll("g.pielayer text.slicetext").forEach((st) => {
+                    const tspans = st.querySelectorAll("tspan");
+                    const textNode = tspans.length === 1 ? tspans[0] : st;
+                    const origText = textNode.textContent || "";
+                    const origOpacity = st.style.opacity || "";
+                    const parsed = parseNumericParts(origText.trim());
+                    sliceLabels.push({ el: st, textNode, origText, origOpacity, parsed });
+                    let zeroText = origText;
+                    if (parsed) {
+                        zeroText =
+                            parsed.prefix +
+                            formatNumber(0, parsed.decimals, parsed.useCommas) +
+                            parsed.suffix;
+                    }
+                    expectedTexts.set(st, { curText: zeroText, curTxf: null, curOp: "0" });
+                    if (textNode !== st) {
+                        expectedTexts.set(textNode, { curText: zeroText, curTxf: null, curOp: "0" });
+                    }
+                    if (parsed) {
+                        textNode.textContent = zeroText;
+                    }
+                    st.style.opacity = "0";
+                });
+
+                const centerNumbers = [];
+                gd.querySelectorAll("g.infolayer g.annotation text").forEach((annText) => {
+                    const allTspans = Array.from(annText.querySelectorAll("tspan"));
+                    const leafTspans = allTspans.filter((t) => t.children.length === 0);
+                    const targets = leafTspans.length ? leafTspans : (annText.children.length === 0 ? [annText] : []);
+                    targets.forEach((node) => {
+                        const raw = (node.textContent || "").trim();
+                        if (!PURE_NUM_RE.test(raw)) return;
+                        const parsed = parseNumericParts(raw);
+                        if (!parsed) return;
+                        const zeroNum = formatNumber(0, parsed.decimals, parsed.useCommas);
+                        centerNumbers.push({ node, origText: node.textContent || "", parsed });
+                        expectedTexts.set(node, { curText: zeroNum, curTxf: null, curOp: null });
+                        node.textContent = zeroNum;
+                    });
+                });
+
+                const state = { rafId: 0, cancelled: false };
+                const cleanupPieState = () => {
+                    state.cancelled = true;
+                    if (state.rafId) cancelAnimationFrame(state.rafId);
+                    state.rafId = 0;
+                    pendingCallbacks.delete(gd);
+                    if (ioInstance) ioInstance.unobserve(gd);
+                    activeCancelers.delete(restore);
+                    activeSvgs.delete(svg);
+                };
+                const removePieMask = () => {
+                    if (pieLayer.isConnected) pieLayer.removeAttribute("mask");
+                    if (maskEl.isConnected) maskEl.remove();
+                };
+                const abort = () => {
+                    for (const sl of sliceLabels) {
+                        const elState = expectedTexts.get(sl.el);
+                        if (sl.el.isConnected && elState && sl.el.style.opacity === elState.curOp) {
+                            elState.curOp = sl.origOpacity;
+                            sl.el.style.opacity = sl.origOpacity;
+                        }
+                        const tnState = expectedTexts.get(sl.textNode);
+                        if (sl.parsed && sl.textNode.isConnected && tnState && sl.textNode.textContent === tnState.curText) {
+                            tnState.curText = sl.origText;
+                            if (elState) elState.curText = sl.origText;
+                            sl.textNode.textContent = sl.origText;
+                        }
+                    }
+                    for (const cn of centerNumbers) {
+                        const cnState = expectedTexts.get(cn.node);
+                        if (cn.node.isConnected && cnState && cn.node.textContent === cnState.curText) {
+                            cnState.curText = cn.origText;
+                            cn.node.textContent = cn.origText;
+                        }
+                    }
+                    removePieMask();
+                    cleanupPieState();
+                };
+                const restore = () => {
+                    for (const sl of sliceLabels) {
+                        const elState = expectedTexts.get(sl.el);
+                        if (elState) {
+                            elState.curText = sl.origText;
+                            elState.curOp = sl.origOpacity;
+                        }
+                        const tnState = expectedTexts.get(sl.textNode);
+                        if (tnState) tnState.curText = sl.origText;
+                        if (sl.textNode.isConnected) sl.textNode.textContent = sl.origText;
+                        if (sl.el.isConnected) sl.el.style.opacity = sl.origOpacity;
+                    }
+                    for (const cn of centerNumbers) {
+                        const cnState = expectedTexts.get(cn.node);
+                        if (cnState) cnState.curText = cn.origText;
+                        if (cn.node.isConnected) cn.node.textContent = cn.origText;
+                    }
+                    removePieMask();
+                    cleanupPieState();
+                };
+                const svgRec = {
+                    sig,
+                    gd,
+                    restore,
+                    abort,
+                    expectedPaths,
+                    expectedTexts,
+                    ownNodes,
+                    isStillConnected: () => pieLayer.isConnected && centerNumbers.every((cn) => cn.node.isConnected),
+                };
+                activeSvgs.set(svg, restore);
+                svgRecords.set(svg, svgRec);
+                activeCancelers.add(restore);
+
+                observeOnce(gd, () => {
+                    if (state.cancelled || !svg.isConnected) {
+                        activeCancelers.delete(restore);
+                        return;
+                    }
+                    const startTime = performance.now();
+
+                    const tick = (now) => {
+                        if (state.cancelled || !svg.isConnected) {
+                            activeCancelers.delete(restore);
+                            return;
+                        }
+                        const elapsed = now - startTime;
+                        const p = easeGentle(elapsed / PIE_DURATION_MS);
+                        circleEl.setAttribute("stroke-dashoffset", String(circumference * (1 - p)));
+
+                        const sliceOpacity = clamp((p - 0.12) / 0.3, 0, 1);
+                        for (const sl of sliceLabels) {
+                            const opStr = String(sliceOpacity);
+                            const elState = expectedTexts.get(sl.el);
+                            if (elState) elState.curOp = opStr;
+                            sl.el.style.opacity = opStr;
+                            if (sl.parsed) {
+                                const val =
+                                    sl.parsed.decimals === 0
+                                        ? Math.round(sl.parsed.targetVal * p)
+                                        : sl.parsed.targetVal * p;
+                                const nextSlice =
+                                    sl.parsed.prefix +
+                                    formatNumber(val, sl.parsed.decimals, sl.parsed.useCommas) +
+                                    sl.parsed.suffix;
+                                if (elState) elState.curText = nextSlice;
+                                const tnState = expectedTexts.get(sl.textNode);
+                                if (tnState) tnState.curText = nextSlice;
+                                sl.textNode.textContent = nextSlice;
+                            }
+                        }
+
+                        for (const cn of centerNumbers) {
+                            const val =
+                                cn.parsed.decimals === 0
+                                    ? Math.round(cn.parsed.targetVal * p)
+                                    : cn.parsed.targetVal * p;
+                            const nextCenter = formatNumber(val, cn.parsed.decimals, cn.parsed.useCommas);
+                            const cnState = expectedTexts.get(cn.node);
+                            if (cnState) cnState.curText = nextCenter;
+                            cn.node.textContent = nextCenter;
+                        }
+
+                        if (elapsed >= PIE_DURATION_MS) {
+                            restore();
+                            settledSvgs.add(svg);
+                            return;
+                        }
+                        state.rafId = requestAnimationFrame(tick);
+                    };
+                    state.rafId = requestAnimationFrame(tick);
+                });
+
+                return true;
+            }
+
+            function processPlotlyContainer(gd) {
+                if (!isVisibleElement(gd)) return;
+                const svg = gd.querySelector("svg.main-svg") || gd.querySelector("svg");
+                if (!svg) return;
+                if (!gd.querySelector("g.trace.bars, g.pielayer")) return;
+
+                const nextSig = getPlotSignature(gd, svg);
+                const existingRec = svgRecords.get(svg);
+
+                if (performance.now() < themeFreezeUntil) {
+                    if (activeSvgs.has(svg) && existingRec) {
+                        if (existingRec.abort) existingRec.abort();
+                        else if (existingRec.restore) existingRec.restore();
+                    }
+                    settledSvgs.add(svg);
+                    svgRecords.set(svg, {
+                        sig: nextSig,
+                        gd,
+                        restore: null,
+                        abort: null,
+                        expectedPaths: new WeakMap(),
+                        expectedTexts: new WeakMap(),
+                        ownNodes: new WeakSet(),
+                        isStillConnected: () => svg.isConnected,
+                    });
+                    return;
+                }
+
+                if (activeSvgs.has(svg)) {
+                    if (existingRec && nextSig === existingRec.sig && existingRec.isStillConnected()) {
+                        return;
+                    }
+                    if (existingRec && existingRec.abort) {
+                        existingRec.abort();
+                    }
+                    settledSvgs.delete(svg);
+                    svgRecords.delete(svg);
+                } else if (settledSvgs.has(svg)) {
+                    if (existingRec && nextSig === existingRec.sig) {
+                        return;
+                    }
+                    settledSvgs.delete(svg);
+                    svgRecords.delete(svg);
+                }
+
+                if (svg.querySelector("g.trace.bars")) {
+                    prepareBarChart(gd, svg, nextSig);
+                } else if (svg.querySelector("g.pielayer")) {
+                    preparePieChart(gd, svg, nextSig);
+                }
+            }
+
+            function scanAll() {
+                checkThemeTransition();
+                animateSectionReveal();
+                document.querySelectorAll(".tp-kpi-value, .tp-kpi-delta").forEach(processKpiEl);
+                document.querySelectorAll(".js-plotly-plot").forEach(processPlotlyContainer);
+            }
+
+            function runScan() {
+                if (isScanning) return;
+                isScanning = true;
+                try {
+                    scanAll();
+                } finally {
+                    isScanning = false;
+                }
+            }
+
+            function resetPageAnimations() {
+                themeFreezeUntil = 0;
+                kpiOrderCounter = 0;
+                setPageLeaving(false);
+                Array.from(activeCancelers).forEach((cancel) => cancel());
+                activeCancelers.clear();
+                kpiRecords = new WeakMap();
+                settledSvgs = new WeakSet();
+                activeSvgs = new WeakMap();
+                svgRecords = new WeakMap();
+                pendingCallbacks = new WeakMap();
+                if (ioInstance) ioInstance.disconnect();
+                runScan();
+            }
+
+            function consumePendingRefresh() {
+                if (!pendingRefresh) return false;
+                const elapsed = performance.now() - refreshRequestedAt;
+                if (elapsed >= 4000) {
+                    pendingRefresh = false;
+                    return false;
+                }
+                if (elapsed < 180) return false;
+                if (document.querySelector('[data-testid="stSpinner"]')) return false;
+                pendingRefresh = false;
+                if (refreshTimerId) {
+                    clearTimeout(refreshTimerId);
+                    refreshTimerId = 0;
+                }
+                return true;
+            }
+
+            function getPlotSvgForNode(node) {
+                if (!node || !node.closest) return null;
+                const plot = node.closest(".js-plotly-plot");
+                if (!plot) return node.closest("svg");
+                return plot.querySelector("svg.main-svg") || plot.querySelector("svg");
+            }
+
+            function isOwnAnimationMutation(m) {
+                if (m.type === "attributes") {
+                    if (
+                        m.attributeName === "hidden" ||
+                        m.attributeName === "aria-hidden" ||
+                        m.attributeName === "data-tp-target"
+                    ) {
+                        return false;
+                    }
+                    const target = m.target;
+                    const mainSvg = getPlotSvgForNode(target);
+                    const svgRec = mainSvg ? svgRecords.get(mainSvg) : null;
+                    if (!svgRec || !activeSvgs.has(mainSvg)) return false;
+                    if (m.attributeName === "d") {
+                        const exp = svgRec.expectedPaths.get(target);
+                        return Boolean(exp && exp.curD === target.getAttribute("d"));
+                    }
+                    if (m.attributeName === "transform") {
+                        const exp = svgRec.expectedTexts.get(target);
+                        return Boolean(exp && exp.curTxf === target.getAttribute("transform"));
+                    }
+                    return false;
+                }
+                if (m.type === "characterData") {
+                    const parent = m.target && m.target.parentElement;
+                    if (!parent) return false;
+                    const rec = kpiRecords.get(parent);
+                    if (rec && (rec.state === "pending" || rec.state === "running")) {
+                        return parent.textContent === rec.currentRendered;
+                    }
+                    const mainSvg = getPlotSvgForNode(parent);
+                    const svgRec = mainSvg ? svgRecords.get(mainSvg) : null;
+                    if (svgRec && activeSvgs.has(mainSvg)) {
+                        const textParent = parent.closest ? parent.closest("text") : null;
+                        const expDirect = svgRec.expectedTexts.get(parent);
+                        const expText = textParent ? svgRec.expectedTexts.get(textParent) : null;
+                        return Boolean(
+                            (expDirect && expDirect.curText === parent.textContent) ||
+                            (expText && expText.curText === m.target.textContent)
+                        );
+                    }
+                    return false;
+                }
+                if (m.type === "childList" && m.target) {
+                    const targetEl = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+                    if (!targetEl) return false;
+                    const rec = kpiRecords.get(targetEl);
+                    if (rec && (rec.state === "pending" || rec.state === "running")) {
+                        return targetEl.textContent === rec.currentRendered;
+                    }
+                    const mainSvg = getPlotSvgForNode(targetEl);
+                    const svgRec = mainSvg ? svgRecords.get(mainSvg) : null;
+                    if (svgRec && activeSvgs.has(mainSvg)) {
+                        if (svgRec.ownNodes.has(targetEl)) return true;
+                        const exp = svgRec.expectedTexts.get(targetEl);
+                        if (exp && exp.curText === targetEl.textContent) return true;
+                        const added = Array.from(m.addedNodes || []);
+                        const removed = Array.from(m.removedNodes || []);
+                        const touched = added.concat(removed);
+                        if (touched.length > 0 && touched.every((n) => svgRec.ownNodes.has(n))) {
+                            return true;
+                        }
+                    }
+                    return false;
+                }
+                return false;
+            }
+
+            document.addEventListener(
+                "click",
+                (e) => {
+                    const navBtn = e.target && e.target.closest
+                        ? e.target.closest('div[class*="st-key-nav_btn_"] button')
+                        : null;
+                    if (navBtn) {
+                        const curActive = document.querySelector(
+                            'div[class*="st-key-nav_btn_"] button[kind="primary"], div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-primary"]'
+                        );
+                        if (curActive && navBtn !== curActive && typeof curActive.getBoundingClientRect === "function") {
+                            const prevRect = curActive.getBoundingClientRect();
+                            const targetRect = navBtn.getBoundingClientRect();
+                            if (prevRect.width > 0 && targetRect.width > 0) {
+                                startNavGlide(prevRect, targetRect);
+                                setPageLeaving(true);
+                            }
+                        }
+                        return;
+                    }
+                    const target = e.target && e.target.closest
+                        ? e.target.closest('div[class*="st-key-btn_refresh"] button, button[class*="st-key-btn_refresh"]')
+                        : null;
+                    if (!target) return;
+                    pendingRefresh = true;
+                    refreshRequestedAt = performance.now();
+                    if (refreshTimerId) clearTimeout(refreshTimerId);
+                    refreshTimerId = setTimeout(() => {
+                        refreshTimerId = 0;
+                        if (consumePendingRefresh()) {
+                            resetPageAnimations();
+                        }
+                    }, 185);
+                },
+                true
+            );
+
+            const observeTarget = document.querySelector('[data-testid="stMainBlockContainer"]') || document.body;
+            const mo = new MutationObserver((mutations) => {
+                if (consumePendingRefresh()) {
+                    resetPageAnimations();
+                    return;
+                }
+                if (mutations.every(isOwnAnimationMutation)) return;
+                runScan();
+            });
+            mo.observe(observeTarget, {
+                childList: true,
+                subtree: true,
+                characterData: true,
+                attributes: true,
+                attributeFilter: ["hidden", "aria-hidden", "data-tp-target", "d", "transform"],
+            });
+
+            runScan();
+        })();
+        </script>
+    """

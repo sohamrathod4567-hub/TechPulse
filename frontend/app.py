@@ -34,9 +34,11 @@ from frontend.styles.theme import (
     FONT_MONO,
     RADIUS_LG,
     RADIUS_SM,
+    get_entrance_animation_script,
     get_static_css,
     get_theme_tokens,
     get_theme_vars_css,
+    get_toggle_drag_script,
 )
 from frontend.views.job_explorer import (
     render_job_explorer as render_job_explorer_page,
@@ -59,6 +61,8 @@ def configure_page() -> None:
     )
     st.markdown(get_static_css(), unsafe_allow_html=True)
     st.markdown(get_theme_vars_css(), unsafe_allow_html=True)
+    st.html(get_toggle_drag_script(), unsafe_allow_javascript=True)
+    st.html(get_entrance_animation_script(), unsafe_allow_javascript=True)
 
 
 def render_disconnected_state(api_url: str) -> None:
@@ -92,6 +96,23 @@ def render_disconnected_state(api_url: str) -> None:
     )
 
 
+@st.cache_data(ttl=10, show_spinner=False)
+def check_backend_health(_client: TechPulseClient) -> bool:
+    """Check backend health with a short 10-second TTL cache."""
+    return _client.check_health()
+
+
+def is_backend_healthy(client: TechPulseClient) -> bool:
+    """
+    Return cached backend health status, immediately clearing cache on failure
+    so retries are never blocked by a stale negative health result.
+    """
+    healthy = check_backend_health(client)
+    if not healthy:
+        check_backend_health.clear()
+    return healthy
+
+
 def render_market_overview(client: TechPulseClient) -> None:
     """Render Market Overview dashboard view."""
     render_market_overview_page(client)
@@ -117,7 +138,7 @@ def main() -> None:
     configure_page()
 
     client = get_api_client()
-    is_healthy = client.check_health()
+    is_healthy = is_backend_healthy(client)
     selected_page = render_top_nav(client, is_healthy=is_healthy)
 
     if not is_healthy:

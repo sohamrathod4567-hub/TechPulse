@@ -64,7 +64,7 @@ def fetch_location_overview_data(_client: TechPulseClient) -> Dict[str, Any]:
 def fetch_skills_by_location_data(
     _client: TechPulseClient,
     location: str,
-    limit: int = 50,
+    limit: int = 100,
 ) -> Dict[str, Any]:
     """Retrieve top demanded skills for a specific location with 5-minute caching."""
     return _client.get_skills_by_location(location=location, limit=limit)
@@ -75,6 +75,9 @@ def clear_location_intelligence_cache() -> None:
     fetch_locations_data.clear()
     fetch_location_overview_data.clear()
     fetch_skills_by_location_data.clear()
+    from frontend.views.market_overview import fetch_overview_data
+
+    fetch_overview_data.clear()
     logger.info("Location intelligence cache cleared by user.")
 
 
@@ -292,7 +295,7 @@ def render_location_kpis(
                 delta="Highest volume market",
                 help_text="City or region with the largest number of open positions.",
                 icon="trend",
-                accent_color="#6366F1",
+                accent_color=ACCENT_PRIMARY,
             )
 
     with col4:
@@ -354,7 +357,7 @@ def render_location_explorer_section(
             skills_by_loc = fetch_skills_by_location_data(
                 client,
                 location=selected_location,
-                limit=50,
+                limit=100,
             )
         except (APIConnectionError, APIResponseError, TechPulseAPIError) as exc:
             skills_err = str(exc)
@@ -472,13 +475,13 @@ def render_location_comparison_section(
 
     with st.spinner(f"Comparing {location_a} and {location_b}..."):
         try:
-            data_a = fetch_skills_by_location_data(client, location=location_a, limit=50)
+            data_a = fetch_skills_by_location_data(client, location=location_a, limit=100)
         except (APIConnectionError, APIResponseError, TechPulseAPIError) as exc:
             err_a = str(exc)
             logger.warning("Error fetching skills for %s: %s", location_a, exc)
 
         try:
-            data_b = fetch_skills_by_location_data(client, location=location_b, limit=50)
+            data_b = fetch_skills_by_location_data(client, location=location_b, limit=100)
         except (APIConnectionError, APIResponseError, TechPulseAPIError) as exc:
             err_b = str(exc)
             logger.warning("Error fetching skills for %s: %s", location_b, exc)
@@ -527,7 +530,7 @@ def render_location_comparison_section(
             f"{len(only_b):,}",
             delta="Unique to Location B",
             icon="locations",
-            accent_color="#6366F1",
+            accent_color=ACCENT_PRIMARY,
         )
 
     st.markdown("<div style='height: 18px;'></div>", unsafe_allow_html=True)

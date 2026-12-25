@@ -17,6 +17,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 import plotly.graph_objects as go
 
+from frontend.app import configure_page
 from frontend.components import (
     render_chart_card,
     render_info_card,
@@ -37,16 +38,19 @@ from frontend.styles import (
     BORDER_DEFAULT,
     CHART_BG_COLOR,
     DARK_THEME,
+    LIGHT_THEME,
     PLOT_BG_COLOR,
     SUCCESS,
     TEXT_PRIMARY,
     TEXT_SECONDARY,
     WARNING,
     get_base_chart_layout,
+    get_entrance_animation_script,
     get_global_css,
     get_static_css,
     get_theme_tokens,
     get_theme_vars_css,
+    get_toggle_drag_script,
 )
 
 
@@ -100,6 +104,272 @@ class TestFrontendUIFoundation(unittest.TestCase):
         self.assertIn(f"--tp-bg-app: {DARK_THEME['BG_APP']};", dark_vars)
         self.assertNotIn(DARK_THEME["BG_APP"], static_css)
 
+    def test_theme_toggle_squash_stretch_css_properties(self):
+        """Verify theme toggle registers Houdini knob properties and squash-and-stretch physics."""
+        static_css = get_static_css()
+        self.assertIn("@property --tp-knob-l", static_css)
+        self.assertIn("@property --tp-knob-r", static_css)
+        self.assertIn('syntax: "<number>";', static_css)
+        self.assertIn("scaleY(clamp(", static_css)
+        self.assertIn(
+            "linear(0, 0.32 20%, 0.68 42%, 0.94 62%, 1.11 77%, 0.985 91%, 1)",
+            static_css,
+        )
+        self.assertIn("--tp-knob-l: 34;", static_css)
+        self.assertIn("--tp-knob-r: 56;", static_css)
+        self.assertIn("--tp-knob-r: 25;", static_css)
+        self.assertIn("--tp-knob-l: 31;", static_css)
+        self.assertNotIn("translateX(34px)", static_css)
+        self.assertNotIn("translateX(31px)", static_css)
+        self.assertNotIn(DARK_THEME["BG_APP"], static_css)
+        self.assertTrue(get_global_css("light").startswith(static_css))
+        self.assertTrue(get_global_css("dark").startswith(static_css))
+
+    def test_theme_toggle_drag_script_and_css_hooks(self):
+        """Verify toggle drag script and CSS drag/preview hooks are properly emitted."""
+        script = get_toggle_drag_script()
+        self.assertIn('id="tp-toggle-drag-hook"', script)
+        self.assertIn("<script>", script)
+        self.assertIn("__tpToggleDragInstalled", script)
+        self.assertIn("pointerdown", script)
+        self.assertIn("pointermove", script)
+        self.assertIn("pointerup", script)
+        self.assertIn("--tp-knob-l", script)
+        self.assertIn("--tp-knob-r", script)
+        self.assertIn("{ passive: false, capture: true }", script)
+        self.assertIn('removeEventListener("pointermove", onPointerMove, true)', script)
+        self.assertIn('removeEventListener("pointerup", onPointerUp, true)', script)
+        self.assertIn('removeEventListener("pointercancel", onPointerCancel, true)', script)
+        self.assertIn("}, true);", script)
+
+        static_css = get_static_css()
+        self.assertIn("touch-action: none", static_css)
+        self.assertIn('data-tp-dragging="true"', static_css)
+        self.assertIn('data-tp-drag-target="dark"', static_css)
+        self.assertIn('data-tp-drag-target="light"', static_css)
+        self.assertIn("tp-toggle-grabbing", static_css)
+        self.assertIn(':has(> [data-testid="stMarkdown"] style)', static_css)
+
+    @patch("frontend.app.st.html")
+    @patch("frontend.app.st.markdown")
+    @patch("frontend.app.st.set_page_config")
+    def test_configure_page_injects_css_and_toggle_drag_script(
+        self, mock_set_page_config, mock_markdown, mock_html
+    ):
+        """Verify configure_page configures Streamlit, injects CSS, and mounts client scripts."""
+        configure_page()
+        mock_set_page_config.assert_called_once()
+        self.assertEqual(mock_markdown.call_count, 2)
+        self.assertEqual(mock_markdown.call_args_list[0][0][0], get_static_css())
+        self.assertEqual(mock_markdown.call_args_list[0][1], {"unsafe_allow_html": True})
+        self.assertEqual(mock_markdown.call_args_list[1][0][0], get_theme_vars_css())
+        self.assertEqual(mock_markdown.call_args_list[1][1], {"unsafe_allow_html": True})
+        self.assertEqual(mock_html.call_count, 2)
+        self.assertEqual(mock_html.call_args_list[0][0][0], get_toggle_drag_script())
+        self.assertEqual(mock_html.call_args_list[0][1], {"unsafe_allow_javascript": True})
+        self.assertEqual(mock_html.call_args_list[1][0][0], get_entrance_animation_script())
+        self.assertEqual(mock_html.call_args_list[1][1], {"unsafe_allow_javascript": True})
+
+    def test_entrance_animation_script_and_css_hook(self):
+        """Verify entrance animation script and zero-footprint CSS hook are emitted."""
+        script = get_entrance_animation_script()
+        self.assertIn('id="tp-entrance-anim-hook"', script)
+        self.assertIn("<script>", script)
+        self.assertIn("__tpEntranceAnimInstalled", script)
+        self.assertIn("MutationObserver", script)
+        self.assertIn("IntersectionObserver", script)
+        self.assertIn("requestAnimationFrame", script)
+        self.assertIn("tp-kpi-value", script)
+        self.assertIn("g.trace.bars", script)
+        self.assertIn("g.pielayer", script)
+        self.assertIn("prefers-reduced-motion", script)
+        self.assertIn("stroke-dashoffset", script)
+        self.assertIn('getAttribute("data-tp-target")', script)
+        self.assertIn("leafTspans", script)
+        self.assertIn('gd.querySelectorAll("g.infolayer g.annotation text")', script)
+        self.assertIn("writeTextPreserveNode", script)
+        self.assertIn("first.nodeValue", script)
+        self.assertIn("runScan()", script)
+
+        static_css = get_static_css()
+        self.assertIn("#tp-entrance-anim-hook", static_css)
+        self.assertIn("height: 0 !important;", static_css)
+
+    def test_glassmorphism_tokens_vars_and_static_css(self):
+        """Verify top-section glassmorphism tokens, theme vars, and invariant static CSS."""
+        glass_keys = (
+            "GLASS_NAV_BG",
+            "GLASS_HEADER_BG",
+            "GLASS_PILL_BG",
+            "GLASS_ACTIVE_NAV_BG",
+            "GLASS_HOVER_NAV_BG",
+            "GLASS_BORDER",
+            "GLASS_SPECULAR",
+            "GLASS_SHEEN",
+            "GLASS_SHADOW",
+            "GLASS_HEADER_SHADOW",
+            "HERO_GLOW_1",
+            "HERO_GLOW_2",
+        )
+        for key in glass_keys:
+            self.assertIn(key, LIGHT_THEME)
+            self.assertIn(key, DARK_THEME)
+            self.assertTrue(LIGHT_THEME[key])
+            self.assertTrue(DARK_THEME[key])
+
+        light_vars = get_theme_vars_css("light")
+        dark_vars = get_theme_vars_css("dark")
+        for css_var, token_key in (
+            ("--tp-glass-nav-bg", "GLASS_NAV_BG"),
+            ("--tp-glass-header-bg", "GLASS_HEADER_BG"),
+            ("--tp-glass-pill-bg", "GLASS_PILL_BG"),
+            ("--tp-glass-active-nav-bg", "GLASS_ACTIVE_NAV_BG"),
+            ("--tp-glass-hover-nav-bg", "GLASS_HOVER_NAV_BG"),
+            ("--tp-glass-border", "GLASS_BORDER"),
+            ("--tp-glass-specular", "GLASS_SPECULAR"),
+            ("--tp-glass-sheen", "GLASS_SHEEN"),
+            ("--tp-glass-shadow", "GLASS_SHADOW"),
+            ("--tp-glass-header-shadow", "GLASS_HEADER_SHADOW"),
+            ("--tp-hero-glow-1", "HERO_GLOW_1"),
+            ("--tp-hero-glow-2", "HERO_GLOW_2"),
+        ):
+            self.assertIn(f"{css_var}: {LIGHT_THEME[token_key]};", light_vars)
+            self.assertIn(f"{css_var}: {DARK_THEME[token_key]};", dark_vars)
+
+        static_css = get_static_css()
+        self.assertIn("@property --tp-bg-app", static_css)
+        self.assertIn("@property --tp-glass-specular", static_css)
+        self.assertIn("@property --tp-hero-glow-1", static_css)
+        self.assertIn("@property --tp-hero-glow-2", static_css)
+        self.assertIn("position: sticky", static_css)
+        self.assertIn("backdrop-filter:", static_css)
+        self.assertIn('div[data-testid="stLayoutWrapper"]:has(.tp-brand)', static_css)
+        self.assertIn('div[data-testid="stHorizontalBlock"]:has(.tp-brand)', static_css)
+        self.assertIn('div[data-testid="stHorizontalBlock"]:has(.tp-page-header)', static_css)
+        self.assertIn('[data-testid="stMain"]', static_css)
+        self.assertIn("radial-gradient(", static_css)
+        self.assertNotIn(DARK_THEME["BG_APP"], static_css)
+        self.assertNotIn(DARK_THEME["BG_CARD"], static_css)
+        self.assertTrue(get_global_css("light").startswith(static_css))
+        self.assertTrue(get_global_css("dark").startswith(static_css))
+
+    def test_subtle_fancy_background_tokens_and_css(self):
+        """Verify architectural micro-grid and ambient mesh background tokens and CSS."""
+        bg_keys = (
+            "HERO_GLOW_3",
+            "HERO_GLOW_4",
+            "BG_GRID",
+            "BG_DOT",
+            "BG_VEIL",
+            "BG_BEAM",
+        )
+        for key in bg_keys:
+            self.assertIn(key, LIGHT_THEME)
+            self.assertIn(key, DARK_THEME)
+            self.assertTrue(LIGHT_THEME[key])
+            self.assertTrue(DARK_THEME[key])
+
+        light_vars = get_theme_vars_css("light")
+        dark_vars = get_theme_vars_css("dark")
+        for css_var, token_key in (
+            ("--tp-hero-glow-3", "HERO_GLOW_3"),
+            ("--tp-hero-glow-4", "HERO_GLOW_4"),
+            ("--tp-bg-grid", "BG_GRID"),
+            ("--tp-bg-dot", "BG_DOT"),
+            ("--tp-bg-veil", "BG_VEIL"),
+            ("--tp-bg-beam", "BG_BEAM"),
+        ):
+            self.assertIn(f"{css_var}: {LIGHT_THEME[token_key]};", light_vars)
+            self.assertIn(f"{css_var}: {DARK_THEME[token_key]};", dark_vars)
+
+        static_css = get_static_css()
+        self.assertIn("@property --tp-bg-grid", static_css)
+        self.assertIn("@property --tp-bg-dot", static_css)
+        self.assertIn("@property --tp-bg-veil", static_css)
+        self.assertIn("@property --tp-bg-beam", static_css)
+        self.assertIn("@property --tp-hero-glow-3", static_css)
+        self.assertIn("@property --tp-hero-glow-4", static_css)
+        self.assertIn("56px 56px", static_css)
+        self.assertNotIn(DARK_THEME["BG_APP"], static_css)
+
+    def test_oval_glass_nav_and_calm_transition(self):
+        """Verify floating oval frosted-glass nav pills and calm transition primitives."""
+        for key in (
+            "GLASS_HOVER_PILL_BG",
+            "GLASS_ACTIVE_BORDER",
+            "GLASS_ACTIVE_GLOW",
+        ):
+            self.assertIn(key, LIGHT_THEME)
+            self.assertIn(key, DARK_THEME)
+            self.assertTrue(LIGHT_THEME[key])
+            self.assertTrue(DARK_THEME[key])
+
+        light_vars = get_theme_vars_css("light")
+        dark_vars = get_theme_vars_css("dark")
+        for css_var, token_key in (
+            ("--tp-glass-hover-pill-bg", "GLASS_HOVER_PILL_BG"),
+            ("--tp-glass-active-border", "GLASS_ACTIVE_BORDER"),
+            ("--tp-glass-active-glow", "GLASS_ACTIVE_GLOW"),
+        ):
+            self.assertIn(f"{css_var}: {LIGHT_THEME[token_key]};", light_vars)
+            self.assertIn(f"{css_var}: {DARK_THEME[token_key]};", dark_vars)
+
+        static_css = get_static_css()
+        self.assertIn("@property --tp-glass-active-border", static_css)
+        self.assertIn("@property --tp-glass-active-glow", static_css)
+        self.assertIn("background: transparent !important;", static_css)
+        self.assertIn("border: none !important;", static_css)
+        self.assertIn("border-radius: 999px !important;", static_css)
+        self.assertIn("backdrop-filter:", static_css)
+        self.assertIn("#tp-nav-glide-pill", static_css)
+        self.assertIn(".tp-page-leaving", static_css)
+
+        script = get_entrance_animation_script()
+        self.assertIn("tp-nav-glide-pill", script)
+        self.assertIn("setPageLeaving", script)
+        self.assertIn("easeGentle", script)
+        self.assertIn("Math.cos", script)
+        self.assertIn("revealedBlocks", script)
+        self.assertIn("writeTextPreserveNode", script)
+        self.assertIn("data-tp-target", script)
+        self.assertIn("leafTspans", script)
+
+    def test_offscreen_chart_restore_and_svg_race_guards(self):
+        """Verify off-screen cancel registration and Plotly in-place SVG race guards."""
+        script = get_entrance_animation_script()
+        kpi_idx = script.index("function processKpiEl")
+        kpi_obs_idx = script.index("observeOnce(el,", kpi_idx)
+        self.assertIn("activeCancelers.add(nextRec.cancel);", script[kpi_idx:kpi_obs_idx])
+
+        bar_idx = script.index("function prepareBarChart")
+        bar_obs_idx = script.index("observeOnce(gd,", bar_idx)
+        self.assertIn("activeCancelers.add(restore);", script[bar_idx:bar_obs_idx])
+
+        pie_idx = script.index("function preparePieChart")
+        pie_obs_idx = script.index("observeOnce(gd,", pie_idx)
+        self.assertIn("activeCancelers.add(restore);", script[pie_idx:pie_obs_idx])
+
+        for token in (
+            "getPlotSignature",
+            "svgRecords",
+            "abort",
+            "expectedPaths",
+            "expectedTexts",
+            "ownNodes",
+            '"d", "transform"',
+            "_fullLayout",
+            "ArrayBuffer.isView",
+            "sl.origOpacity",
+            "cn.origText",
+        ):
+            self.assertIn(token, script)
+        self.assertNotIn("if (mainSvg && activeSvgs.has(mainSvg)) return true;", script)
+
+        proc_idx = script.index("function processPlotlyContainer")
+        freeze_idx = script.index("if (performance.now() < themeFreezeUntil)", proc_idx)
+        active_idx = script.index("if (activeSvgs.has(svg))", proc_idx)
+        self.assertLess(freeze_idx, active_idx)
+
     def test_get_base_chart_layout(self):
         """Verify base Plotly layout dictionary uses centralized chart tokens."""
         layout = get_base_chart_layout(height=400)
@@ -120,7 +390,9 @@ class TestFrontendUIFoundation(unittest.TestCase):
         html_out = mock_markdown.call_args[0][0]
         self.assertIn("Total Jobs", html_out)
         self.assertIn("300", html_out)
+        self.assertIn('data-tp-target="300"', html_out)
         self.assertIn("4.0% remote", html_out)
+        self.assertIn('data-tp-target="4.0% remote"', html_out)
         self.assertIn("Tooltip &lt;info&gt;", html_out)
 
         mock_markdown.reset_mock()
@@ -244,6 +516,85 @@ class TestFrontendUIFoundation(unittest.TestCase):
             with patch("frontend.components.sidebar.st.session_state", dark_init_state):
                 render_sidebar(mock_client, is_healthy=True)
             self.assertTrue(dark_init_state[_THEME_TOGGLE_WIDGET_KEY])
+
+    def test_mobile_640px_stacking_and_spacer_cleanup_in_static_css(self):
+        """Verify get_static_css includes <= 640px column stacking and .tp-col-spacer hiding."""
+        static_css = get_static_css()
+        self.assertIn("@media (max-width: 640px)", static_css)
+        self.assertIn('div[data-testid="stHorizontalBlock"]:not(:has(.tp-brand)) > div[data-testid="stColumn"]', static_css)
+        self.assertIn("min-width: 100% !important;", static_css)
+        self.assertIn(".tp-col-spacer", static_css)
+        self.assertIn("display: none !important;", static_css)
+
+    def test_dark_mode_editorial_palette_avoids_blue_purple_slop(self):
+        """Verify Dark Mode uses Obsidian & Terracotta-Copper with zero blue/indigo/purple slop."""
+        from urllib.parse import unquote
+
+        self.assertEqual(DARK_THEME["ACCENT_PRIMARY"], "#C86446")
+        self.assertEqual(DARK_THEME["BG_APP"], "#09090B")
+
+        forbidden = (
+            "#3B82F6",
+            "#60A5FA",
+            "#6366F1",
+            "#8B5CF6",
+            "#93C5FD",
+            "#E0F2FE",
+            "#090D16",
+            "#172033",
+            "#111827",
+            "59, 130, 246",
+            "99, 102, 241",
+            "139, 92, 246",
+            "56, 189, 248",
+        )
+
+        dark_theme_text = "\n".join(DARK_THEME.values()).upper()
+        dark_vars_css = get_theme_vars_css("dark").upper()
+        static_css = get_static_css()
+        toggle_start = static_css.index('div[class*="st-key-_theme_toggle_switch"]')
+        toggle_end = static_css.index('label[data-tp-dragging="true"]', toggle_start)
+        toggle_dark_assets = unquote(static_css[toggle_start:toggle_end]).upper()
+
+        for literal in forbidden:
+            needle = literal.upper()
+            self.assertNotIn(needle, dark_theme_text, f"Unexpected {literal} in DARK_THEME")
+            self.assertNotIn(needle, dark_vars_css, f"Unexpected {literal} in dark vars CSS")
+            self.assertNotIn(needle, toggle_dark_assets, f"Unexpected {literal} in toggle dark assets")
+
+    def test_theme_toggle_radial_spill_view_transition(self):
+        """Verify View Transition CSS and radial spill controller hooks for theme toggling."""
+        static_css = get_static_css()
+        self.assertIn("::view-transition", static_css)
+        self.assertIn("::view-transition-old(root)", static_css)
+        self.assertIn("::view-transition-new(root)", static_css)
+        self.assertIn("mix-blend-mode: normal;", static_css)
+        self.assertIn("html.tp-theme-instant", static_css)
+        self.assertIn("transition: none !important;", static_css)
+        self.assertNotIn(DARK_THEME["BG_APP"], static_css)
+        self.assertNotIn(DARK_THEME["BG_CARD"], static_css)
+
+        drag_script = get_toggle_drag_script()
+        self.assertIn("startViewTransition", drag_script)
+        self.assertIn("clipPath", drag_script)
+        self.assertIn("::view-transition-new(root)", drag_script)
+        self.assertIn("tp-theme-instant", drag_script)
+        self.assertIn("pendingSpillOrigin", drag_script)
+        self.assertIn("waitForThemeApplied", drag_script)
+        self.assertIn('addEventListener("change"', drag_script)
+        align_start = drag_script.index("function arePlotsAlignedToScheme")
+        wait_start = drag_script.index("function waitForThemeApplied", align_start)
+        align_slice = drag_script[align_start:wait_start]
+        self.assertIn(":not(.slicetext)", align_slice)
+
+        wait_end = drag_script.index("function startThemeSpill", wait_start)
+        wait_slice = drag_script[wait_start:wait_end]
+        self.assertIn("setTimeout", wait_slice)
+        self.assertNotIn("requestAnimationFrame", wait_slice)
+
+        spill_end = drag_script.index("function endDrag", wait_end)
+        spill_slice = drag_script[wait_end:spill_end]
+        self.assertIn("spillAnim.cancel()", spill_slice)
 
 
 if __name__ == "__main__":

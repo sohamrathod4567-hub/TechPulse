@@ -41,7 +41,11 @@ class TestFrontendMarketOverview(unittest.TestCase):
     """Test suite for Market Overview view logic and data handling."""
 
     def setUp(self):
+        clear_market_overview_cache()
         self.mock_client = MagicMock(spec=TechPulseClient)
+
+    def tearDown(self):
+        clear_market_overview_cache()
 
     def test_fetch_overview_data_invokes_client(self):
         """Verify fetch_overview_data calls get_analytics_overview on client."""
@@ -192,6 +196,18 @@ class TestFrontendMarketOverview(unittest.TestCase):
         mock_info_card.assert_called_once()
         self.assertEqual(mock_info_card.call_args.kwargs["tone"], "warning")
         self.assertIn("unavailable", mock_info_card.call_args.kwargs["title"].lower())
+
+    def test_clear_market_overview_cache_clears_shared_location_overview_cache(self):
+        """Verify clear_market_overview_cache also invalidates location_intelligence overview cache."""
+        from frontend.views.location_intelligence import fetch_location_overview_data
+
+        self.mock_client.get_analytics_overview.return_value = {"total_jobs": 100, "jobs_with_location": 90}
+        fetch_location_overview_data(self.mock_client)
+        self.assertEqual(self.mock_client.get_analytics_overview.call_count, 1)
+
+        clear_market_overview_cache()
+        fetch_location_overview_data(self.mock_client)
+        self.assertEqual(self.mock_client.get_analytics_overview.call_count, 2)
 
 
 if __name__ == "__main__":

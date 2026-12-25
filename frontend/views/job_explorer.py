@@ -218,6 +218,7 @@ def _reset_job_filters() -> None:
     st.session_state["je_filter_remote"] = "All"
     st.session_state["je_current_page"] = 1
     st.session_state["je_last_filters"] = (None, None, None, None)
+    st.session_state["je_selected_job_id"] = None
 
 
 def render_search_filters() -> Tuple[Optional[str], Optional[str], Optional[str], Optional[bool]]:
@@ -263,7 +264,7 @@ def render_search_filters() -> Tuple[Optional[str], Optional[str], Optional[str]
                 key="je_filter_remote",
             )
         with col5:
-            st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+            st.markdown("<div class='tp-col-spacer' style='height: 28px;'></div>", unsafe_allow_html=True)
             st.button(
                 "Clear Filters",
                 key="btn_clear_job_filters",
@@ -342,7 +343,7 @@ def render_job_card(job: Dict[str, Any]) -> None:
         )
 
     with col_action:
-        st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
+        st.markdown("<div class='tp-col-spacer' style='height: 14px;'></div>", unsafe_allow_html=True)
         if job_id is not None and st.button(
             "View Details",
             key=f"btn_view_job_{job_id}",
@@ -508,9 +509,13 @@ def render_job_explorer(client: TechPulseClient) -> None:
     render_header()
 
     active_filters = render_search_filters()
+    prev_filters = st.session_state.get("je_last_filters")
+    if prev_filters is not None and active_filters != prev_filters:
+        st.session_state["je_selected_job_id"] = None
+
     current_page, updated_last_filters = apply_filter_change_reset(
         current_filters=active_filters,
-        last_filters=st.session_state.get("je_last_filters"),
+        last_filters=prev_filters,
         current_page=int(st.session_state.get("je_current_page", 1)),
     )
     st.session_state["je_current_page"] = current_page
@@ -553,6 +558,10 @@ def render_job_explorer(client: TechPulseClient) -> None:
         total_items=total_results,
         page_size=DEFAULT_PAGE_SIZE,
     )
+
+    if total_results > 0 and not jobs_list and pagination["page"] != current_page:
+        st.session_state["je_current_page"] = pagination["page"]
+        st.rerun()
 
     if total_results == 0 or not jobs_list:
         st.info(

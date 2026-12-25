@@ -49,7 +49,7 @@ logger = logging.getLogger("techpulse.frontend.views.skills_intelligence")
 
 
 @st.cache_data(ttl=300, show_spinner=False)
-def fetch_top_skills_data(_client: TechPulseClient, limit: int = 50) -> Dict[str, Any]:
+def fetch_top_skills_data(_client: TechPulseClient, limit: int = 100) -> Dict[str, Any]:
     """Retrieve top demanded technical skills with 5-minute caching."""
     return _client.get_top_skills(limit=limit)
 
@@ -309,7 +309,7 @@ def render_skills_intelligence(client: TechPulseClient) -> None:
 
     with st.spinner("Loading skills intelligence metrics..."):
         try:
-            skills_data = fetch_top_skills_data(client, limit=50)
+            skills_data = fetch_top_skills_data(client, limit=100)
         except (APIConnectionError, APIResponseError, TechPulseAPIError) as exc:
             skills_err = str(exc)
             logger.warning("Error fetching top skills: %s", exc)

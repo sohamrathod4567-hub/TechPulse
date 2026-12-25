@@ -323,6 +323,103 @@ class TestFrontendCharts(unittest.TestCase):
         company_texts = [ann.text for ann in charts[0].layout.annotations]
         self.assertTrue(any("&lt;HQ&gt;" in txt for txt in company_texts))
 
+    def test_charts_handle_explicit_none_fields_safely(self):
+        """Verify explicit None values in dict payloads do not raise TypeError."""
+        titles_fig = create_top_titles_chart([{"title": None, "job_count": None}])
+        self.assertEqual(len(titles_fig.data), 1)
+        self.assertEqual(list(titles_fig.data[0].x), [0])
+        self.assertEqual(list(titles_fig.data[0].customdata), ["Unknown"])
+
+        companies_fig = create_top_companies_chart([{"company_name": None, "job_count": None}])
+        self.assertEqual(len(companies_fig.data), 1)
+        self.assertEqual(list(companies_fig.data[0].x), [0])
+        self.assertEqual(list(companies_fig.data[0].customdata), ["Unknown"])
+
+        locs_fig = create_top_locations_chart([{"location": None, "job_count": None}])
+        self.assertEqual(len(locs_fig.data), 1)
+        self.assertEqual(list(locs_fig.data[0].x), [0])
+        self.assertEqual(list(locs_fig.data[0].customdata), ["Unknown"])
+
+        skills_fig = create_top_skills_chart([{"skill": None, "category": None, "job_count": None}])
+        self.assertEqual(len(skills_fig.data), 1)
+        self.assertEqual(list(skills_fig.data[0].x), [0])
+
+        cats_fig = create_skills_by_category_chart([
+            {"category": None, "skill_count": None, "total_job_associations": None, "unique_jobs": None}
+        ])
+        self.assertEqual(len(cats_fig.data), 3)
+
+        cov_fig = create_category_coverage_chart([
+            {"category": None, "skill_count": None, "total_job_associations": None, "unique_jobs": None}
+        ])
+        self.assertEqual(len(cov_fig.data), 1)
+
+        loc_skills_fig = create_skills_by_location_chart(
+            [{"skill": None, "category": None, "job_count": None}],
+            location_name="Paris",
+        )
+        self.assertEqual(len(loc_skills_fig.data), 1)
+
+        comp_fig = create_location_comparison_chart(
+            [{"skill": None, "count_a": None, "count_b": None}],
+            "Paris",
+            "Berlin",
+        )
+        self.assertEqual(len(comp_fig.data), 2)
+
+    def test_duplicate_truncated_labels_do_not_merge_bars_or_drop_annotations(self):
+        """Verify distinct rows with identical truncated labels keep separate bars and annotations."""
+        long_prefix = "Senior Principal Staff Platform Infrastructure "
+        titles = [
+            {"title": f"{long_prefix}Engineer Alpha", "job_count": 12},
+            {"title": f"{long_prefix}Engineer Beta", "job_count": 8},
+        ]
+        fig_titles = create_top_titles_chart(titles)
+        self.assertEqual(len(fig_titles.data[0].x), 2)
+        self.assertEqual(len(set(fig_titles.data[0].y)), 2)
+        self.assertEqual(len(fig_titles.layout.annotations), 2)
+
+        loc_prefix = "San Francisco Bay Area Metropolitan "
+        locs = [
+            {"location": f"{loc_prefix}North", "job_count": 20},
+            {"location": f"{loc_prefix}South", "job_count": 15},
+        ]
+        fig_locs = create_top_locations_chart(locs)
+        self.assertEqual(len(fig_locs.data[0].x), 2)
+        self.assertEqual(len(set(fig_locs.data[0].y)), 2)
+        self.assertEqual(len(fig_locs.layout.annotations), 2)
+
+    def test_empty_chart_and_comparison_hover_escaping(self):
+        """Verify HTML and Plotly template syntax are escaped in empty chart and comparison hover."""
+        empty_fig = create_empty_chart("<script>alert(1)</script>")
+        self.assertEqual(
+            empty_fig.layout.annotations[0].text,
+            "&lt;script&gt;alert(1)&lt;/script&gt;",
+        )
+
+        shared = [{"skill": "Python", "count_a": 10, "count_b": 5}]
+        comp_fig = create_location_comparison_chart(shared, "<b>Paris</b> %{x}", "Berlin & Co")
+        self.assertEqual(comp_fig.data[0].name, "<b>Paris</b> %{x}")
+        self.assertIn("&lt;b&gt;Paris&lt;/b&gt; &#37;{x}", comp_fig.data[0].hovertemplate)
+        self.assertIn("Berlin &amp; Co", comp_fig.data[1].hovertemplate)
+
+    def test_zero_count_axis_guards_and_remote_zero_total(self):
+        """Verify count x-axis guards prevent negative ticks and remote chart handles total_jobs=0."""
+        zero_fig = create_top_titles_chart([{"title": "Intern", "job_count": 0}])
+        self.assertEqual(zero_fig.layout.xaxis.rangemode, "nonnegative")
+        self.assertEqual(list(zero_fig.layout.xaxis.range), [0, 1])
+        self.assertEqual(zero_fig.layout.xaxis.dtick, 1)
+
+        large_fig = create_top_titles_chart([{"title": "Senior", "job_count": 25}])
+        self.assertEqual(large_fig.layout.xaxis.rangemode, "nonnegative")
+        self.assertIsNone(large_fig.layout.xaxis.dtick)
+
+        remote_zero = create_remote_distribution_chart(
+            {"total_jobs": 0, "remote_jobs": 2, "non_remote_jobs": 0, "unspecified_jobs": 0}
+        )
+        self.assertEqual(len(remote_zero.data), 0)
+        self.assertIn("No job listings available", remote_zero.layout.annotations[0].text)
+
 
 if __name__ == "__main__":
     unittest.main()

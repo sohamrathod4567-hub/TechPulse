@@ -75,6 +75,9 @@ def clear_market_overview_cache() -> None:
     fetch_remote_data.clear()
     fetch_top_titles_data.clear()
     fetch_top_companies_data.clear()
+    from frontend.views.location_intelligence import fetch_location_overview_data
+
+    fetch_location_overview_data.clear()
     logger.info("Market overview cache cleared by user.")
 
 
@@ -149,7 +152,7 @@ def render_kpi_cards(
             delta="Active hiring employers",
             help_text="Distinct companies with active listings.",
             icon="companies",
-            accent_color="#6366F1",
+            accent_color=ACCENT_PRIMARY,
         )
     with col4:
         render_kpi_card(
@@ -246,7 +249,7 @@ def render_market_summary(
             value=top_share_val,
             delta=top_share_delta,
             icon="companies",
-            accent_color="#6366F1",
+            accent_color=ACCENT_PRIMARY,
         )
     with r2_c2:
         render_kpi_card(

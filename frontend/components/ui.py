@@ -177,7 +177,7 @@ def render_page_header(
                 unsafe_allow_html=True,
             )
         with col_action:
-            st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
+            st.markdown("<div class='tp-col-spacer' style='height: 12px;'></div>", unsafe_allow_html=True)
             clicked = st.button(
                 action_label,
                 key=action_key,

@@ -9,7 +9,8 @@ errors gracefully with custom exception hierarchies.
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Optional
+import threading
+from typing import Any, Dict, List, Optional
 
 import requests
 
@@ -28,9 +29,6 @@ class TechPulseAPIError(Exception):
 
 class APIConnectionError(TechPulseAPIError):
     """Raised when the client cannot establish a connection to the backend service."""
-
-    pass
-
 
 class APIResponseError(TechPulseAPIError):
     """Raised when the backend returns a non-2xx HTTP status code or malformed response."""
@@ -57,9 +55,48 @@ class TechPulseClient:
             base_url: Optional override for the backend base URL. Defaults to configuration.
             timeout: Optional override for request timeout in seconds. Defaults to configuration.
         """
+        self._explicit_base_url = base_url is not None
         self.base_url = (base_url or get_api_base_url()).rstrip("/")
         self.timeout = timeout if timeout is not None else get_request_timeout()
-        self._session = requests.Session()
+        self._session_local = threading.local()
+        self._override_session: Optional[requests.Session] = None
+        self._created_sessions: List[requests.Session] = []
+        self._session_lock = threading.Lock()
+
+    @property
+    def _session(self) -> requests.Session:
+        """Return an override session or a thread-local requests.Session instance."""
+        if self._override_session is not None:
+            return self._override_session
+        session = getattr(self._session_local, "session", None)
+        if session is None:
+            session = requests.Session()
+            self._session_local.session = session
+            with self._session_lock:
+                self._created_sessions.append(session)
+        return session
+
+    @_session.setter
+    def _session(self, session: Optional[requests.Session]) -> None:
+        """Allow tests or callers to override the active requests.Session."""
+        self._override_session = session
+
+    def close(self) -> None:
+        """Close all HTTP sessions created or attached to this client."""
+        with self._session_lock:
+            sessions = list(self._created_sessions)
+            self._created_sessions.clear()
+        for session in sessions:
+            try:
+                session.close()
+            except Exception:
+                pass
+        if self._override_session is not None:
+            try:
+                self._override_session.close()
+            except Exception:
+                pass
+        self._session_local = threading.local()
 
     def get(
         self,
@@ -218,20 +255,18 @@ class TechPulseClient:
         remote: Optional[bool] = None,
     ) -> Dict[str, Any]:
         """Retrieve paginated and optionally filtered job listings."""
-        if offset is not None or any(v is not None for v in (title, company, location, remote)):
-            effective_offset = offset if offset is not None else skip
-            return self.get(
-                "/jobs",
-                params={
-                    "offset": effective_offset,
-                    "limit": limit,
-                    "title": title,
-                    "company": company,
-                    "location": location,
-                    "remote": remote,
-                },
-            )
-        return self.get("/jobs", params={"skip": skip, "limit": limit})
+        effective_offset = offset if offset is not None else skip
+        return self.get(
+            "/jobs",
+            params={
+                "offset": effective_offset,
+                "limit": limit,
+                "title": title,
+                "company": company,
+                "location": location,
+                "remote": remote,
+            },
+        )
 
     def get_job_by_id(self, job_id: int) -> Dict[str, Any]:
         """Retrieve a specific job listing by its ID."""
@@ -240,6 +275,7 @@ class TechPulseClient:
 
 # Reusable singleton client instance
 _default_client: Optional[TechPulseClient] = None
+_client_lock = threading.Lock()
 
 
 def get_api_client() -> TechPulseClient:
@@ -250,6 +286,11 @@ def get_api_client() -> TechPulseClient:
         TechPulseClient: Configured API client.
     """
     global _default_client
-    if _default_client is None:
-        _default_client = TechPulseClient()
-    return _default_client
+    with _client_lock:
+        resolved_url = get_api_base_url().rstrip("/")
+        if _default_client is None:
+            _default_client = TechPulseClient()
+        elif not _default_client._explicit_base_url and _default_client.base_url != resolved_url:
+            _default_client.close()
+            _default_client = TechPulseClient()
+        return _default_client

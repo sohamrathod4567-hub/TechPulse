@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import sys
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -64,6 +65,9 @@ class TestTechPulseClient(unittest.TestCase):
 
     def setUp(self):
         self.client = TechPulseClient(base_url="http://testbackend:8000", timeout=2.0)
+
+    def tearDown(self):
+        self.client.close()
 
     def test_get_successful_json(self):
         """Verify successful GET request parses and returns JSON data."""
@@ -200,15 +204,81 @@ class TestTechPulseClient(unittest.TestCase):
             mock_get.assert_called_with("/analytics/skills-by-location", params={"location": "Paris", "limit": 5})
 
             self.client.get_jobs(skip=10, limit=20)
-            mock_get.assert_called_with("/jobs", params={"skip": 10, "limit": 20})
+            mock_get.assert_called_with(
+                "/jobs",
+                params={
+                    "offset": 10,
+                    "limit": 20,
+                    "title": None,
+                    "company": None,
+                    "location": None,
+                    "remote": None,
+                },
+            )
 
             self.client.get_job_by_id(job_id=42)
             mock_get.assert_called_with("/jobs/42")
 
     def test_get_api_client_singleton(self):
         """Verify get_api_client returns a valid TechPulseClient instance."""
-        client = get_api_client()
-        self.assertIsInstance(client, TechPulseClient)
+        import frontend.api.client as client_mod
+
+        original_default = client_mod._default_client
+        client_mod._default_client = None
+        try:
+            client = get_api_client()
+            self.assertIsInstance(client, TechPulseClient)
+        finally:
+            if client_mod._default_client is not None:
+                client_mod._default_client.close()
+            client_mod._default_client = original_default
+
+    def test_session_thread_isolation_and_close(self):
+        """Verify each thread gets its own Session and close() closes all tracked sessions."""
+        client = TechPulseClient(base_url="http://testbackend:8000", timeout=2.0)
+        sessions = []
+
+        def worker():
+            sessions.append(client._session)
+
+        t1 = threading.Thread(target=worker)
+        t2 = threading.Thread(target=worker)
+        t1.start()
+        t2.start()
+        t1.join()
+        t2.join()
+
+        self.assertEqual(len(sessions), 2)
+        self.assertIsNot(sessions[0], sessions[1])
+        self.assertEqual(len(client._created_sessions), 2)
+
+        with (
+            patch.object(sessions[0], "close", wraps=sessions[0].close) as close_0,
+            patch.object(sessions[1], "close", wraps=sessions[1].close) as close_1,
+        ):
+            client.close()
+            close_0.assert_called_once()
+            close_1.assert_called_once()
+        self.assertEqual(len(client._created_sessions), 0)
+
+    def test_get_api_client_updates_on_env_change(self):
+        """Verify get_api_client recreates default client when TECHPULSE_API_URL changes."""
+        import frontend.api.client as client_mod
+
+        original_default = client_mod._default_client
+        client_mod._default_client = None
+        try:
+            with patch.dict(os.environ, {TECHPULSE_API_URL_ENV: "http://localhost:8001"}):
+                c1 = get_api_client()
+                self.assertEqual(c1.base_url, "http://localhost:8001")
+            with patch.dict(os.environ, {TECHPULSE_API_URL_ENV: "http://localhost:8002/"}):
+                c2 = get_api_client()
+                self.assertEqual(c2.base_url, "http://localhost:8002")
+                self.assertIsNot(c1, c2)
+        finally:
+            if client_mod._default_client is not None:
+                client_mod._default_client.close()
+            client_mod._default_client = original_default
 
 
 if __name__ == "__main__":
