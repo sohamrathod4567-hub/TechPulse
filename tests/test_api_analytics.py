@@ -80,9 +80,11 @@ class TestAnalyticsEndpoint(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        # Clean up dependency override
+        # Clean up dependency override and dispose engine
+        cls.client.close()
         app.dependency_overrides.clear()
         Base.metadata.drop_all(bind=cls.test_engine)
+        cls.test_engine.dispose()
 
     def setUp(self):
         # Clear jobs table before each test
@@ -1209,9 +1211,82 @@ class TestAnalyticsEndpoint(unittest.TestCase):
         self.assertEqual(res_locations.status_code, 200)
         self.assertEqual(res_locations.json()["total_locations"], 1)
 
+    def test_overview_unique_companies_excludes_blank_names(self):
+        """Verify overview unique_companies excludes empty and whitespace-only company names."""
+        with self.TestingSessionLocal() as session:
+            session.add_all([
+                Job(
+                    id=1,
+                    slug="valid-co",
+                    title="Engineer",
+                    company_name="Acme Corp",
+                    description="Desc",
+                    location="Berlin",
+                    remote=False,
+                    url="https://example.com/1",
+                    tags=[],
+                    job_types=[],
+                ),
+                Job(
+                    id=2,
+                    slug="empty-co",
+                    title="Engineer",
+                    company_name="",
+                    description="Desc",
+                    location="Berlin",
+                    remote=False,
+                    url="https://example.com/2",
+                    tags=[],
+                    job_types=[],
+                ),
+                Job(
+                    id=3,
+                    slug="ws-co",
+                    title="Engineer",
+                    company_name="   ",
+                    description="Desc",
+                    location="Berlin",
+                    remote=False,
+                    url="https://example.com/3",
+                    tags=[],
+                    job_types=[],
+                ),
+            ])
+            session.commit()
 
+        overview_res = self.client.get("/analytics/overview")
+        top_co_res = self.client.get("/analytics/top-companies")
+        self.assertEqual(overview_res.status_code, 200)
+        self.assertEqual(top_co_res.status_code, 200)
+        self.assertEqual(overview_res.json()["unique_companies"], 1)
+        self.assertEqual(
+            overview_res.json()["unique_companies"],
+            top_co_res.json()["total_companies"],
+        )
 
+    def test_sqlalchemy_error_returns_503(self):
+        """Verify SQLAlchemyError is handled cleanly and returns HTTP 503."""
+        from unittest.mock import MagicMock
+        from sqlalchemy.exc import OperationalError
 
+        failing_session = MagicMock()
+        failing_session.execute.side_effect = OperationalError("SELECT 1", {}, Exception("db down"))
+
+        original_override = app.dependency_overrides.get(get_db)
+        app.dependency_overrides[get_db] = lambda: failing_session
+        try:
+            with TestClient(app, raise_server_exceptions=False) as err_client:
+                res = err_client.get("/analytics/overview")
+                self.assertEqual(res.status_code, 503)
+                self.assertEqual(
+                    res.json(),
+                    {"detail": "Database service temporarily unavailable."},
+                )
+        finally:
+            if original_override is not None:
+                app.dependency_overrides[get_db] = original_override
+            else:
+                app.dependency_overrides.pop(get_db, None)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ Usage from command line:
 from __future__ import annotations
 
 import logging
+import math
 import os
 import sys
 from datetime import datetime
@@ -58,10 +59,28 @@ logger = logging.getLogger("techpulse.etl.job_collector")
 # ---------------------------------------------------------------------------
 # Configuration Constants
 # ---------------------------------------------------------------------------
+def _parse_timeout_seconds(raw_val: Optional[str], default: float = 15.0) -> float:
+    """Parse a positive finite timeout in seconds, falling back to default on invalid input."""
+    if raw_val is None or not str(raw_val).strip():
+        return default
+    try:
+        parsed = float(str(raw_val).strip())
+        if math.isfinite(parsed) and parsed > 0:
+            return parsed
+    except (TypeError, ValueError):
+        pass
+    logger.warning(
+        "Invalid REQUEST_TIMEOUT value '%s'. Falling back to default %.1fs.",
+        raw_val,
+        default,
+    )
+    return default
+
+
 ARBEITNOW_API_URL = os.getenv(
     "ARBEITNOW_API_URL", "https://www.arbeitnow.com/api/job-board-api"
 )
-DEFAULT_TIMEOUT_SECONDS = int(os.getenv("REQUEST_TIMEOUT", "15"))
+DEFAULT_TIMEOUT_SECONDS = _parse_timeout_seconds(os.getenv("REQUEST_TIMEOUT"))
 DEFAULT_RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
 
 # The 10 required fields to extract from each job listing
@@ -86,14 +105,14 @@ class JobCollector:
     Attributes:
         api_url (str): The target REST API endpoint URL.
         output_dir (Path): The directory path where collected CSV files will be stored.
-        timeout (int): Network request timeout in seconds.
+        timeout (float): Network request timeout in seconds.
     """
 
     def __init__(
         self,
         api_url: str = ARBEITNOW_API_URL,
         output_dir: Optional[Path] = None,
-        timeout: int = DEFAULT_TIMEOUT_SECONDS,
+        timeout: float = DEFAULT_TIMEOUT_SECONDS,
     ) -> None:
         """
         Initialize the JobCollector with API settings and destination directory.
@@ -144,7 +163,7 @@ class JobCollector:
             response.raise_for_status()
 
         except requests.exceptions.Timeout as exc:
-            logger.error("Request timed out after %d seconds: %s", self.timeout, exc)
+            logger.error("Request timed out after %s seconds: %s", self.timeout, exc)
             raise
         except requests.exceptions.ConnectionError as exc:
             logger.error("Network connection failed while reaching %s: %s", self.api_url, exc)
@@ -288,12 +307,23 @@ class JobCollector:
 
         destination_path = self.output_dir / target_filename
 
-        # If a custom filename was specified but already exists, protect historical data
+        # If target file already exists (explicit or same-second default), protect historical data
         if destination_path.exists():
             stem = destination_path.stem
             suffix = destination_path.suffix
-            protected_filename = f"{stem}_{timestamp_str}{suffix}"
-            destination_path = self.output_dir / protected_filename
+            if timestamp_str in stem:
+                counter = 1
+                while destination_path.exists():
+                    destination_path = self.output_dir / f"{stem}_{counter}{suffix}"
+                    counter += 1
+            else:
+                candidate = self.output_dir / f"{stem}_{timestamp_str}{suffix}"
+                if candidate.exists():
+                    counter = 1
+                    while candidate.exists():
+                        candidate = self.output_dir / f"{stem}_{timestamp_str}_{counter}{suffix}"
+                        counter += 1
+                destination_path = candidate
             logger.warning(
                 "Target file already existed. Protected existing data by writing to: %s",
                 destination_path.name,

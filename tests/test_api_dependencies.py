@@ -73,6 +73,18 @@ class TestApiDependencies(unittest.TestCase):
 
             mock_session.close.assert_called_once()
 
+    def test_lazy_initialization_does_not_call_get_engine_on_import(self):
+        """Verify reloading dependencies.py does not eagerly call get_engine()."""
+        import importlib
+        import techpulse.api.dependencies as deps_mod
+
+        try:
+            with patch("techpulse.database.connection.get_engine") as mock_get_engine:
+                importlib.reload(deps_mod)
+                mock_get_engine.assert_not_called()
+        finally:
+            importlib.reload(deps_mod)
+
     def test_live_session_query(self):
         """Verify that a session provided by get_db can query the PostgreSQL database."""
         db_gen = get_db()

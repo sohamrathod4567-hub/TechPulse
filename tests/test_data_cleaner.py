@@ -89,6 +89,38 @@ class TestDataCleaner(unittest.TestCase):
         self.assertEqual(summary["records_after"], 2)
         self.assertEqual(summary["records_removed"], 1)
 
+    def test_clean_html_text_preserves_escaped_entities_and_strips_scripts(self):
+        raw = (
+            "<style>.x{color:red}</style>"
+            "<script>alert('xss')</script>"
+            "<p>Use &lt;T&gt; &amp; generics</p>"
+        )
+        cleaned = clean_html_text(raw)
+        self.assertIn("Use <T> & generics", cleaned)
+        self.assertNotIn("alert", cleaned)
+        self.assertNotIn("color:red", cleaned)
+
+    def test_save_processed_data_avoids_same_second_collisions(self):
+        import tempfile
+        from unittest.mock import patch
+        from techpulse.etl.data_cleaner import save_processed_data
+
+        df = pd.DataFrame({"slug": ["a"], "title": ["Dev"], "company_name": ["Corp"]})
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_dir = Path(tmpdir)
+            with patch("techpulse.etl.data_cleaner.datetime") as mock_dt:
+                mock_dt.now.return_value.strftime.return_value = "20260101_120000"
+                p1 = save_processed_data(df, output_dir=out_dir)
+                p2 = save_processed_data(df, output_dir=out_dir)
+                p3 = save_processed_data(df, output_dir=out_dir, filename="custom.csv")
+                p4 = save_processed_data(df, output_dir=out_dir, filename="custom.csv")
+                p5 = save_processed_data(df, output_dir=out_dir, filename="custom.csv")
+
+            paths = [p1, p2, p3, p4, p5]
+            self.assertEqual(len({p.name for p in paths}), 5)
+            for p in paths:
+                self.assertTrue(p.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

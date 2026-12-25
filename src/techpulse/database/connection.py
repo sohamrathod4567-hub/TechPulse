@@ -18,7 +18,7 @@ Usage:
     # Use programmatically:
     from techpulse.database.connection import get_engine, test_connection
     engine = get_engine()
-    version = test_connection()python src/techpulse/database/connection.py
+    version = test_connection()
 """
 
 from __future__ import annotations
@@ -162,6 +162,8 @@ def get_engine(
     # Never log passwords: render_as_string(hide_password=True) guarantees masking
     safe_url_str = url.render_as_string(hide_password=True)
     logger.info("Initializing SQLAlchemy Engine for: %s", safe_url_str)
+
+    kwargs.setdefault("pool_pre_ping", True)
 
     new_engine = create_engine(
         url,

@@ -46,6 +46,8 @@ from techpulse.database.connection import get_engine
 from techpulse.database.models import Job
 
 DEFAULT_PROCESSED_DATA_DIR = PROJECT_ROOT / "data" / "processed"
+MAX_STRING_COLUMN_LENGTH = 255
+INSERT_BATCH_SIZE = 500
 
 # ---------------------------------------------------------------------------
 # Logging Configuration
@@ -61,6 +63,28 @@ logger = logging.getLogger("techpulse.etl.db_loader")
 # ---------------------------------------------------------------------------
 # Data Conversion and Validation Helpers
 # ---------------------------------------------------------------------------
+
+
+def _is_missing_value(val: Any) -> bool:
+    """Return True if val is None or a scalar missing value, ignoring container types."""
+    if val is None:
+        return True
+    if isinstance(val, (list, dict, tuple, set)):
+        return False
+    try:
+        return bool(pd.isna(val))
+    except (TypeError, ValueError):
+        return False
+
+
+def _clean_text(val: Any, max_len: Optional[int] = None) -> str:
+    """Convert a value to a trimmed string, returning '' when missing and truncating to max_len."""
+    if _is_missing_value(val):
+        return ""
+    cleaned = str(val).strip()
+    if max_len is not None and len(cleaned) > max_len:
+        cleaned = cleaned[:max_len]
+    return cleaned
 
 def parse_list_field(value: Any) -> List[str]:
     """
@@ -198,19 +222,21 @@ def validate_and_convert_row(row: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     Returns:
         Optional[Dict[str, Any]]: Cleaned dictionary ready for insertion, or None if invalid.
     """
-    slug = str(row.get("slug") or "").strip()
-    title = str(row.get("title") or "").strip()
-    company_name = str(row.get("company_name") or "").strip()
-    description = str(row.get("description") or "").strip()
-    url = str(row.get("url") or "").strip()
+    slug = _clean_text(row.get("slug"), MAX_STRING_COLUMN_LENGTH)
+    title = _clean_text(row.get("title"), MAX_STRING_COLUMN_LENGTH)
+    company_name = _clean_text(row.get("company_name"), MAX_STRING_COLUMN_LENGTH)
+    description = _clean_text(row.get("description"))
+    url = _clean_text(row.get("url"))
 
     # Validate essential non-empty fields
     if not (slug and title and company_name and description and url):
         return None
 
-    # Parse boolean remote
+    # Parse boolean remote (guard missing/NaN before numeric bool conversion)
     remote_raw = row.get("remote")
-    if isinstance(remote_raw, bool):
+    if _is_missing_value(remote_raw):
+        remote = False
+    elif isinstance(remote_raw, bool):
         remote = remote_raw
     elif isinstance(remote_raw, (int, float)):
         remote = bool(remote_raw)
@@ -220,12 +246,8 @@ def validate_and_convert_row(row: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         remote = False
 
     # Handle nullable location
-    location_raw = row.get("location")
-    if location_raw is None or pd.isna(location_raw):
-        location = None
-    else:
-        loc_clean = str(location_raw).strip()
-        location = loc_clean if loc_clean else None
+    loc_clean = _clean_text(row.get("location"), MAX_STRING_COLUMN_LENGTH)
+    location = loc_clean if loc_clean else None
 
     # Parse tags, job_types, and created_at
     tags = parse_list_field(row.get("tags"))
@@ -383,48 +405,52 @@ class DatabaseLoader:
             updated_count = 0
             skipped_count = 0
 
-            if conflict_strategy == "update":
-                # Construct PostgreSQL ON CONFLICT (slug) DO UPDATE
-                stmt = pg_insert(Job).values(records)
-                stmt = stmt.on_conflict_do_update(
-                    index_elements=["slug"],
-                    set_={
-                        "title": stmt.excluded.title,
-                        "company_name": stmt.excluded.company_name,
-                        "description": stmt.excluded.description,
-                        "location": stmt.excluded.location,
-                        "remote": stmt.excluded.remote,
-                        "url": stmt.excluded.url,
-                        "tags": stmt.excluded.tags,
-                        "job_types": stmt.excluded.job_types,
-                        "created_at": stmt.excluded.created_at,
-                        "updated_at": func.now(),
-                    },
-                ).returning(Job.id, Job.slug, text("(xmax = 0) AS is_inserted"))
-
-                results = conn.execute(stmt).fetchall()
-                for row in results:
-                    is_inserted = row[2]
-                    if is_inserted:
-                        inserted_count += 1
-                    else:
-                        updated_count += 1
-
-            elif conflict_strategy == "skip":
-                # Construct PostgreSQL ON CONFLICT (slug) DO NOTHING
-                stmt = pg_insert(Job).values(records)
-                stmt = stmt.on_conflict_do_nothing(
-                    index_elements=["slug"]
-                ).returning(Job.id, Job.slug)
-
-                results = conn.execute(stmt).fetchall()
-                inserted_count = len(results)
-                skipped_count = len(records) - inserted_count
-
-            else:
+            if conflict_strategy not in ("update", "skip"):
                 raise ValueError(
                     f"Unknown conflict strategy '{conflict_strategy}'. Expected 'update' or 'skip'."
                 )
+
+            for start_idx in range(0, len(records), INSERT_BATCH_SIZE):
+                chunk = records[start_idx : start_idx + INSERT_BATCH_SIZE]
+
+                if conflict_strategy == "update":
+                    # Construct PostgreSQL ON CONFLICT (slug) DO UPDATE
+                    stmt = pg_insert(Job).values(chunk)
+                    stmt = stmt.on_conflict_do_update(
+                        index_elements=["slug"],
+                        set_={
+                            "title": stmt.excluded.title,
+                            "company_name": stmt.excluded.company_name,
+                            "description": stmt.excluded.description,
+                            "location": stmt.excluded.location,
+                            "remote": stmt.excluded.remote,
+                            "url": stmt.excluded.url,
+                            "tags": stmt.excluded.tags,
+                            "job_types": stmt.excluded.job_types,
+                            "created_at": stmt.excluded.created_at,
+                            "updated_at": func.now(),
+                        },
+                    ).returning(Job.id, Job.slug, text("(xmax = 0) AS is_inserted"))
+
+                    results = conn.execute(stmt).fetchall()
+                    for row in results:
+                        is_inserted = row[2]
+                        if is_inserted:
+                            inserted_count += 1
+                        else:
+                            updated_count += 1
+
+                else:
+                    # Construct PostgreSQL ON CONFLICT (slug) DO NOTHING
+                    stmt = pg_insert(Job).values(chunk)
+                    stmt = stmt.on_conflict_do_nothing(
+                        index_elements=["slug"]
+                    ).returning(Job.id, Job.slug)
+
+                    results = conn.execute(stmt).fetchall()
+                    chunk_inserted = len(results)
+                    inserted_count += chunk_inserted
+                    skipped_count += len(chunk) - chunk_inserted
 
             logger.info(
                 "Database operation complete. Inserted: %d, Updated: %d, Skipped: %d",

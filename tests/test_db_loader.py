@@ -144,6 +144,82 @@ class TestDBLoaderConversions(unittest.TestCase):
         self.assertEqual(failed_count, 1)
         self.assertEqual([r["slug"] for r in valid_records], ["job-1", "job-2"])
 
+    def test_validate_and_convert_row_nan_fields_and_remote(self):
+        """Test NaN in required fields fails validation and NaN remote becomes False."""
+        nan_required = {
+            "slug": float("nan"),
+            "title": "Engineer",
+            "company_name": "Corp",
+            "description": "Desc",
+            "url": "https://example.com",
+        }
+        self.assertIsNone(validate_and_convert_row(nan_required))
+
+        nan_remote_row = {
+            "slug": "slug-nan-remote",
+            "title": "Engineer",
+            "company_name": "Corp",
+            "description": "Desc",
+            "url": "https://example.com",
+            "remote": float("nan"),
+        }
+        converted = validate_and_convert_row(nan_remote_row)
+        self.assertIsNotNone(converted)
+        self.assertFalse(converted["remote"])
+
+    def test_validate_and_convert_row_truncates_255_chars(self):
+        """Test slug, title, company_name, and location are truncated to 255 characters."""
+        long_str = "x" * 300
+        row = {
+            "slug": long_str,
+            "title": long_str,
+            "company_name": long_str,
+            "description": "d" * 400,
+            "location": long_str,
+            "url": "https://example.com/" + ("u" * 300),
+        }
+        converted = validate_and_convert_row(row)
+        self.assertIsNotNone(converted)
+        self.assertEqual(len(converted["slug"]), 255)
+        self.assertEqual(len(converted["title"]), 255)
+        self.assertEqual(len(converted["company_name"]), 255)
+        self.assertEqual(len(converted["location"]), 255)
+        self.assertEqual(len(converted["description"]), 400)
+        self.assertGreater(len(converted["url"]), 255)
+
+    def test_insert_records_chunks_over_500_rows(self):
+        """Test insert_records chunks records in batches of 500 inside one transaction."""
+        records = [
+            {
+                "slug": f"slug-{i}",
+                "title": "Dev",
+                "company_name": "Corp",
+                "description": "Desc",
+                "location": None,
+                "remote": False,
+                "url": f"https://example.com/{i}",
+                "tags": [],
+                "job_types": [],
+                "created_at": None,
+            }
+            for i in range(1205)
+        ]
+
+        mock_conn = MagicMock()
+        mock_result_500 = MagicMock()
+        mock_result_500.fetchall.return_value = [(i, f"slug-{i}", True) for i in range(500)]
+        mock_result_205 = MagicMock()
+        mock_result_205.fetchall.return_value = [(i, f"slug-{i}", True) for i in range(205)]
+        mock_conn.execute.side_effect = [mock_result_500, mock_result_500, mock_result_205]
+
+        loader = DatabaseLoader(engine=MagicMock())
+        counts = loader.insert_records(records, conflict_strategy="update", connection=mock_conn)
+
+        self.assertEqual(mock_conn.execute.call_count, 3)
+        self.assertEqual(counts["inserted"], 1205)
+        self.assertEqual(counts["updated"], 0)
+        self.assertEqual(counts["skipped"], 0)
+
 
 class TestDBLoaderDatabaseIntegration(unittest.TestCase):
     """Integration test suite executing transactional operations against PostgreSQL."""
@@ -151,6 +227,10 @@ class TestDBLoaderDatabaseIntegration(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.engine = get_engine()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.engine.dispose()
 
     def setUp(self):
         """Clean up any test records before each test."""

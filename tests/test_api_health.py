@@ -24,6 +24,11 @@ class TestHealthEndpoint(unittest.TestCase):
         """Initialize FastAPI TestClient."""
         cls.client = TestClient(app)
 
+    @classmethod
+    def tearDownClass(cls):
+        """Close FastAPI TestClient."""
+        cls.client.close()
+
     def test_health_check_status_code(self):
         """Verify that GET /health returns HTTP 200 OK."""
         response = self.client.get("/health")

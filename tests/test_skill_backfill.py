@@ -407,7 +407,33 @@ class TestSkillBackfill(unittest.TestCase):
 
         summary = metrics.format_summary()
         self.assertIn("TECHPULSE - SKILL DATABASE BACKFILL METRICS", summary)
+        self.assertIn("Associations Deleted          : 0", summary)
         self.assertIn("UNMATCHED SKILLS DETECTED     : TestSkill", summary)
+
+    def test_reconciles_stale_associations_on_updated_job_description(self) -> None:
+        """Verify stale job_skills associations are deleted when a job's skills change."""
+        job = self._create_job("Backend Engineer", "Python and Docker experience", slug="job-reconcile")
+        backfill = SkillBackfill(engine=self.engine)
+
+        metrics1 = backfill.run()
+        self.assertEqual(metrics1.associations_inserted, 2)
+        self.assertEqual(metrics1.associations_deleted, 0)
+
+        # Update job description: remove Docker, add FastAPI
+        job.description = "Python and FastAPI experience"
+        self.session.commit()
+
+        metrics2 = backfill.run()
+        self.assertEqual(metrics2.associations_inserted, 1)
+        self.assertEqual(metrics2.associations_existing, 1)
+        self.assertEqual(metrics2.associations_deleted, 1)
+
+        remaining_skills = self.session.execute(
+            select(Skill.name)
+            .join(JobSkill, Skill.id == JobSkill.skill_id)
+            .where(JobSkill.job_id == job.id)
+        ).scalars().all()
+        self.assertEqual(sorted(remaining_skills), ["FastAPI", "Python"])
 
 
 if __name__ == "__main__":

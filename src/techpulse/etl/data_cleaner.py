@@ -212,8 +212,13 @@ def clean_html_text(raw_html: Any) -> str:
     if not isinstance(raw_html, str) or not raw_html.strip():
         return ""
 
-    # 1. Unescape HTML entities
-    text = html.unescape(raw_html)
+    # 1. Remove <script> and <style> blocks completely before tag stripping
+    text = re.sub(
+        r"<(script|style)\b[^>]*>.*?</\1>",
+        "",
+        raw_html,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
 
     # 2. Convert break and block tags to line breaks
     text = re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
@@ -222,17 +227,20 @@ def clean_html_text(raw_html: Any) -> str:
     text = re.sub(r"</li>", "\n", text, flags=re.IGNORECASE)
     text = re.sub(r"</?(p|div|section|article|blockquote|tr)[^>]*>", "\n\n", text, flags=re.IGNORECASE)
 
-    # 3. Strip all remaining HTML tags
+    # 3. Strip all remaining HTML tags before unescaping entities so &lt;/&gt; text is preserved
     text = re.sub(r"<[^>]+>", "", text)
 
-    # 4. Clean up bullet points orphaned by nested tags like <li><p>
+    # 4. Unescape HTML entities
+    text = html.unescape(text)
+
+    # 5. Clean up bullet points orphaned by nested tags like <li><p>
     text = re.sub(r"•\s*\n\s*", "• ", text)
 
-    # 5. Normalize whitespace line by line
+    # 6. Normalize whitespace line by line
     cleaned_lines = [re.sub(r"[ \t]+", " ", line).strip() for line in text.splitlines()]
     text = "\n".join(cleaned_lines)
 
-    # 6. Collapse excessive blank lines (more than 2 consecutive newlines)
+    # 7. Collapse excessive blank lines (more than 2 consecutive newlines)
     text = re.sub(r"\n{3,}", "\n\n", text)
 
     return text.strip()
@@ -387,11 +395,23 @@ def save_processed_data(
     target_filename = filename or f"jobs_processed_{timestamp_str}.csv"
     destination_path = destination_dir / target_filename
 
-    # Protect existing files from accidental overwrite
-    if destination_path.exists() and filename:
+    # Protect existing files from accidental overwrite (including same-second collisions)
+    if destination_path.exists():
         stem = destination_path.stem
         suffix = destination_path.suffix
-        destination_path = destination_dir / f"{stem}_{timestamp_str}{suffix}"
+        if timestamp_str in stem:
+            counter = 1
+            while destination_path.exists():
+                destination_path = destination_dir / f"{stem}_{counter}{suffix}"
+                counter += 1
+        else:
+            candidate = destination_dir / f"{stem}_{timestamp_str}{suffix}"
+            if candidate.exists():
+                counter = 1
+                while candidate.exists():
+                    candidate = destination_dir / f"{stem}_{timestamp_str}_{counter}{suffix}"
+                    counter += 1
+            destination_path = candidate
         logger.warning("Target file existed. Preserved data by saving to: %s", destination_path.name)
 
     logger.info("Saving cleaned dataset (%d rows) to: %s", len(df), destination_path)

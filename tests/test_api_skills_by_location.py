@@ -70,6 +70,7 @@ class TestApiSkillsByLocation(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         """Clean up test engine and dependency overrides."""
+        cls.client.close()
         app.dependency_overrides.clear()
         Base.metadata.drop_all(bind=cls.test_engine)
         cls.test_engine.dispose()
@@ -362,12 +363,16 @@ class TestApiSkillsByLocation(unittest.TestCase):
         res_neg = self.client.get("/analytics/skills-by-location?location=Paris&limit=-5")
         self.assertEqual(res_neg.status_code, 422)
 
-        # Invalid limits: > 50
-        res_51 = self.client.get("/analytics/skills-by-location?location=Paris&limit=51")
-        self.assertEqual(res_51.status_code, 422)
-
+        # Valid boundary limit: 100
         res_100 = self.client.get("/analytics/skills-by-location?location=Paris&limit=100")
-        self.assertEqual(res_100.status_code, 422)
+        self.assertEqual(res_100.status_code, 200)
+
+        # Invalid limits: > 100
+        res_101 = self.client.get("/analytics/skills-by-location?location=Paris&limit=101")
+        self.assertEqual(res_101.status_code, 422)
+
+        res_200 = self.client.get("/analytics/skills-by-location?location=Paris&limit=200")
+        self.assertEqual(res_200.status_code, 422)
 
         # Non-integer limit
         res_abc = self.client.get("/analytics/skills-by-location?location=Paris&limit=abc")

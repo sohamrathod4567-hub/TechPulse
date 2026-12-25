@@ -39,6 +39,28 @@ class TestDatabaseConnection(unittest.TestCase):
         self.assertNotIn(url.password, rendered if url.password else "")
         self.assertIn("***", rendered)
 
+    def test_get_engine_sets_pool_pre_ping_true(self):
+        """Verify get_engine defaults pool_pre_ping=True on create_engine."""
+        from unittest.mock import MagicMock, patch
+        from sqlalchemy import URL
+
+        fake_url = URL.create(
+            drivername="postgresql+psycopg",
+            username="u",
+            password="p",
+            host="localhost",
+            port=5432,
+            database="db",
+        )
+        with (
+            patch("techpulse.database.connection.get_database_url", return_value=fake_url),
+            patch("techpulse.database.connection.create_engine", return_value=MagicMock()) as mock_ce,
+        ):
+            get_engine(force_new=True)
+            mock_ce.assert_called_once()
+            _, kwargs = mock_ce.call_args
+            self.assertTrue(kwargs.get("pool_pre_ping"))
+
     def test_database_connection_execution(self):
         # Execute test_connection against running PostgreSQL
         version = test_connection(raise_on_error=True)

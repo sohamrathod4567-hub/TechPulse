@@ -6,10 +6,13 @@ TechPulse job market intelligence platform and registers core system
 and resource endpoints.
 """
 
+import logging
 from typing import Dict, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Path, Query, status
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import and_, case, func, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from techpulse.api.dependencies import get_db
@@ -39,6 +42,28 @@ app = FastAPI(
     description="Job market intelligence platform",
     version="1.0.0",
 )
+
+logger = logging.getLogger("techpulse.api.main")
+
+
+def _escape_like(value: str) -> str:
+    """Escape SQL LIKE/ILIKE wildcard characters using backslash."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+@app.exception_handler(SQLAlchemyError)
+def sqlalchemy_exception_handler(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+    """Return HTTP 503 for database errors without exposing credentials."""
+    logger.error(
+        "Database error on %s %s: %s",
+        request.method,
+        request.url.path,
+        type(exc).__name__,
+    )
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={"detail": "Database service temporarily unavailable."},
+    )
 
 
 @app.get(
@@ -112,11 +137,14 @@ def list_jobs(
     # Build filter conditions
     conditions = []
     if title is not None and title.strip():
-        conditions.append(Job.title.ilike(f"%{title.strip()}%"))
+        cleaned_title = _escape_like(title.strip())
+        conditions.append(Job.title.ilike(f"%{cleaned_title}%", escape="\\"))
     if company is not None and company.strip():
-        conditions.append(Job.company_name.ilike(f"%{company.strip()}%"))
+        cleaned_company = _escape_like(company.strip())
+        conditions.append(Job.company_name.ilike(f"%{cleaned_company}%", escape="\\"))
     if location is not None and location.strip():
-        conditions.append(Job.location.ilike(f"%{location.strip()}%"))
+        cleaned_location = _escape_like(location.strip())
+        conditions.append(Job.location.ilike(f"%{cleaned_location}%", escape="\\"))
     if remote is not None:
         conditions.append(Job.remote == remote)
 
@@ -217,7 +245,19 @@ def get_analytics_overview(
                 )
             )
         ).label("jobs_with_location"),
-        func.count(func.distinct(Job.company_name)).label("unique_companies"),
+        func.count(
+            func.distinct(
+                case(
+                    (
+                        and_(
+                            Job.company_name.is_not(None),
+                            func.trim(Job.company_name) != "",
+                        ),
+                        Job.company_name,
+                    )
+                )
+            )
+        ).label("unique_companies"),
         func.count(
             func.distinct(
                 case(
@@ -484,8 +524,8 @@ def get_top_skills(
     limit: int = Query(
         default=10,
         ge=1,
-        le=50,
-        description="Maximum number of top technical skills to return (1-50)",
+        le=100,
+        description="Maximum number of top technical skills to return (1-100)",
     ),
     db: Session = Depends(get_db),
 ) -> TopSkillsResponse:
@@ -498,7 +538,7 @@ def get_top_skills(
         - Excludes skills with zero job associations.
         - Calculates total number of distinct skills with >= 1 job association independent of limit.
         - Sorts primarily by job_count descending, secondarily by skill name ascending.
-        - Limits result set within range [1, 50] (default 10).
+        - Limits result set within range [1, 100] (default 10).
         - Safely handles empty databases.
     """
     # 1. Total distinct skills with at least one job association (independent of limit)
@@ -623,8 +663,8 @@ def get_skills_by_location(
     limit: int = Query(
         default=10,
         ge=1,
-        le=50,
-        description="Maximum number of top skills to return (1-50)",
+        le=100,
+        description="Maximum number of top skills to return (1-100)",
     ),
     db: Session = Depends(get_db),
 ) -> SkillsByLocationResponse:

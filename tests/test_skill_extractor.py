@@ -348,6 +348,20 @@ class TestFalsePositivePrevention(unittest.TestCase):
         self.assertIn("Express.js", extract_skills("Node.js and Express.js backend"))
         self.assertIn("Express.js", extract_skills("Node/Express REST APIs"))
 
+    def test_vuejs_vs_french_vue(self) -> None:
+        """Verify French word 'Vue' does not trigger Vue.js while real Vue.js variants match."""
+        french_sentences = [
+            "Vue d'ensemble du poste et des responsabilités",
+            "Vue globale sur l'architecture système",
+        ]
+        for sentence in french_sentences:
+            with self.subTest(sentence=sentence):
+                self.assertNotIn("Vue.js", extract_skills(sentence))
+
+        self.assertIn("Vue.js", extract_skills("Frontend with Vue 3 and TypeScript"))
+        self.assertIn("Vue.js", extract_skills("Experience with Vue.js / VueJS"))
+        self.assertIn("Vue.js", extract_skills("React / Vue developer"))
+
     def test_r_vs_single_letters(self) -> None:
         """Verify single letter R in English and R&D do not trigger R language."""
         non_r_sentences = [

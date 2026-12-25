@@ -253,7 +253,7 @@ SKILL_TAXONOMY: Dict[str, SkillDefinition] = {
         category="Frontend",
         patterns=(
             re.compile(r"\b(?:vue[\s\-_]*\.?js|vuejs)\b", re.IGNORECASE),
-            re.compile(r"\bVue\s*(?:2|3|framework|developer|components?|store|cli)?\b"),
+            re.compile(r"\bVue\s*(?:2|3|framework|developer|components?|store|cli)\b"),
             re.compile(r"(?:\b(?:React|Angular)\s*[/,]\s*Vue\b|\bVue\s*[/,]\s*(?:React|Angular)\b)", re.IGNORECASE),
         ),
         aliases=("Vue", "VueJS", "Vuejs", "Vue 2", "Vue 3"),

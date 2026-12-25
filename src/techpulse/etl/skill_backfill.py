@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, delete, select, tuple_
 from sqlalchemy.orm import Session
 
 # ---------------------------------------------------------------------------
@@ -77,6 +77,7 @@ class BackfillMetrics:
     total_associations_identified: int = 0
     associations_inserted: int = 0
     associations_existing: int = 0
+    associations_deleted: int = 0
     distinct_skills_detected: int = 0
     unmatched_skills: List[str] = field(default_factory=list)
 
@@ -92,6 +93,7 @@ class BackfillMetrics:
             "total_associations_identified": self.total_associations_identified,
             "associations_inserted": self.associations_inserted,
             "associations_existing": self.associations_existing,
+            "associations_deleted": self.associations_deleted,
             "distinct_skills_detected": self.distinct_skills_detected,
             "unmatched_skills": list(self.unmatched_skills),
         }
@@ -113,6 +115,7 @@ class BackfillMetrics:
             f"Total Associations Identified : {self.total_associations_identified}",
             f"Associations Inserted         : {self.associations_inserted}",
             f"Associations Already Existing : {self.associations_existing}",
+            f"Associations Deleted          : {self.associations_deleted}",
             f"Distinct Skills Detected      : {self.distinct_skills_detected}",
         ]
         if self.unmatched_skills:
@@ -195,11 +198,12 @@ class SkillBackfill:
         logger.info(
             "Skill database backfill completed successfully. "
             "Skills: %d inserted, %d existing. "
-            "Associations: %d inserted, %d existing.",
+            "Associations: %d inserted, %d existing, %d deleted.",
             metrics.skills_inserted,
             metrics.skills_existing,
             metrics.associations_inserted,
             metrics.associations_existing,
+            metrics.associations_deleted,
         )
         return metrics
 
@@ -271,6 +275,7 @@ class SkillBackfill:
 
         distinct_skills: Set[str] = set()
         unmatched_skills: Set[str] = set()
+        desired_associations: Set[Tuple[int, int]] = set()
         associations_inserted = 0
         associations_existing = 0
 
@@ -303,6 +308,7 @@ class SkillBackfill:
                     continue
 
                 pair = (job.id, skill_obj.id)
+                desired_associations.add(pair)
                 if pair in existing_associations:
                     associations_existing += 1
                 else:
@@ -311,8 +317,22 @@ class SkillBackfill:
                     existing_associations.add(pair)
                     associations_inserted += 1
 
+        stale_associations = sorted(existing_associations - desired_associations)
+        associations_deleted = 0
+        if stale_associations:
+            chunk_size = 400
+            for idx in range(0, len(stale_associations), chunk_size):
+                chunk = stale_associations[idx : idx + chunk_size]
+                session.execute(
+                    delete(JobSkill).where(
+                        tuple_(JobSkill.job_id, JobSkill.skill_id).in_(chunk)
+                    )
+                )
+            associations_deleted = len(stale_associations)
+
         metrics.associations_inserted = associations_inserted
         metrics.associations_existing = associations_existing
+        metrics.associations_deleted = associations_deleted
         metrics.distinct_skills_detected = len(distinct_skills)
         metrics.unmatched_skills = sorted(list(unmatched_skills))
 
@@ -325,12 +345,13 @@ class SkillBackfill:
 
         logger.info(
             "Analyzed %d jobs: %d with detected skills, %d without. "
-            "Associations: %d inserted, %d already existing.",
+            "Associations: %d inserted, %d already existing, %d deleted.",
             metrics.total_jobs_analyzed,
             metrics.jobs_with_skills,
             metrics.jobs_without_skills,
             metrics.associations_inserted,
             metrics.associations_existing,
+            metrics.associations_deleted,
         )
 
 

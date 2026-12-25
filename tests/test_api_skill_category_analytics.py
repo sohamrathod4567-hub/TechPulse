@@ -70,6 +70,7 @@ class TestApiSkillCategoryAnalytics(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         """Clean up test engine and dependency overrides."""
+        cls.client.close()
         app.dependency_overrides.clear()
         Base.metadata.drop_all(bind=cls.test_engine)
         cls.test_engine.dispose()

@@ -56,9 +56,11 @@ class TestJobsEndpoint(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        # Clean up dependency override
+        # Clean up dependency override and dispose engine
+        cls.client.close()
         app.dependency_overrides.clear()
         Base.metadata.drop_all(bind=cls.test_engine)
+        cls.test_engine.dispose()
 
     def setUp(self):
         # Clear jobs table before each test
@@ -465,6 +467,48 @@ class TestJobsEndpoint(unittest.TestCase):
                     f"Expected 422 for invalid job_id='{invalid_id}', got {response.status_code}",
                 )
 
+
+
+    def test_list_jobs_escapes_like_wildcards(self):
+        """Verify % and _ in title/company/location filters are treated as literals, not SQL wildcards."""
+        with self.TestingSessionLocal() as session:
+            session.add_all([
+                Job(
+                    id=1,
+                    slug="literal-pct",
+                    title="100% Remote Python_Dev",
+                    company_name="A_B Corp",
+                    description="Literal wildcard test.",
+                    location="New_York",
+                    remote=True,
+                    url="https://example.com/1",
+                    tags=[],
+                    job_types=[],
+                ),
+                Job(
+                    id=2,
+                    slug="other-job",
+                    title="1000 Remote PythonXDev",
+                    company_name="AXB Corp",
+                    description="Should not match literal % or _.",
+                    location="NewXYork",
+                    remote=True,
+                    url="https://example.com/2",
+                    tags=[],
+                    job_types=[],
+                ),
+            ])
+            session.commit()
+
+        res_pct = self.client.get("/jobs", params={"title": "100%"})
+        self.assertEqual(res_pct.status_code, 200)
+        self.assertEqual(res_pct.json()["total"], 1)
+        self.assertEqual(res_pct.json()["jobs"][0]["slug"], "literal-pct")
+
+        res_underscore = self.client.get("/jobs", params={"company": "A_B", "location": "New_York"})
+        self.assertEqual(res_underscore.status_code, 200)
+        self.assertEqual(res_underscore.json()["total"], 1)
+        self.assertEqual(res_underscore.json()["jobs"][0]["slug"], "literal-pct")
 
 
 if __name__ == "__main__":
