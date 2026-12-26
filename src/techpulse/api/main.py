@@ -11,7 +11,7 @@ from typing import Dict, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import and_, case, func, select
+from sqlalchemy import and_, case, func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -73,13 +73,14 @@ def sqlalchemy_exception_handler(request: Request, exc: SQLAlchemyError) -> JSON
     summary="Service Health Check",
     tags=["System"],
 )
-def health_check() -> Dict[str, str]:
+def health_check(db: Session = Depends(get_db)) -> Dict[str, str]:
     """
-    Check the health status of the TechPulse API service.
+    Check the health status of the TechPulse API service and database connectivity.
 
     Returns:
-        Dict[str, str]: Service status and application name confirming the API is operational.
+        Dict[str, str]: Service status and application name confirming the API and database are operational.
     """
+    db.execute(text("SELECT 1"))
     return {
         "status": "healthy",
         "application": "TechPulse API",

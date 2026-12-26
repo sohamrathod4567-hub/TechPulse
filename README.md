@@ -27,6 +27,8 @@ Job Collection -> ETL Pipeline -> PostgreSQL -> FastAPI REST API -> Streamlit Da
 
 ## Dashboard Sections
 
+The Streamlit UI features a floating oval glass top navigation bar, dual Light / Obsidian Dark themes with a radial spill theme toggle, and a responsive layout for desktop, tablet, and mobile viewports:
+
 1. **Market Overview** (`frontend/views/market_overview.py`)
    - KPI cards for Total Jobs, Remote Jobs (with percentage), Companies, and Locations.
    - Interactive horizontal bar charts for Top 10 Job Titles and Top 10 Hiring Companies.
@@ -41,13 +43,14 @@ Job Collection -> ETL Pipeline -> PostgreSQL -> FastAPI REST API -> Streamlit Da
    - Searchable Location Explorer showing active skills, top 10 skills chart, and skill table per city.
    - Side-by-side Location Comparison highlighting shared skills, exclusive skills, and grouped demand charts.
 4. **Job Explorer** (`frontend/views/job_explorer.py`)
+   - Split-Pane Master–Detail layout for browsing listings alongside full job details.
    - Server-side search and filtering by Job Title, Company, Location, and Remote Work status (`All`, `Remote`, `Non-remote`).
    - Server-side pagination (20 listings per page) with **Previous** / **Next** controls.
    - Job detail inspection panel with full description, tags, job types, and validated original posting link.
 
 ## Available API Endpoints
 
-- `GET /health` — Backend service health check.
+- `GET /health` — Backend service health check verifying PostgreSQL connectivity (`200` healthy / `503` unavailable).
 - `GET /jobs` — Paginated and filtered job listings (`limit`, `offset`, `title`, `company`, `location`, `remote`).
 - `GET /jobs/{job_id}` — Detailed record for a single job listing.
 - `GET /analytics/overview` — Aggregate job, company, location, and remote counts.
@@ -71,7 +74,44 @@ Job Collection -> ETL Pipeline -> PostgreSQL -> FastAPI REST API -> Streamlit Da
    pip install -r requirements.txt
    ```
 3. **Configure environment variables**:
-   Ensure PostgreSQL is running and your database connection environment variables are configured in `.env`. Optionally override the frontend API URL with `TECHPULSE_API_URL` (defaults to `http://127.0.0.1:8000`).
+   Ensure PostgreSQL is running, then copy `.env.example` to `.env` and fill in your local credentials:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+### Environment Variables
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `DB_USER` | Yes | `postgres` | PostgreSQL username |
+| `DB_PASSWORD` | Yes | — | PostgreSQL password |
+| `DB_HOST` | Yes | `127.0.0.1` | PostgreSQL host |
+| `DB_PORT` | Yes | `5432` | PostgreSQL port |
+| `DB_NAME` | Yes | `techpulse` | PostgreSQL database name |
+| `ARBEITNOW_API_URL` | No | `https://www.arbeitnow.com/api/job-board-api` | Arbeitnow API endpoint override |
+| `REQUEST_TIMEOUT` | No | `15` | HTTP timeout (seconds) for ETL requests |
+| `TECHPULSE_API_URL` | No | `http://127.0.0.1:8000` | FastAPI base URL for the Streamlit client |
+
+## Database Initialization & ETL Pipeline
+
+Initialize the PostgreSQL schema:
+```powershell
+$env:PYTHONPATH='src'
+.venv\Scripts\python.exe -m techpulse.database.init_db
+```
+
+Run the end-to-end ETL pipeline (fetch, clean, load, and extract skills):
+```powershell
+$env:PYTHONPATH='src'
+.venv\Scripts\python.exe -m techpulse.etl.run_pipeline
+```
+
+Optional pipeline flags:
+- `--input-raw-csv <path>` — Load from a local raw CSV instead of fetching from the API.
+- `--conflict-strategy <update|skip>` — Control duplicate handling during database load.
+- `--no-filter-non-tech` — Disable filtering out non-technical job postings.
+- `--no-dedup-content` — Disable content-based deduplication.
+- `--skip-backfill` — Skip skill extraction backfill for existing jobs.
 
 ## Running the Application
 
@@ -98,7 +138,7 @@ $env:PYTHONPATH='src;.'
 Run the complete automated test suite using Python's `unittest` runner:
 
 ```powershell
-.venv\Scripts\python.exe -m unittest discover tests
+.venv\Scripts\python.exe -m unittest discover -s tests
 ```
 
 ## Planned Future Enhancements
