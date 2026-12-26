@@ -15,7 +15,10 @@ if str(SRC_DIR) not in sys.path:
 import pandas as pd
 
 from techpulse.etl.data_cleaner import (
+    DataCleaner,
     remove_duplicates,
+    remove_content_duplicates,
+    filter_non_tech_jobs,
     handle_missing_values,
     clean_html_text,
     convert_dates,
@@ -120,6 +123,118 @@ class TestDataCleaner(unittest.TestCase):
             self.assertEqual(len({p.name for p in paths}), 5)
             for p in paths:
                 self.assertTrue(p.exists())
+
+    def test_remove_content_duplicates(self):
+        df = pd.DataFrame({
+            "slug": ["s1", "s2", "s3"],
+            "title": ["  Backend Engineer ", "backend engineer", "Backend Engineer"],
+            "company_name": ["Acme GmbH", " acme gmbh ", "Acme GmbH"],
+            "location": ["Berlin", "berlin ", "Munich"],
+        })
+        cleaned, removed = remove_content_duplicates(df)
+        self.assertEqual(removed, 1)
+        self.assertListEqual(cleaned["slug"].tolist(), ["s1", "s3"])
+
+        # Empty DataFrame
+        empty_cleaned, empty_removed = remove_content_duplicates(df.iloc[0:0])
+        self.assertEqual(empty_removed, 0)
+        self.assertTrue(empty_cleaned.empty)
+
+        # Missing location column
+        df_no_loc = pd.DataFrame({
+            "slug": ["s1", "s2"],
+            "title": ["Data Engineer", "data engineer "],
+            "company_name": ["Corp", "corp"],
+        })
+        no_loc_cleaned, no_loc_removed = remove_content_duplicates(df_no_loc)
+        self.assertEqual(no_loc_removed, 1)
+        self.assertListEqual(no_loc_cleaned["slug"].tolist(), ["s1"])
+
+    def test_filter_non_tech_jobs(self):
+        df = pd.DataFrame({
+            "slug": ["placeholder", "sales-plain", "recruiter-plain", "sales-tech-hint", "recruiter-python", "swe"],
+            "title": [
+                "IT Support Specialist [STADT]",
+                "Account Executive",
+                "Technical Recruiter",
+                "IT Sales Engineer",
+                "Talent Acquisition Partner",
+                "Senior Software Engineer",
+            ],
+            "description": [
+                "Helpdesk in [CITY]",
+                "Drive B2B revenue and manage client accounts.",
+                "Source candidates and manage interviews.",
+                "Work with enterprise customers on cloud architecture.",
+                "Hiring engineers working with Python and PostgreSQL.",
+                "Build backend services.",
+            ],
+        })
+        cleaned, dropped = filter_non_tech_jobs(df)
+        self.assertEqual(dropped, 3)
+        self.assertListEqual(
+            cleaned["slug"].tolist(),
+            ["sales-tech-hint", "recruiter-python", "swe"],
+        )
+
+    def test_data_cleaner_run_optional_flags_and_backwards_compatibility(self):
+        import tempfile
+
+        raw_df = pd.DataFrame({
+            "slug": ["s1", "s2", "s3", "s4"],
+            "title": [
+                "Backend Developer",
+                "backend developer",
+                "Account Executive",
+                "Software Engineer",
+            ],
+            "company_name": ["Acme", "Acme", "Acme", "Beta"],
+            "location": ["Berlin", "berlin", "Berlin", "Munich"],
+            "description": [
+                "<p>Python and FastAPI</p>",
+                "<p>Python and FastAPI</p>",
+                "<p>Outbound sales calls</p>",
+                "<p>Build APIs</p>",
+            ],
+            "created_at": [1795429844, 1795429844, 1795429844, 1795429844],
+            "tags": ["[]", "[]", "[]", "[]"],
+            "job_types": ["[]", "[]", "[]", "[]"],
+        })
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_path = Path(tmpdir)
+            raw_csv = tmp_path / "raw.csv"
+            raw_df.to_csv(raw_csv, index=False)
+
+            cleaner = DataCleaner(raw_dir=tmp_path, processed_dir=tmp_path / "out")
+
+            # Default flags preserve existing behavior (no content dedup / non-tech filtering)
+            _, default_summary = cleaner.run(input_file=raw_csv, output_filename="default.csv")
+            self.assertEqual(default_summary["records_after"], 4)
+            self.assertEqual(default_summary["content_duplicates_removed"], 0)
+            self.assertEqual(default_summary["non_tech_removed"], 0)
+
+            # Enabled flags deduplicate content and filter non-tech roles
+            _, filtered_summary = cleaner.run(
+                input_file=raw_csv,
+                output_filename="filtered.csv",
+                filter_non_tech=True,
+                deduplicate_content=True,
+            )
+            self.assertEqual(filtered_summary["records_after"], 2)
+            self.assertEqual(filtered_summary["content_duplicates_removed"], 1)
+            self.assertEqual(filtered_summary["non_tech_removed"], 1)
+
+    def test_is_tech_or_relevant_job_uppercase_it_vs_lowercase_it(self):
+        """Verify lowercase 'it' in non-tech titles is dropped while uppercase 'IT' is kept."""
+        from src.techpulse.etl.data_cleaner import _is_tech_or_relevant_job
+
+        self.assertFalse(
+            _is_tech_or_relevant_job("Make it happen - Sales Representative", "Outbound calls")
+        )
+        self.assertTrue(
+            _is_tech_or_relevant_job("IT Sales Representative", "Outbound calls")
+        )
 
 
 if __name__ == "__main__":

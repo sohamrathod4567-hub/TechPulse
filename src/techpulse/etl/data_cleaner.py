@@ -38,8 +38,21 @@ SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from techpulse.etl.skill_extractor import extract_skills
+
 DEFAULT_RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
 DEFAULT_PROCESSED_DATA_DIR = PROJECT_ROOT / "data" / "processed"
+
+PLACEHOLDER_TITLE_RE = re.compile(r"\[(?:stadt|city|ort|location)\]", re.IGNORECASE)
+NON_TECH_TITLE_RE = re.compile(
+    r"\b(?:sales representative|account executive|account development representative|sdr|bdr|sales associate|sales consultant|sales operations|vertrieb|recruiter|talent acquisition|human resources|hr manager|hr generalist|office manager|payroll|buchhaltung|accountant|legal counsel|copywriter|content writer|customer support|customer success)\b",
+    re.IGNORECASE,
+)
+TECH_TITLE_HINT_RE = re.compile(
+    r"\b(?:software|developer|engineer|devops|sre|data|analytics|machine learning|ai|ml|cloud|architect|security|cyber|sysadmin|linux|kubernetes|docker|qa|test|frontend|backend|fullstack|full-stack|mobile|ios|android|python|java|javascript|typescript|sql|database|product manager|platform|infrastructure|network)\b",
+    re.IGNORECASE,
+)
+UPPER_IT_ACRONYM_RE = re.compile(r"\bIT\b")
 
 # ---------------------------------------------------------------------------
 # Logging Configuration
@@ -332,6 +345,105 @@ def standardize_text(df: pd.DataFrame) -> pd.DataFrame:
     return df_cleaned
 
 
+def remove_content_duplicates(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
+    """
+    Remove duplicate job postings based on normalized (title, company_name, location).
+
+    Args:
+        df: Input DataFrame.
+
+    Returns:
+        Tuple[pd.DataFrame, int]: Deduplicated DataFrame and count of removed rows.
+    """
+    if df.empty or not {"title", "company_name"}.issubset(df.columns):
+        return df.copy(), 0
+
+    norm_title = df["title"].fillna("").astype(str).str.strip().str.lower()
+    norm_company = df["company_name"].fillna("").astype(str).str.strip().str.lower()
+    if "location" in df.columns:
+        norm_location = df["location"].fillna("").astype(str).str.strip().str.lower()
+    else:
+        norm_location = pd.Series("", index=df.index, dtype="object")
+
+    keys = pd.DataFrame(
+        {"title": norm_title, "company_name": norm_company, "location": norm_location},
+        index=df.index,
+    )
+    dup_mask = keys.duplicated(keep="first")
+    removed_count = int(dup_mask.sum())
+
+    if removed_count > 0:
+        df_cleaned = df.loc[~dup_mask].copy()
+        logger.info(
+            "Removed %d content-duplicate record(s) based on (title, company_name, location). Rows: %d -> %d",
+            removed_count,
+            len(df),
+            len(df_cleaned),
+        )
+        return df_cleaned, removed_count
+
+    logger.info("No content-duplicate records found.")
+    return df.copy(), 0
+
+
+def _is_tech_or_relevant_job(title: str, description: str) -> bool:
+    """Return True if a job listing should be kept under conservative non-tech filtering."""
+    if PLACEHOLDER_TITLE_RE.search(title):
+        return False
+
+    if NON_TECH_TITLE_RE.search(title):
+        if TECH_TITLE_HINT_RE.search(title) or UPPER_IT_ACRONYM_RE.search(title):
+            return True
+        if extract_skills(f"{title}\n{description}"):
+            return True
+        return False
+
+    return True
+
+
+def filter_non_tech_jobs(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
+    """
+    Conservatively filter out placeholder and clearly non-technical job postings.
+
+    Args:
+        df: Input DataFrame.
+
+    Returns:
+        Tuple[pd.DataFrame, int]: Filtered DataFrame and count of dropped rows.
+    """
+    if df.empty:
+        return df.copy(), 0
+
+    titles = (
+        df["title"]
+        if "title" in df.columns
+        else pd.Series([""] * len(df), index=df.index)
+    )
+    descriptions = (
+        df["description"]
+        if "description" in df.columns
+        else pd.Series([""] * len(df), index=df.index)
+    )
+
+    keep_flags: List[bool] = []
+    for raw_title, raw_desc in zip(titles, descriptions):
+        title = "" if pd.isna(raw_title) else str(raw_title)
+        description = "" if pd.isna(raw_desc) else str(raw_desc)
+        keep_flags.append(_is_tech_or_relevant_job(title, description))
+
+    keep_mask = pd.Series(keep_flags, index=df.index, dtype=bool)
+    dropped_count = int((~keep_mask).sum())
+    df_cleaned = df.loc[keep_mask].copy()
+
+    logger.info(
+        "Filtered out %d non-tech or placeholder job listing(s). Rows: %d -> %d",
+        dropped_count,
+        len(df),
+        len(df_cleaned),
+    )
+    return df_cleaned, dropped_count
+
+
 def validate_data(df_before: pd.DataFrame, df_after: pd.DataFrame) -> Dict[str, Any]:
     """
     Validate the transformed dataset against the initial raw dataset and report metrics.
@@ -362,7 +474,8 @@ def validate_data(df_before: pd.DataFrame, df_after: pd.DataFrame) -> Dict[str, 
     logger.info("Missing values summary after cleaning:")
     for column, count in missing_after.items():
         if count > 0:
-            logger.info("  - %s: %d missing (%.1f%%)", column, count, (count / records_after) * 100)
+            pct = (count / records_after) * 100 if records_after else 0.0
+            logger.info("  - %s: %d missing (%.1f%%)", column, count, pct)
         else:
             logger.info("  - %s: 0 missing", column)
 
@@ -457,6 +570,8 @@ class DataCleaner:
         self,
         input_file: Optional[Path] = None,
         output_filename: Optional[str] = None,
+        filter_non_tech: bool = False,
+        deduplicate_content: bool = False,
     ) -> Tuple[Path, Dict[str, Any]]:
         """
         Execute the full data cleaning workflow:
@@ -467,12 +582,16 @@ class DataCleaner:
             5. Clean HTML descriptions
             6. Convert dates
             7. Standardize text
-            8. Validate cleaned data
-            9. Save processed CSV
+            8. Optionally deduplicate by content (title, company_name, location)
+            9. Optionally filter out non-tech / placeholder listings
+            10. Validate cleaned data
+            11. Save processed CSV
 
         Args:
             input_file: Optional path to a specific raw CSV file.
             output_filename: Optional custom filename for processed CSV.
+            filter_non_tech: If True, filter out non-tech and placeholder listings.
+            deduplicate_content: If True, remove content duplicates.
 
         Returns:
             Tuple[Path, Dict[str, Any]]: Path to the created CSV and validation summary.
@@ -500,10 +619,22 @@ class DataCleaner:
         # Step 7: Standardize text
         df = standardize_text(df)
 
-        # Step 8: Validate transformed data
-        validation_report = validate_data(df_raw, df)
+        # Step 8: Optional content deduplication
+        content_duplicates_removed = 0
+        if deduplicate_content:
+            df, content_duplicates_removed = remove_content_duplicates(df)
 
-        # Step 9: Save processed CSV
+        # Step 9: Optional non-tech / placeholder filtering
+        non_tech_removed = 0
+        if filter_non_tech:
+            df, non_tech_removed = filter_non_tech_jobs(df)
+
+        # Step 10: Validate transformed data
+        validation_report = validate_data(df_raw, df)
+        validation_report["content_duplicates_removed"] = content_duplicates_removed
+        validation_report["non_tech_removed"] = non_tech_removed
+
+        # Step 11: Save processed CSV
         processed_file_path = save_processed_data(
             df,
             output_dir=self.processed_dir,
@@ -518,6 +649,8 @@ def clean_jobs(
     input_file: Optional[Path] = None,
     output_dir: Optional[Path] = None,
     filename: Optional[str] = None,
+    filter_non_tech: bool = False,
+    deduplicate_content: bool = False,
 ) -> Tuple[Path, Dict[str, Any]]:
     """
     Convenience function to run the full job data cleaning pipeline.
@@ -526,12 +659,19 @@ def clean_jobs(
         input_file: Optional explicit raw CSV file path.
         output_dir: Optional explicit processed directory.
         filename: Optional explicit output CSV filename.
+        filter_non_tech: If True, filter out non-tech and placeholder listings.
+        deduplicate_content: If True, remove content duplicates.
 
     Returns:
         Tuple[Path, Dict[str, Any]]: Saved CSV file path and validation summary.
     """
     cleaner = DataCleaner(processed_dir=output_dir)
-    return cleaner.run(input_file=input_file, output_filename=filename)
+    return cleaner.run(
+        input_file=input_file,
+        output_filename=filename,
+        filter_non_tech=filter_non_tech,
+        deduplicate_content=deduplicate_content,
+    )
 
 
 def main() -> None:
