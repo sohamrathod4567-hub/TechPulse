@@ -28,6 +28,7 @@ from frontend.components import (
 )
 from frontend.components.sidebar import (
     _THEME_TOGGLE_WIDGET_KEY,
+    _on_nav_select,
     _on_theme_toggle_change,
 )
 from frontend.styles import (
@@ -321,12 +322,14 @@ class TestFrontendUIFoundation(unittest.TestCase):
         self.assertIn("border: none !important;", static_css)
         self.assertIn("border-radius: 999px !important;", static_css)
         self.assertIn("backdrop-filter:", static_css)
-        self.assertIn("#tp-nav-glide-pill", static_css)
+        self.assertNotIn("#tp-nav-glide-pill", static_css)
         self.assertIn(".tp-page-leaving", static_css)
 
         script = get_entrance_animation_script()
-        self.assertIn("tp-nav-glide-pill", script)
-        self.assertIn("setPageLeaving", script)
+        self.assertIn("scheduleScan", script)
+        self.assertNotIn("startNavGlide", script)
+        attr_filter_idx = script.index("attributeFilter:")
+        self.assertNotIn('"transform"', script[attr_filter_idx:attr_filter_idx + 120])
         self.assertIn("easeGentle", script)
         self.assertIn("Math.cos", script)
         self.assertIn("revealedBlocks", script)
@@ -356,7 +359,7 @@ class TestFrontendUIFoundation(unittest.TestCase):
             "expectedPaths",
             "expectedTexts",
             "ownNodes",
-            '"d", "transform"',
+            '"hidden", "aria-hidden", "data-tp-target"',
             "_fullLayout",
             "ArrayBuffer.isView",
             "sl.origOpacity",
@@ -477,7 +480,11 @@ class TestFrontendUIFoundation(unittest.TestCase):
         self.assertEqual(mock_button.call_count, 4)
         # Active nav uses type="primary", remaining nav buttons use type="secondary"
         self.assertEqual(mock_button.call_args_list[0].kwargs["type"], "primary")
+        self.assertEqual(mock_button.call_args_list[0].kwargs["on_click"], _on_nav_select)
+        self.assertEqual(mock_button.call_args_list[0].kwargs["args"], ("Market Overview",))
         self.assertEqual(mock_button.call_args_list[1].kwargs["type"], "secondary")
+        self.assertEqual(mock_button.call_args_list[1].kwargs["on_click"], _on_nav_select)
+        self.assertEqual(mock_button.call_args_list[1].kwargs["args"], ("Skills Intelligence",))
         mock_toggle.assert_called_once_with(
             "Dark theme",
             key=_THEME_TOGGLE_WIDGET_KEY,
@@ -526,6 +533,15 @@ class TestFrontendUIFoundation(unittest.TestCase):
         self.assertIn(".tp-col-spacer", static_css)
         self.assertIn("display: none !important;", static_css)
 
+    def test_responsive_breakpoints_header_and_kpi_grid(self):
+        """Verify 900px 2-row header, 640px 2x2 KPI grid, and 560px 2x2 nav pills."""
+        static_css = get_static_css()
+        self.assertIn("@media (max-width: 900px)", static_css)
+        self.assertIn("@media (max-width: 560px)", static_css)
+        self.assertIn("order: 2", static_css)
+        self.assertIn("calc(50% - 4px)", static_css)
+        self.assertIn("calc(50% - 3px)", static_css)
+
     def test_dark_mode_editorial_palette_avoids_blue_purple_slop(self):
         """Verify Dark Mode uses Obsidian & Terracotta-Copper with zero blue/indigo/purple slop."""
         from urllib.parse import unquote
@@ -568,6 +584,8 @@ class TestFrontendUIFoundation(unittest.TestCase):
         self.assertIn("::view-transition", static_css)
         self.assertIn("::view-transition-old(root)", static_css)
         self.assertIn("::view-transition-new(root)", static_css)
+        self.assertIn("will-change: clip-path, opacity;", static_css)
+        self.assertIn(".tp-origin-ripple", static_css)
         self.assertIn("mix-blend-mode: normal;", static_css)
         self.assertIn("html.tp-theme-instant", static_css)
         self.assertIn("transition: none !important;", static_css)
@@ -580,21 +598,98 @@ class TestFrontendUIFoundation(unittest.TestCase):
         self.assertIn("::view-transition-new(root)", drag_script)
         self.assertIn("tp-theme-instant", drag_script)
         self.assertIn("pendingSpillOrigin", drag_script)
-        self.assertIn("waitForThemeApplied", drag_script)
+        self.assertIn("applyClientTheme", drag_script)
+        self.assertIn("textWrites", drag_script)
+        self.assertIn("shapeWrites", drag_script)
+        self.assertIn("scheduleThemeInlineCleanup", drag_script)
+        self.assertIn("THEME_VARS", drag_script)
+        self.assertIn("CHART_SWAPS", drag_script)
         self.assertIn('addEventListener("change"', drag_script)
-        align_start = drag_script.index("function arePlotsAlignedToScheme")
-        wait_start = drag_script.index("function waitForThemeApplied", align_start)
-        align_slice = drag_script[align_start:wait_start]
-        self.assertIn(":not(.slicetext)", align_slice)
 
-        wait_end = drag_script.index("function startThemeSpill", wait_start)
-        wait_slice = drag_script[wait_start:wait_end]
-        self.assertIn("setTimeout", wait_slice)
-        self.assertNotIn("requestAnimationFrame", wait_slice)
-
-        spill_end = drag_script.index("function endDrag", wait_end)
-        spill_slice = drag_script[wait_end:spill_end]
+        spill_start = drag_script.index("function startThemeSpill")
+        spill_end = drag_script.index("function waitForPageApplied", spill_start)
+        spill_slice = drag_script[spill_start:spill_end]
+        self.assertNotIn("async", spill_slice)
+        self.assertNotIn("await", spill_slice)
+        self.assertIn("duration: 620", spill_slice)
+        self.assertIn("cubic-bezier(0.32, 0.72, 0.25, 1)", spill_slice)
         self.assertIn("spillAnim.cancel()", spill_slice)
+        self.assertIn("emitOriginRipple", spill_slice)
+
+    def test_nav_buttons_radial_spill_view_transition(self):
+        """Verify top navigation buttons use non-blocking ripple + leave/reveal transitions."""
+        drag_script = get_toggle_drag_script()
+        self.assertIn("NAV_BTN_SEL", drag_script)
+        self.assertIn("st-key-nav_btn_", drag_script)
+        self.assertIn("tp-page-leaving", drag_script)
+        self.assertIn("tp-nav-pending", drag_script)
+        self.assertIn("emitOriginRipple", drag_script)
+        self.assertIn("waitForPageApplied", drag_script)
+
+        page_start = drag_script.index("function waitForPageApplied")
+        page_end = drag_script.index("function endDrag", page_start)
+        page_slice = drag_script[page_start:page_end]
+        self.assertIn("setTimeout", page_slice)
+        self.assertNotIn("requestAnimationFrame", page_slice)
+        self.assertIn(".tp-page-title", page_slice)
+        self.assertIn("data-test-script-state", page_slice)
+        self.assertIn("data-stale", page_slice)
+        self.assertIn("Most Demanded Skills", page_slice)
+
+        nav_click_start = drag_script.index("const btn = e.target && e.target.closest ? e.target.closest(NAV_BTN_SEL)")
+        nav_click_slice = drag_script[nav_click_start:]
+        self.assertNotIn("startViewTransition", nav_click_slice)
+        self.assertNotIn("startRadialSpill", nav_click_slice)
+
+    def test_audit_bug_regressions(self):
+        """Verify regressions for theme cleanup, rapid nav cancel, donut contrast, disconnected state, afterplot, and initial reveal."""
+        import inspect
+        from frontend.app import render_disconnected_state
+
+        drag_script = get_toggle_drag_script()
+        cleanup_start = drag_script.index("function scheduleThemeInlineCleanup")
+        cleanup_end = drag_script.index("function emitOriginRipple", cleanup_start)
+        cleanup_slice = drag_script[cleanup_start:cleanup_end]
+        timeout_branch = cleanup_slice[cleanup_slice.index("now - startAt >= 4000"):]
+        self.assertNotIn("clearInlineVars()", timeout_branch)
+
+        self.assertIn("pendingNavTitle", drag_script)
+        nav_click_start = drag_script.index("const btn = e.target && e.target.closest ? e.target.closest(NAV_BTN_SEL)")
+        nav_click_slice = drag_script[nav_click_start:]
+        same_tab_slice = nav_click_slice[
+            nav_click_slice.index("if (targetTitle === currentTitle)"):
+            nav_click_slice.index("const rect = btn.getBoundingClientRect()")
+        ]
+        self.assertIn("clearTimeout(navPollTimer)", same_tab_slice)
+
+        self.assertIn("DONUT_NON_REMOTE", LIGHT_THEME)
+        self.assertIn("DONUT_NON_REMOTE", DARK_THEME)
+        self.assertNotEqual(LIGHT_THEME["DONUT_NON_REMOTE"], LIGHT_THEME["CHART_BAR_PRIMARY"])
+        self.assertNotEqual(DARK_THEME["DONUT_NON_REMOTE"], DARK_THEME["BORDER_DEFAULT"])
+        self.assertIn("rgb(39, 39, 43)", drag_script)
+
+        page_start = drag_script.index("function waitForPageApplied")
+        page_end = drag_script.index("function endDrag", page_start)
+        page_slice = drag_script[page_start:page_end]
+        self.assertIn(".tp-disconnected-state", page_slice)
+        self.assertIn('[data-testid="stAlert"]', page_slice)
+
+        entrance_script = get_entrance_animation_script()
+        self.assertIn("plotly_afterplot", entrance_script)
+        self.assertIn("const isInitialLoad = lastPage === \"\";", entrance_script)
+        self.assertIn("isInitialLoad ? performance.now() + 900 : 0", entrance_script)
+
+        disconnected_src = inspect.getsource(render_disconnected_state)
+        self.assertIn("tp-disconnected-state", disconnected_src)
+        self.assertIn("var(--tp-bg-card)", disconnected_src)
+
+    def test_link_button_high_contrast_css_rule(self):
+        """Verify stLinkButton and child selectors force crisp white text on accent background."""
+        static_css = get_static_css()
+        self.assertIn('a[data-testid="stLinkButton"] *', static_css)
+        link_slice = static_css[static_css.index('a[data-testid="stLinkButton"] *'):]
+        block_end = link_slice.index("}")
+        self.assertIn("color: #FFFFFF !important;", link_slice[:block_end])
 
 
 if __name__ == "__main__":

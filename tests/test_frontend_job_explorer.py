@@ -36,8 +36,11 @@ from frontend.api.client import (
     TechPulseClient,
 )
 from frontend.views.job_explorer import (
+    _go_to_page,
     _reset_job_filters,
+    _select_job,
     apply_filter_change_reset,
+    classify_description_blocks,
     clear_job_explorer_cache,
     compute_pagination_state,
     fetch_job_detail_data,
@@ -51,6 +54,8 @@ from frontend.views.job_explorer import (
     normalize_filter_text,
     render_job_details_panel,
     render_job_explorer,
+    render_job_preview_pane,
+    split_job_type_chips,
 )
 
 
@@ -342,6 +347,78 @@ class TestFrontendJobExplorer(unittest.TestCase):
 
         self.assertEqual(fake_state["je_current_page"], 2)
         mock_rerun.assert_called_once()
+
+    def test_split_job_type_chips_truncates_and_deduplicates(self):
+        """Verify split_job_type_chips splits comma items, deduplicates case-insensitively, and truncates."""
+        self.assertEqual(split_job_type_chips(None), ([], 0))
+        self.assertEqual(split_job_type_chips([]), ([], 0))
+
+        visible, overflow = split_job_type_chips(
+            ["Full-time, Contract", "full-time", "Internship", "Remote"],
+            max_chips=2,
+        )
+        self.assertEqual(visible, ["Full-time", "Contract"])
+        self.assertEqual(overflow, 2)
+
+    def test_classify_description_blocks_headings_bullets_prose(self):
+        """Verify classify_description_blocks distinguishes headings, bullets, and prose."""
+        desc = (
+            "What you'll do:\n"
+            "• Build scalable APIs\n"
+            "- Write clean tests\n"
+            "Benefits\n"
+            "We offer competitive compensation and flexible hours across distributed teams."
+        )
+        blocks = classify_description_blocks(desc)
+        self.assertEqual(
+            blocks,
+            [
+                ("heading", "What you'll do:"),
+                ("bullet", "Build scalable APIs"),
+                ("bullet", "Write clean tests"),
+                ("heading", "Benefits"),
+                (
+                    "prose",
+                    "We offer competitive compensation and flexible hours across distributed teams.",
+                ),
+            ],
+        )
+
+    def test_select_job_and_go_to_page_callbacks(self):
+        """Verify _select_job and _go_to_page update session_state cleanly."""
+        fake_state = {"je_selected_job_id": None, "je_current_page": 1}
+        with patch("frontend.views.job_explorer.st.session_state", fake_state):
+            _select_job(42)
+            self.assertEqual(fake_state["je_selected_job_id"], 42)
+            _go_to_page(3)
+            self.assertEqual(fake_state["je_current_page"], 3)
+            self.assertIsNone(fake_state["je_selected_job_id"])
+            _go_to_page(0)
+            self.assertEqual(fake_state["je_current_page"], 1)
+
+    @patch("frontend.views.job_explorer.st.link_button")
+    @patch("frontend.views.job_explorer.st.markdown")
+    @patch("frontend.views.job_explorer.st.container")
+    def test_render_job_preview_pane_reuses_inline_job_without_extra_api_call(
+        self, mock_container, mock_markdown, mock_link_button
+    ):
+        """Verify render_job_preview_pane skips get_job_by_id when inline description is present."""
+        mock_container.return_value.__enter__.return_value = MagicMock()
+        inline_job = {
+            "id": 101,
+            "title": "Senior Backend Engineer",
+            "company_name": "Acme",
+            "location": "Berlin",
+            "remote": True,
+            "job_types": ["Full-time"],
+            "tags": ["Python", "FastAPI"],
+            "url": "https://example.com/jobs/101",
+            "description": "Build reliable backend services.",
+            "created_at": "2026-12-01T10:00:00Z",
+        }
+        render_job_preview_pane(self.mock_client, inline_job, job_id=101)
+        self.mock_client.get_job_by_id.assert_not_called()
+        mock_link_button.assert_called_once()
 
 
 if __name__ == "__main__":

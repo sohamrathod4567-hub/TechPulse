@@ -68,25 +68,24 @@ def configure_page() -> None:
 def render_disconnected_state(api_url: str) -> None:
     """Render an informative error screen when the backend API is unreachable."""
     safe_url = html.escape(str(api_url))
-    t = get_theme_tokens()
     st.markdown(
         f"""
-        <div style="background-color: {t['BG_CARD']}; border: 1px solid {t['BORDER_DEFAULT']}; border-left: 4px solid {t['DANGER']}; border-radius: {RADIUS_LG}; padding: 24px 28px; margin-top: 20px;">
-            <div style="font-size: 1.15rem; font-weight: 700; color: {t['TEXT_PRIMARY']}; letter-spacing: -0.01em;">
+        <div class="tp-disconnected-state" style="background-color: var(--tp-bg-card); border: 1px solid var(--tp-border-default); border-left: 4px solid var(--tp-danger); border-radius: {RADIUS_LG}; padding: 24px 28px; margin-top: 20px;">
+            <div style="font-size: 1.15rem; font-weight: 700; color: var(--tp-text-primary); letter-spacing: -0.01em;">
                 Unable to Connect to Server
             </div>
-            <div style="color: {t['TEXT_SECONDARY']}; font-size: 0.92rem; margin-top: 8px; line-height: 1.5;">
+            <div style="color: var(--tp-text-secondary); font-size: 0.92rem; margin-top: 8px; line-height: 1.5;">
                 The TechPulse dashboard cannot reach the backend API at
-                <code style="background-color: {t['BG_SUBTLE']}; color: {t['TEXT_PRIMARY']}; padding: 2px 6px; border-radius: 4px;">{safe_url}</code>.
+                <code style="background-color: var(--tp-bg-subtle); color: var(--tp-text-primary); padding: 2px 6px; border-radius: 4px;">{safe_url}</code>.
             </div>
-            <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid {t['BORDER_DEFAULT']}; font-size: 0.85rem; color: {t['TEXT_BODY']};">
-                <div style="font-weight: 600; color: {t['TEXT_PRIMARY']}; margin-bottom: 6px;">How to fix this:</div>
+            <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--tp-border-default); font-size: 0.85rem; color: var(--tp-text-body);">
+                <div style="font-weight: 600; color: var(--tp-text-primary); margin-bottom: 6px;">How to fix this:</div>
                 <div>1. Make sure the backend server is running:</div>
-                <div style="background-color: {t['BG_SUBTLE']}; border: 1px solid {t['BORDER_DEFAULT']}; border-radius: {RADIUS_SM}; padding: 8px 12px; margin: 6px 0 10px 0; font-family: {FONT_MONO}; color: {t['ACCENT_PRIMARY']};">
+                <div style="background-color: var(--tp-bg-subtle); border: 1px solid var(--tp-border-default); border-radius: {RADIUS_SM}; padding: 8px 12px; margin: 6px 0 10px 0; font-family: {FONT_MONO}; color: var(--tp-accent-primary);">
                     python -m uvicorn src.techpulse.api.main:app --reload
                 </div>
                 <div>2. If it is running on a different address, update the environment variable:</div>
-                <div style="background-color: {t['BG_SUBTLE']}; border: 1px solid {t['BORDER_DEFAULT']}; border-radius: {RADIUS_SM}; padding: 8px 12px; margin: 6px 0 0 0; font-family: {FONT_MONO}; color: {t['ACCENT_PRIMARY']};">
+                <div style="background-color: var(--tp-bg-subtle); border: 1px solid var(--tp-border-default); border-radius: {RADIUS_SM}; padding: 8px 12px; margin: 6px 0 0 0; font-family: {FONT_MONO}; color: var(--tp-accent-primary);">
                     $env:TECHPULSE_API_URL="http://127.0.0.1:8000"
                 </div>
             </div>

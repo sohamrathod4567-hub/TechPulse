@@ -12,6 +12,7 @@ Provides dual Light and Dark Swiss / Editorial Monochrome themes:
 
 from __future__ import annotations
 
+import json
 from typing import Any, Dict, Optional
 
 # ---------------------------------------------------------------------------
@@ -58,6 +59,7 @@ LIGHT_THEME: Dict[str, str] = {
     "CHART_BAR_MUTED_LIGHT": "#D4D4D8",
     "DONUT_TEXT": "#FFFFFF",
     "DONUT_BG_BORDER": "#FAFAFA",
+    "DONUT_NON_REMOTE": "#18181C",
     "FOCUS_RING": "rgba(17, 17, 17, 0.08)",
     "COLOR_SCHEME": "light",
     "GLASS_NAV_BG": "rgba(255, 255, 255, 0.72)",
@@ -120,6 +122,7 @@ DARK_THEME: Dict[str, str] = {
     "CHART_BAR_MUTED_LIGHT": "#3F3F46",
     "DONUT_TEXT": "#FFFFFF",
     "DONUT_BG_BORDER": "#09090B",
+    "DONUT_NON_REMOTE": "#27272B",
     "FOCUS_RING": "rgba(250, 250, 250, 0.14)",
     "COLOR_SCHEME": "dark",
     "GLASS_NAV_BG": "rgba(18, 18, 20, 0.72)",
@@ -342,6 +345,78 @@ def _svg_data_uri(svg: str) -> str:
     return f'url("data:image/svg+xml,{quote(svg.strip(), safe="")}")'
 
 
+def _hex_to_rgb_str(hex_color: str) -> str:
+    """Convert a #RRGGBB hex color string into a normalized rgb(r, g, b) string."""
+    cleaned = hex_color.strip().lstrip("#")
+    if len(cleaned) != 6:
+        return hex_color
+    r = int(cleaned[0:2], 16)
+    g = int(cleaned[2:4], 16)
+    b = int(cleaned[4:6], 16)
+    return f"rgb({r}, {g}, {b})"
+
+
+def _build_theme_vars_dict(theme_mode: Optional[str] = None) -> Dict[str, str]:
+    """Build the CSS custom-property map for the resolved theme mode."""
+    resolved = theme_mode if theme_mode in VALID_THEMES else get_active_theme()
+    t = get_theme_tokens(resolved)
+    df_filter = "invert(0.93) hue-rotate(180deg) contrast(0.95)" if resolved == "dark" else "none"
+    return {
+        "color-scheme": t["COLOR_SCHEME"],
+        "--tp-bg-app": t["BG_APP"],
+        "--tp-bg-card": t["BG_CARD"],
+        "--tp-bg-subtle": t["BG_SUBTLE"],
+        "--tp-text-primary": t["TEXT_PRIMARY"],
+        "--tp-text-body": t["TEXT_BODY"],
+        "--tp-text-secondary": t["TEXT_SECONDARY"],
+        "--tp-text-muted": t["TEXT_MUTED"],
+        "--tp-border-default": t["BORDER_DEFAULT"],
+        "--tp-border-strong": t["BORDER_STRONG"],
+        "--tp-ink-black": t["INK_BLACK"],
+        "--tp-ink-on-primary": t["INK_ON_PRIMARY"],
+        "--tp-accent-primary": t["ACCENT_PRIMARY"],
+        "--tp-accent-primary-dark": t["ACCENT_PRIMARY_DARK"],
+        "--tp-accent-primary-soft": t["ACCENT_PRIMARY_SOFT"],
+        "--tp-accent-primary-border": t["ACCENT_PRIMARY_BORDER"],
+        "--tp-success": t["SUCCESS"],
+        "--tp-success-text": t["SUCCESS_TEXT"],
+        "--tp-success-soft": t["SUCCESS_SOFT"],
+        "--tp-success-border": t["SUCCESS_BORDER"],
+        "--tp-warning": t["WARNING"],
+        "--tp-warning-text": t["WARNING_TEXT"],
+        "--tp-warning-soft": t["WARNING_SOFT"],
+        "--tp-warning-border": t["WARNING_BORDER"],
+        "--tp-danger": t["DANGER"],
+        "--tp-danger-text": t["DANGER_TEXT"],
+        "--tp-danger-body": t["DANGER_BODY"],
+        "--tp-danger-soft": t["DANGER_SOFT"],
+        "--tp-danger-border": t["DANGER_BORDER"],
+        "--tp-focus-ring": t["FOCUS_RING"],
+        "--tp-df-canvas-filter": df_filter,
+        "--tp-glass-nav-bg": t["GLASS_NAV_BG"],
+        "--tp-glass-header-bg": t["GLASS_HEADER_BG"],
+        "--tp-glass-pill-bg": t["GLASS_PILL_BG"],
+        "--tp-glass-active-nav-bg": t["GLASS_ACTIVE_NAV_BG"],
+        "--tp-glass-hover-nav-bg": t["GLASS_HOVER_NAV_BG"],
+        "--tp-glass-border": t["GLASS_BORDER"],
+        "--tp-glass-specular": t["GLASS_SPECULAR"],
+        "--tp-glass-sheen": t["GLASS_SHEEN"],
+        "--tp-glass-shadow": t["GLASS_SHADOW"],
+        "--tp-glass-header-shadow": t["GLASS_HEADER_SHADOW"],
+        "--tp-hero-glow-1": t["HERO_GLOW_1"],
+        "--tp-hero-glow-2": t["HERO_GLOW_2"],
+        "--tp-hero-glow-3": t["HERO_GLOW_3"],
+        "--tp-hero-glow-4": t["HERO_GLOW_4"],
+        "--tp-bg-grid": t["BG_GRID"],
+        "--tp-bg-dot": t["BG_DOT"],
+        "--tp-bg-veil": t["BG_VEIL"],
+        "--tp-bg-beam": t["BG_BEAM"],
+        "--tp-glass-hover-pill-bg": t["GLASS_HOVER_PILL_BG"],
+        "--tp-glass-active-border": t["GLASS_ACTIVE_BORDER"],
+        "--tp-glass-active-glow": t["GLASS_ACTIVE_GLOW"],
+    }
+
+
 def get_theme_vars_css(theme_mode: Optional[str] = None) -> str:
     """
     Build the lightweight CSS custom-property (<style id="tp-theme-vars">) block.
@@ -350,65 +425,15 @@ def get_theme_vars_css(theme_mode: Optional[str] = None) -> str:
     stylesheet and Google Fonts remain untouched in the DOM, enabling smooth
     CSS transitions across all surfaces without font or layout jumps.
     """
-    resolved = theme_mode if theme_mode in VALID_THEMES else get_active_theme()
-    t = get_theme_tokens(resolved)
-    df_filter = "invert(0.93) hue-rotate(180deg) contrast(0.95)" if resolved == "dark" else "none"
+    vars_dict = _build_theme_vars_dict(theme_mode)
+    declarations = "\n".join(
+        f"                {prop}: {val};" for prop, val in vars_dict.items()
+    )
 
     return f"""
         <style>
             :root {{
-                color-scheme: {t["COLOR_SCHEME"]};
-                --tp-bg-app: {t["BG_APP"]};
-                --tp-bg-card: {t["BG_CARD"]};
-                --tp-bg-subtle: {t["BG_SUBTLE"]};
-                --tp-text-primary: {t["TEXT_PRIMARY"]};
-                --tp-text-body: {t["TEXT_BODY"]};
-                --tp-text-secondary: {t["TEXT_SECONDARY"]};
-                --tp-text-muted: {t["TEXT_MUTED"]};
-                --tp-border-default: {t["BORDER_DEFAULT"]};
-                --tp-border-strong: {t["BORDER_STRONG"]};
-                --tp-ink-black: {t["INK_BLACK"]};
-                --tp-ink-on-primary: {t["INK_ON_PRIMARY"]};
-                --tp-accent-primary: {t["ACCENT_PRIMARY"]};
-                --tp-accent-primary-dark: {t["ACCENT_PRIMARY_DARK"]};
-                --tp-accent-primary-soft: {t["ACCENT_PRIMARY_SOFT"]};
-                --tp-accent-primary-border: {t["ACCENT_PRIMARY_BORDER"]};
-                --tp-success: {t["SUCCESS"]};
-                --tp-success-text: {t["SUCCESS_TEXT"]};
-                --tp-success-soft: {t["SUCCESS_SOFT"]};
-                --tp-success-border: {t["SUCCESS_BORDER"]};
-                --tp-warning: {t["WARNING"]};
-                --tp-warning-text: {t["WARNING_TEXT"]};
-                --tp-warning-soft: {t["WARNING_SOFT"]};
-                --tp-warning-border: {t["WARNING_BORDER"]};
-                --tp-danger: {t["DANGER"]};
-                --tp-danger-text: {t["DANGER_TEXT"]};
-                --tp-danger-body: {t["DANGER_BODY"]};
-                --tp-danger-soft: {t["DANGER_SOFT"]};
-                --tp-danger-border: {t["DANGER_BORDER"]};
-                --tp-focus-ring: {t["FOCUS_RING"]};
-                --tp-df-canvas-filter: {df_filter};
-                --tp-glass-nav-bg: {t["GLASS_NAV_BG"]};
-                --tp-glass-header-bg: {t["GLASS_HEADER_BG"]};
-                --tp-glass-pill-bg: {t["GLASS_PILL_BG"]};
-                --tp-glass-active-nav-bg: {t["GLASS_ACTIVE_NAV_BG"]};
-                --tp-glass-hover-nav-bg: {t["GLASS_HOVER_NAV_BG"]};
-                --tp-glass-border: {t["GLASS_BORDER"]};
-                --tp-glass-specular: {t["GLASS_SPECULAR"]};
-                --tp-glass-sheen: {t["GLASS_SHEEN"]};
-                --tp-glass-shadow: {t["GLASS_SHADOW"]};
-                --tp-glass-header-shadow: {t["GLASS_HEADER_SHADOW"]};
-                --tp-hero-glow-1: {t["HERO_GLOW_1"]};
-                --tp-hero-glow-2: {t["HERO_GLOW_2"]};
-                --tp-hero-glow-3: {t["HERO_GLOW_3"]};
-                --tp-hero-glow-4: {t["HERO_GLOW_4"]};
-                --tp-bg-grid: {t["BG_GRID"]};
-                --tp-bg-dot: {t["BG_DOT"]};
-                --tp-bg-veil: {t["BG_VEIL"]};
-                --tp-bg-beam: {t["BG_BEAM"]};
-                --tp-glass-hover-pill-bg: {t["GLASS_HOVER_PILL_BG"]};
-                --tp-glass-active-border: {t["GLASS_ACTIVE_BORDER"]};
-                --tp-glass-active-glow: {t["GLASS_ACTIVE_GLOW"]};
+{declarations}
             }}
         </style>
     """
@@ -631,17 +656,40 @@ def get_static_css() -> str:
                 overflow: visible !important;
             }}
             div[data-testid="stHorizontalBlock"]:has(.tp-brand) {{
+                display: flex !important;
+                flex-wrap: nowrap !important;
+                justify-content: flex-start !important;
                 align-items: center !important;
+                gap: 6px !important;
                 background: transparent !important;
                 background-image: none !important;
                 backdrop-filter: none !important;
                 -webkit-backdrop-filter: none !important;
                 border: none !important;
                 border-radius: 0 !important;
-                padding: 6px 0 !important;
+                padding: 6px 0 8px 0 !important;
                 margin-bottom: 10px !important;
                 box-shadow: none !important;
                 overflow: visible !important;
+            }}
+            div[data-testid="stHorizontalBlock"]:has(.tp-brand) > div[data-testid="stColumn"] {{
+                flex: 0 0 auto !important;
+                width: auto !important;
+                min-width: 0 !important;
+            }}
+            div[data-testid="stHorizontalBlock"]:has(.tp-brand) > div[data-testid="stColumn"]:has([class*="st-key-nav_btn_market_overview"]) {{
+                margin-left: auto !important;
+            }}
+            div[data-testid="stHorizontalBlock"]:has(.tp-brand) > div[data-testid="stColumn"]:has([class*="st-key-_theme_toggle_switch"]) {{
+                margin-left: auto !important;
+            }}
+            div[data-testid="stHorizontalBlock"]:has(.tp-brand) > div[data-testid="stColumn"]:has(.tp-status-pill) {{
+                margin-left: 4px !important;
+            }}
+            div[data-testid="stHorizontalBlock"]:has(.tp-brand) div[class*="st-key-nav_btn_"],
+            div[data-testid="stHorizontalBlock"]:has(.tp-brand) div[class*="st-key-nav_btn_"] .stButton,
+            div[data-testid="stHorizontalBlock"]:has(.tp-brand) div[class*="st-key-nav_btn_"] button {{
+                width: auto !important;
             }}
             div[data-testid="stHorizontalBlock"]:has(.tp-brand) [data-testid="stMarkdown"],
             div[data-testid="stHorizontalBlock"]:has(.tp-brand) [data-testid="stMarkdownContainer"],
@@ -656,12 +704,15 @@ def get_static_css() -> str:
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-primary"],
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-secondary"] {{
                 border-radius: 999px !important;
-                padding: 0.48rem 0.92rem !important;
-                font-size: 0.83rem !important;
-                min-height: 0 !important;
+                height: 34px !important;
+                min-height: 34px !important;
+                padding: 0 14px !important;
+                font-size: 0.795rem !important;
+                line-height: 1 !important;
+                letter-spacing: -0.01em !important;
                 white-space: nowrap !important;
-                backdrop-filter: blur(16px) saturate(170%) !important;
-                -webkit-backdrop-filter: blur(16px) saturate(170%) !important;
+                backdrop-filter: blur(10px) saturate(170%) !important;
+                -webkit-backdrop-filter: blur(10px) saturate(170%) !important;
                 transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.32s ease, border-color 0.32s ease, color 0.28s ease, box-shadow 0.36s ease !important;
             }}
             div[class*="st-key-nav_btn_"] button[kind="secondary"],
@@ -670,7 +721,7 @@ def get_static_css() -> str:
                 font-weight: 500 !important;
                 background-color: var(--tp-glass-pill-bg) !important;
                 border: 1px solid var(--tp-glass-border) !important;
-                box-shadow: inset 0 1px 0 var(--tp-glass-specular), 0 4px 14px -6px rgba(0, 0, 0, 0.08) !important;
+                box-shadow: inset 0 1px 0 var(--tp-glass-specular), 0 2px 8px -4px rgba(0, 0, 0, 0.06) !important;
             }}
             div[class*="st-key-nav_btn_"] button[kind="secondary"]:hover,
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-secondary"]:hover {{
@@ -686,7 +737,7 @@ def get_static_css() -> str:
                 font-weight: 600 !important;
                 background-color: var(--tp-glass-active-nav-bg) !important;
                 border: 1px solid var(--tp-glass-active-border) !important;
-                box-shadow: inset 0 1px 0 var(--tp-glass-specular), 0 8px 24px -6px var(--tp-glass-active-glow), 0 2px 6px rgba(0, 0, 0, 0.06) !important;
+                box-shadow: inset 0 1px 0 var(--tp-glass-specular), 0 0 0 2px var(--tp-accent-primary-soft), 0 6px 16px -6px var(--tp-glass-active-glow) !important;
             }}
             div[class*="st-key-nav_btn_"] button[kind="primary"]:hover,
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-primary"]:hover {{
@@ -697,21 +748,6 @@ def get_static_css() -> str:
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-primary"]:active,
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-secondary"]:active {{
                 transform: scale(0.97) !important;
-            }}
-            #tp-nav-glide-pill {{
-                position: fixed;
-                pointer-events: none;
-                z-index: 95;
-                border-radius: 999px;
-                backdrop-filter: blur(18px) saturate(180%);
-                -webkit-backdrop-filter: blur(18px) saturate(180%);
-                border: 1px solid var(--tp-glass-active-border);
-                background-color: var(--tp-glass-active-nav-bg);
-                box-shadow: inset 0 1px 0 var(--tp-glass-specular), 0 8px 24px -6px var(--tp-glass-active-glow);
-            }}
-            div[data-testid="stMainBlockContainer"].tp-page-leaving div[data-testid="stVerticalBlock"] > *:not(:has(.tp-brand)) {{
-                opacity: 0.52 !important;
-                transition: opacity 200ms ease !important;
             }}
 
             /* Fancy Celestial Theme Slider Toggle */
@@ -951,6 +987,46 @@ def get_static_css() -> str:
             }}
             ::view-transition-new(root) {{
                 z-index: 9999;
+                will-change: clip-path, opacity;
+                transform: translateZ(0);
+            }}
+            @keyframes tp-origin-ripple {{
+                0% {{
+                    transform: translate(-50%, -50%) scale(0.15);
+                    opacity: 0.42;
+                }}
+                100% {{
+                    transform: translate(-50%, -50%) scale(1);
+                    opacity: 0;
+                }}
+            }}
+            .tp-origin-ripple {{
+                position: fixed;
+                width: 260px;
+                height: 260px;
+                border-radius: 999px;
+                border: 1.5px solid var(--tp-accent-primary);
+                background: radial-gradient(circle, var(--tp-accent-primary-soft) 0%, transparent 68%);
+                pointer-events: none;
+                z-index: 10000;
+                will-change: transform, opacity;
+                animation: tp-origin-ripple 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            }}
+            /* Non-blocking nav transitions: keep top bar crisp & interactive at all times */
+            [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > div:has([class*="st-key-nav_btn_"]) ~ div {{
+                transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+                will-change: opacity, transform;
+            }}
+            html.tp-page-leaving [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > div:has([class*="st-key-nav_btn_"]) ~ div {{
+                opacity: 0.45 !important;
+                transform: translateY(6px) !important;
+            }}
+            button.tp-nav-pending {{
+                border-color: var(--tp-glass-active-border) !important;
+                background: var(--tp-glass-active-nav-bg) !important;
+                color: var(--tp-text-primary) !important;
+                box-shadow: inset 0 1px 0 var(--tp-glass-specular), 0 6px 18px -6px var(--tp-glass-active-glow) !important;
+                transform: translateY(-0.5px);
             }}
             html.tp-theme-instant *,
             html.tp-theme-instant *::before,
@@ -999,14 +1075,31 @@ def get_static_css() -> str:
                 background-color: var(--tp-bg-subtle) !important;
                 border-color: var(--tp-border-default) !important;
             }}
-            a[data-testid="stLinkButton"] {{
+            a[data-testid="stLinkButton"],
+            a[data-testid="stBaseLinkButton-primary"],
+            a[data-testid="stBaseLinkButton-secondary"] {{
                 border-radius: {RADIUS_MD} !important;
-                background-color: var(--tp-ink-black) !important;
-                border-color: var(--tp-ink-black) !important;
-                color: var(--tp-ink-on-primary) !important;
-                font-weight: 500 !important;
+                background-color: var(--tp-accent-primary) !important;
+                border: 1px solid var(--tp-accent-primary) !important;
+                color: #FFFFFF !important;
+                font-weight: 600 !important;
                 font-size: 0.84rem !important;
-                transition: background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.32s ease, color 0.3s ease !important;
+                min-height: 38px !important;
+                box-shadow: 0 6px 18px -8px var(--tp-glass-active-glow) !important;
+                transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.3s ease !important;
+            }}
+            a[data-testid="stLinkButton"] *,
+            a[data-testid="stLinkButton"] p,
+            a[data-testid="stLinkButton"] span,
+            a[data-testid="stBaseLinkButton-primary"] *,
+            a[data-testid="stBaseLinkButton-primary"] p,
+            a[data-testid="stBaseLinkButton-primary"] span {{
+                color: #FFFFFF !important;
+            }}
+            a[data-testid="stLinkButton"]:hover,
+            a[data-testid="stBaseLinkButton-primary"]:hover {{
+                opacity: 0.92 !important;
+                transform: translateY(-1px);
             }}
 
             /* Plotly charts sit directly on the editorial grid with zero nested frames */
@@ -1225,16 +1318,18 @@ def get_static_css() -> str:
             .tp-status-pill {{
                 display: inline-flex;
                 align-items: center;
-                justify-content: flex-end;
-                gap: 7px;
-                padding: 5px 10px;
+                justify-content: center;
+                height: 30px;
+                gap: 6px;
+                padding: 0 11px;
                 border-radius: {RADIUS_PILL};
                 border: 1px solid var(--tp-glass-border);
                 background-color: var(--tp-glass-pill-bg);
-                backdrop-filter: blur(14px) saturate(165%);
-                -webkit-backdrop-filter: blur(14px) saturate(165%);
+                backdrop-filter: blur(10px) saturate(165%);
+                -webkit-backdrop-filter: blur(10px) saturate(165%);
                 box-shadow: inset 0 1px 0 var(--tp-glass-specular);
                 font-size: 0.72rem;
+                line-height: 1;
                 font-weight: 500;
                 color: var(--tp-text-secondary);
                 white-space: nowrap;
@@ -1244,8 +1339,8 @@ def get_static_css() -> str:
             div[data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] .tp-page-header):not(div[data-testid="stColumn"] div) {{
                 background-color: var(--tp-glass-header-bg) !important;
                 background-image: linear-gradient(135deg, var(--tp-glass-sheen) 0%, transparent 65%) !important;
-                backdrop-filter: blur(16px) saturate(160%) !important;
-                -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
+                backdrop-filter: blur(12px) saturate(160%) !important;
+                -webkit-backdrop-filter: blur(12px) saturate(160%) !important;
                 border: 1px solid var(--tp-glass-border) !important;
                 border-radius: 14px !important;
                 padding: 18px 22px !important;
@@ -1399,6 +1494,158 @@ def get_static_css() -> str:
                 transition: border-color 0.35s ease;
             }}
 
+            /* Job Explorer Master-Detail Interface */
+            div[class*="st-key-je_filter_box"] {{
+                background-color: var(--tp-glass-header-bg) !important;
+                backdrop-filter: blur(12px) saturate(160%) !important;
+                -webkit-backdrop-filter: blur(12px) saturate(160%) !important;
+                border: 1px solid var(--tp-glass-border) !important;
+                border-radius: 14px !important;
+                box-shadow: inset 0 1px 0 var(--tp-glass-specular), var(--tp-glass-header-shadow) !important;
+                padding: 14px 18px 12px 18px !important;
+            }}
+            div[class*="st-key-je_card_"] {{
+                background: var(--tp-glass-nav-bg);
+                border: 1px solid var(--tp-glass-border);
+                border-radius: 12px;
+                padding: 12px 14px;
+                margin-bottom: 8px;
+                box-shadow: inset 0 1px 0 var(--tp-glass-specular);
+                transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease;
+            }}
+            div[class*="st-key-je_card_"]:hover {{
+                border-color: var(--tp-border-strong);
+                transform: translateY(-1px);
+                box-shadow: inset 0 1px 0 var(--tp-glass-specular), 0 8px 20px -12px rgba(0, 0, 0, 0.22);
+            }}
+            div[class*="st-key-je_card_"]:has(.tp-je-card-active) {{
+                border-color: var(--tp-glass-active-border) !important;
+                box-shadow: inset 3px 0 0 var(--tp-accent-primary), inset 0 1px 0 var(--tp-glass-specular), 0 8px 22px -10px var(--tp-glass-active-glow) !important;
+                background: var(--tp-glass-active-nav-bg) !important;
+            }}
+            .tp-je-card-title {{
+                font-size: 0.91rem;
+                font-weight: 600;
+                color: var(--tp-text-primary);
+                letter-spacing: -0.015em;
+                line-height: 1.32;
+                display: -webkit-box;
+                -webkit-line-clamp: 2;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+                transition: color 0.32s ease;
+            }}
+            div[class*="st-key-je_card_"] .tp-je-badges {{
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                flex-wrap: nowrap;
+                overflow: hidden;
+            }}
+            div[class*="st-key-je_card_"] .tp-je-badges > span {{
+                max-width: 145px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                flex-shrink: 1;
+            }}
+            div[class*="st-key-je_card_"] .tp-je-badges > span:first-child,
+            div[class*="st-key-je_card_"] .tp-je-badges > span:last-child {{
+                flex-shrink: 0;
+            }}
+            div[class*="st-key-btn_view_job_"] button {{
+                min-height: 28px !important;
+                height: 28px !important;
+                padding: 0 11px !important;
+                font-size: 0.74rem !important;
+                border-radius: 999px !important;
+            }}
+            div[class*="st-key-je_card_"]:has(.tp-je-card-active) div[class*="st-key-btn_view_job_"] button:disabled {{
+                opacity: 1 !important;
+                color: var(--tp-accent-primary-dark) !important;
+                background-color: var(--tp-accent-primary-soft) !important;
+                border-color: var(--tp-accent-primary-border) !important;
+                font-weight: 600 !important;
+            }}
+            div[data-testid="stColumn"]:has([class*="st-key-je_detail_box"]),
+            div[data-testid="stColumn"]:has(.tp-je-detail-card) {{
+                position: sticky !important;
+                top: 64px !important;
+                align-self: flex-start !important;
+            }}
+            div[class*="st-key-je_detail_box"],
+            .tp-je-detail-card {{
+                background-color: var(--tp-glass-header-bg);
+                backdrop-filter: blur(12px) saturate(160%);
+                -webkit-backdrop-filter: blur(12px) saturate(160%);
+                border: 1px solid var(--tp-glass-border);
+                border-radius: 14px;
+                padding: 20px 24px;
+                box-shadow: inset 0 1px 0 var(--tp-glass-specular), var(--tp-glass-header-shadow);
+            }}
+            .tp-je-detail-scroll {{
+                max-height: calc(100vh - 280px);
+                overflow-y: auto;
+                padding-right: 6px;
+                scrollbar-width: thin;
+                scrollbar-color: var(--tp-border-strong) transparent;
+            }}
+            .tp-je-meta-grid {{
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+                margin: 14px 0 16px 0;
+            }}
+            .tp-je-meta-cell {{
+                background-color: var(--tp-bg-subtle);
+                border: 1px solid var(--tp-border-default);
+                border-radius: 10px;
+                padding: 9px 12px;
+            }}
+            .tp-je-meta-label {{
+                font-size: 0.67rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+                color: var(--tp-text-muted);
+                margin-bottom: 2px;
+            }}
+            .tp-je-meta-value {{
+                font-size: 0.82rem;
+                font-weight: 600;
+                color: var(--tp-text-primary);
+                font-variant-numeric: tabular-nums slashed-zero;
+                font-feature-settings: "zero" 1, "tnum" 1;
+            }}
+            .tp-je-desc-heading {{
+                font-size: 0.86rem;
+                font-weight: 700;
+                color: var(--tp-text-primary);
+                margin: 14px 0 6px 0;
+                letter-spacing: -0.01em;
+            }}
+            .tp-je-desc-bullet {{
+                display: flex;
+                gap: 8px;
+                align-items: flex-start;
+                margin: 0 0 6px 0;
+                line-height: 1.58;
+                font-size: 0.86rem;
+                color: var(--tp-text-body);
+            }}
+            .tp-je-desc-dot {{
+                color: var(--tp-accent-primary);
+                font-weight: 700;
+                flex-shrink: 0;
+            }}
+            .tp-je-desc-prose {{
+                margin: 0 0 10px 0;
+                line-height: 1.62;
+                font-size: 0.86rem;
+                color: var(--tp-text-body);
+                max-width: 68ch;
+            }}
+
             /* Respect OS reduced-motion preference */
             @media (prefers-reduced-motion: reduce) {{
                 *, *::before, *::after {{
@@ -1424,15 +1671,24 @@ def get_static_css() -> str:
                     min-width: 150px !important;
                     flex: 1 1 160px !important;
                 }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) {{
+                    flex-wrap: wrap !important;
+                    justify-content: flex-start !important;
+                    gap: 6px !important;
+                    padding: 4px 0 !important;
+                }}
                 div[data-testid="stHorizontalBlock"]:has(.tp-brand) > div[data-testid="stColumn"] {{
-                    min-width: max-content !important;
-                    flex: 1 1 auto !important;
+                    min-width: 0 !important;
+                    flex: 0 0 auto !important;
+                    margin-left: 0 !important;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) > div[data-testid="stColumn"]:has([class*="st-key-nav_btn_market_overview"]),
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) > div[data-testid="stColumn"]:has([class*="st-key-_theme_toggle_switch"]),
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) > div[data-testid="stColumn"]:has(.tp-status-pill) {{
+                    margin-left: 0 !important;
                 }}
                 div[data-testid="stLayoutWrapper"]:has(.tp-brand) {{
                     top: 6px;
-                }}
-                div[data-testid="stHorizontalBlock"]:has(.tp-brand) {{
-                    padding: 4px 0 !important;
                 }}
                 div[data-testid="stHorizontalBlock"]:has(.tp-page-header) {{
                     padding: 14px 16px !important;
@@ -1444,6 +1700,59 @@ def get_static_css() -> str:
                 div[data-testid="stHorizontalBlock"]:has(.tp-page-header) > div[data-testid="stColumn"]:last-child {{
                     flex: 0 0 auto !important;
                     min-width: max-content !important;
+                }}
+                div[data-testid="stColumn"]:has([class*="st-key-je_detail_box"]),
+                div[data-testid="stColumn"]:has(.tp-je-detail-card) {{
+                    position: static !important;
+                }}
+                .tp-je-detail-scroll {{
+                    max-height: none;
+                    overflow-y: visible;
+                }}
+            }}
+            @media (max-width: 900px) {{
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) {{
+                    flex-wrap: wrap !important;
+                    align-items: center !important;
+                    gap: 8px 6px !important;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) > div[data-testid="stColumn"]:has(.tp-brand) {{
+                    order: 1 !important;
+                    margin-right: auto !important;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) > div[data-testid="stColumn"]:has([class*="st-key-_theme_toggle_switch"]) {{
+                    order: 2 !important;
+                    margin-left: auto !important;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) > div[data-testid="stColumn"]:has(.tp-status-pill) {{
+                    order: 3 !important;
+                    margin-left: 4px !important;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand)::after {{
+                    content: "";
+                    flex-basis: 100%;
+                    width: 100%;
+                    height: 0;
+                    order: 3;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) > div[data-testid="stColumn"]:has([class*="st-key-nav_btn_"]) {{
+                    order: 4 !important;
+                    flex: 1 1 auto !important;
+                    min-width: max-content !important;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) > div[data-testid="stColumn"]:has([class*="st-key-nav_btn_market_overview"]) {{
+                    margin-left: 0 !important;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) div[class*="st-key-nav_btn_"],
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) div[class*="st-key-nav_btn_"] .stButton,
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) div[class*="st-key-nav_btn_"] button {{
+                    width: 100% !important;
+                }}
+            }}
+            @media (max-width: 820px) {{
+                div[data-testid="stHorizontalBlock"]:has([class*="st-key-je_card_"]) > div[data-testid="stColumn"] {{
+                    flex: 1 1 100% !important;
+                    min-width: 100% !important;
                 }}
             }}
             @media (max-width: 768px) {{
@@ -1461,9 +1770,76 @@ def get_static_css() -> str:
                     min-width: 100% !important;
                     flex: 1 1 100% !important;
                 }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-kpi-card) {{
+                    gap: 10px 8px !important;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-kpi-card) > div[data-testid="stColumn"] {{
+                    min-width: calc(50% - 4px) !important;
+                    max-width: calc(50% - 4px) !important;
+                    flex: 1 1 calc(50% - 4px) !important;
+                    margin-bottom: 0 !important;
+                }}
+                .tp-kpi-card {{
+                    padding: 12px 13px !important;
+                }}
+                .tp-kpi-value {{
+                    font-size: 1.38rem !important;
+                }}
+                .tp-page-title {{
+                    font-size: 1.4rem !important;
+                }}
+                .tp-page-subtitle {{
+                    font-size: 0.82rem !important;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-page-header) > div[data-testid="stColumn"] {{
+                    min-width: 100% !important;
+                    flex: 1 1 100% !important;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-page-header) .stButton,
+                div[data-testid="stHorizontalBlock"]:has(.tp-page-header) button {{
+                    width: 100% !important;
+                }}
+                div[class*="st-key-je_detail_box"],
+                .tp-je-detail-card {{
+                    padding: 16px 16px !important;
+                }}
+                .tp-je-meta-grid {{
+                    gap: 6px !important;
+                }}
+                .tp-je-meta-value {{
+                    font-size: 0.78rem !important;
+                }}
+                div[class*="st-key-je_card_"] .tp-je-badges > span {{
+                    max-width: 120px;
+                }}
+                .stTabs [data-baseweb="tab-list"] {{
+                    gap: 14px;
+                }}
+                .stTabs [data-baseweb="tab"] {{
+                    font-size: 0.78rem;
+                    padding-left: 0;
+                    padding-right: 0;
+                }}
                 .tp-col-spacer {{
                     display: none !important;
                     height: 0 !important;
+                }}
+            }}
+            @media (max-width: 560px) {{
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) > div[data-testid="stColumn"]:has([class*="st-key-nav_btn_"]) {{
+                    flex: 1 1 calc(50% - 3px) !important;
+                    min-width: calc(50% - 3px) !important;
+                    max-width: calc(50% - 3px) !important;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) div[class*="st-key-nav_btn_"] button {{
+                    padding: 0 10px !important;
+                    font-size: 0.77rem !important;
+                }}
+                .tp-status-pill > span:last-child {{
+                    display: none !important;
+                }}
+                .tp-status-pill {{
+                    padding: 0 9px !important;
                 }}
             }}
         </style>
@@ -1490,7 +1866,44 @@ def get_toggle_drag_script() -> str:
     Enables horizontal dragging with live velocity-driven squash-and-stretch
     while preserving regular click-to-toggle behavior.
     """
-    return """
+    theme_vars = {
+        "light": _build_theme_vars_dict("light"),
+        "dark": _build_theme_vars_dict("dark"),
+    }
+    text_keys = ("TEXT_PRIMARY", "TEXT_SECONDARY", "TEXT_MUTED")
+    shape_keys = (
+        "ACCENT_PRIMARY",
+        "CHART_BAR_PRIMARY",
+        "CHART_BAR_MUTED",
+        "CHART_BAR_MUTED_LIGHT",
+        "DONUT_BG_BORDER",
+        "DONUT_NON_REMOTE",
+        "BORDER_DEFAULT",
+    )
+    chart_swaps = {
+        "text": {
+            "toDark": {
+                _hex_to_rgb_str(LIGHT_THEME[k]): _hex_to_rgb_str(DARK_THEME[k])
+                for k in text_keys
+            },
+            "toLight": {
+                _hex_to_rgb_str(DARK_THEME[k]): _hex_to_rgb_str(LIGHT_THEME[k])
+                for k in text_keys
+            },
+        },
+        "shape": {
+            "toDark": {
+                _hex_to_rgb_str(LIGHT_THEME[k]): _hex_to_rgb_str(DARK_THEME[k])
+                for k in shape_keys
+            },
+            "toLight": {
+                _hex_to_rgb_str(DARK_THEME[k]): _hex_to_rgb_str(LIGHT_THEME[k])
+                for k in shape_keys
+            },
+        },
+    }
+
+    script = """
         <div id="tp-toggle-drag-hook"></div>
         <script>
         (() => {
@@ -1498,6 +1911,9 @@ def get_toggle_drag_script() -> str:
             window.__tpToggleDragInstalled = true;
 
             const SWITCH_SEL = '[class*="st-key-_theme_toggle_switch"] label';
+            const NAV_BTN_SEL = '[class*="st-key-nav_btn_"] button';
+            const THEME_VARS = __THEME_VARS_JSON__;
+            const CHART_SWAPS = __CHART_SWAPS_JSON__;
             const DRAG_THRESHOLD_PX = 5;
             const MAX_TRAVEL = 34;
             const KNOB_W = 22;
@@ -1507,6 +1923,11 @@ def get_toggle_drag_script() -> str:
             let allowProgrammaticClick = false;
             let pendingSpillOrigin = null;
             let activeSpillTransition = null;
+            let pendingThemeSync = null;
+            let themeCleanupTimer = null;
+            let navPollTimer = null;
+            let pendingNavTitle = null;
+            let navRevealAnims = [];
 
             const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
 
@@ -1532,76 +1953,134 @@ def get_toggle_drag_script() -> str:
                 return { x: window.innerWidth - 96, y: 28 };
             }
 
-            function arePlotsAlignedToScheme(targetScheme) {
-                const charts = document.querySelectorAll('[data-testid="stPlotlyChart"]');
-                if (!charts.length) return true;
+            function normalizeRgb(val) {
+                if (!val) return "";
+                const m = String(val).match(/rgba?\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)/i);
+                return m ? `rgb(${m[1]}, ${m[2]}, ${m[3]})` : "";
+            }
 
-                const wantLightText = targetScheme === "dark";
-                for (const chart of charts) {
-                    const chartRect = chart.getBoundingClientRect();
-                    if (chartRect.width <= 0 || chartRect.height <= 0) continue;
+            function applyClientTheme(targetScheme) {
+                const vars = THEME_VARS[targetScheme] || {};
+                const dir = targetScheme === "dark" ? "toDark" : "toLight";
+                const textMap = CHART_SWAPS.text[dir] || {};
+                const shapeMap = CHART_SWAPS.shape[dir] || {};
 
-                    const texts = chart.querySelectorAll("svg.main-svg text:not(.slicetext)");
-                    if (!texts.length) continue;
-
-                    let sampled = 0;
-                    for (const t of texts) {
-                        const rect = t.getBoundingClientRect();
-                        if (rect.width <= 0 || rect.height <= 0) continue;
-                        const fill = getComputedStyle(t).fill || "";
-                        const m = fill.match(/rgba?\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)/i);
-                        if (!m) continue;
-                        const sum = Number(m[1]) + Number(m[2]) + Number(m[3]);
-                        const isLightText = sum > 360;
-                        sampled += 1;
-                        if (isLightText !== wantLightText) return false;
-                        if (sampled >= 3) break;
+                const texts = document.querySelectorAll('[data-testid="stPlotlyChart"] svg.main-svg text:not(.slicetext)');
+                const textWrites = [];
+                for (const el of texts) {
+                    const norm = normalizeRgb(getComputedStyle(el).fill || el.getAttribute("fill"));
+                    if (norm && textMap[norm]) {
+                        textWrites.push([el, textMap[norm]]);
                     }
                 }
-                return true;
+
+                const shapes = document.querySelectorAll('[data-testid="stPlotlyChart"] svg.main-svg path, [data-testid="stPlotlyChart"] svg.main-svg rect');
+                const shapeWrites = [];
+                for (const el of shapes) {
+                    const cs = getComputedStyle(el);
+                    const fillNorm = normalizeRgb(cs.fill || el.getAttribute("fill"));
+                    if (fillNorm && shapeMap[fillNorm]) {
+                        shapeWrites.push([el, "fill", shapeMap[fillNorm]]);
+                    }
+                    const strokeNorm = normalizeRgb(cs.stroke || el.getAttribute("stroke"));
+                    if (strokeNorm && shapeMap[strokeNorm]) {
+                        shapeWrites.push([el, "stroke", shapeMap[strokeNorm]]);
+                    }
+                }
+
+                for (const [prop, val] of Object.entries(vars)) {
+                    if (prop === "color-scheme") {
+                        document.documentElement.style.colorScheme = val;
+                    } else {
+                        document.documentElement.style.setProperty(prop, val);
+                    }
+                }
+                for (const [el, val] of textWrites) {
+                    el.style.fill = val;
+                }
+                for (const [el, prop, val] of shapeWrites) {
+                    el.style[prop] = val;
+                }
+
+                pendingThemeSync = targetScheme;
             }
 
-            function waitForThemeApplied(targetScheme) {
-                return new Promise((resolve) => {
-                    const startAt = performance.now();
-                    let schemeMatchedAt = null;
+            function scheduleThemeInlineCleanup(targetScheme) {
+                if (themeCleanupTimer) {
+                    clearTimeout(themeCleanupTimer);
+                    themeCleanupTimer = null;
+                }
+                const startAt = performance.now();
 
-                    function finish() {
-                        setTimeout(resolve, 24);
+                function clearInlineVars() {
+                    const vars = THEME_VARS[targetScheme] || {};
+                    for (const prop of Object.keys(vars)) {
+                        document.documentElement.style.removeProperty(prop);
+                    }
+                }
+
+                function check() {
+                    if (pendingThemeSync !== targetScheme) {
+                        themeCleanupTimer = null;
+                        return;
+                    }
+                    const now = performance.now();
+                    const app = document.querySelector('[data-testid="stApp"]');
+                    const main = document.querySelector('[data-testid="stMain"]');
+                    const scriptRunning = app && app.getAttribute("data-test-script-state") === "running";
+                    const staleCount = main ? main.querySelectorAll('[data-stale="true"]').length : 0;
+
+                    let styleMatched = false;
+                    const styles = document.querySelectorAll('[data-testid="stMain"] style, head style');
+                    for (const st of styles) {
+                        if ((st.textContent || "").includes(`color-scheme: ${targetScheme}`)) {
+                            styleMatched = true;
+                            break;
+                        }
                     }
 
-                    function poll() {
-                        const now = performance.now();
-                        const currentScheme = getComputedStyle(document.documentElement).colorScheme;
-                        if (currentScheme === targetScheme && schemeMatchedAt === null) {
-                            schemeMatchedAt = now;
-                        }
-                        if (
-                            (currentScheme === targetScheme &&
-                                (arePlotsAlignedToScheme(targetScheme) ||
-                                    (now - schemeMatchedAt >= 650))) ||
-                            now - startAt >= 2000
-                        ) {
-                            finish();
-                            return;
-                        }
-                        setTimeout(poll, 16);
+                    if (!scriptRunning && staleCount === 0 && styleMatched) {
+                        clearInlineVars();
+                        themeCleanupTimer = null;
+                        return;
                     }
+                    if (now - startAt >= 4000) {
+                        themeCleanupTimer = null;
+                        return;
+                    }
+                    themeCleanupTimer = setTimeout(check, 120);
+                }
 
-                    setTimeout(poll, 16);
-                });
+                themeCleanupTimer = setTimeout(check, 120);
             }
 
-            function startThemeSpill(targetScheme, ox, oy) {
+            function emitOriginRipple(ox, oy) {
                 if (
                     window.matchMedia &&
                     window.matchMedia("(prefers-reduced-motion: reduce)").matches
                 ) {
                     return;
                 }
-                if (typeof document.startViewTransition !== "function") {
+                const ring = document.createElement("div");
+                ring.className = "tp-origin-ripple";
+                ring.style.left = `${ox.toFixed(1)}px`;
+                ring.style.top = `${oy.toFixed(1)}px`;
+                document.body.appendChild(ring);
+                ring.addEventListener("animationend", () => ring.remove(), { once: true });
+                setTimeout(() => {
+                    if (ring.parentNode) ring.remove();
+                }, 600);
+            }
+
+            function startThemeSpill(targetScheme, ox, oy) {
+                const reduced = window.matchMedia &&
+                    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                if (reduced || typeof document.startViewTransition !== "function") {
+                    applyClientTheme(targetScheme);
+                    scheduleThemeInlineCleanup(targetScheme);
                     return;
                 }
+                emitOriginRipple(ox, oy);
                 if (activeSpillTransition) {
                     try {
                         activeSpillTransition.skipTransition();
@@ -1610,9 +2089,9 @@ def get_toggle_drag_script() -> str:
                     activeSpillTransition = null;
                 }
 
-                const vt = document.startViewTransition(async () => {
+                const vt = document.startViewTransition(() => {
                     document.documentElement.classList.add("tp-theme-instant");
-                    await waitForThemeApplied(targetScheme);
+                    applyClientTheme(targetScheme);
                 });
                 activeSpillTransition = vt;
 
@@ -1626,13 +2105,13 @@ def get_toggle_drag_script() -> str:
                     spillAnim = document.documentElement.animate(
                         {
                             clipPath: [
-                                `circle(12px at ${ox.toFixed(1)}px ${oy.toFixed(1)}px)`,
+                                `circle(10px at ${ox.toFixed(1)}px ${oy.toFixed(1)}px)`,
                                 `circle(${endRadius.toFixed(1)}px at ${ox.toFixed(1)}px ${oy.toFixed(1)}px)`,
                             ],
                         },
                         {
-                            duration: 720,
-                            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                            duration: 620,
+                            easing: "cubic-bezier(0.32, 0.72, 0.25, 1)",
                             fill: "both",
                             pseudoElement: "::view-transition-new(root)",
                         }
@@ -1650,7 +2129,85 @@ def get_toggle_drag_script() -> str:
                     if (activeSpillTransition === vt) {
                         activeSpillTransition = null;
                     }
+                    scheduleThemeInlineCleanup(targetScheme);
                 });
+            }
+
+            function waitForPageApplied(targetTitle, onArrived) {
+                const PAGE_SIGNATURES = {
+                    "Market Overview": "Top Hiring Companies",
+                    "Skills Intelligence": "Most Demanded Skills",
+                    "Location Intelligence": "Top 10 Hiring Locations",
+                };
+
+                const startAt = performance.now();
+                let titleMatchedAt = null;
+
+                function hasVisibleChart() {
+                    const svgs = document.querySelectorAll('[data-testid="stPlotlyChart"] svg.main-svg');
+                    for (const svg of svgs) {
+                        const rect = svg.getBoundingClientRect();
+                        if (rect.width > 0 && rect.height > 0) return true;
+                    }
+                    return false;
+                }
+
+                function hasTargetSignature() {
+                    const main = document.querySelector('[data-testid="stMain"]');
+                    if (!main) return false;
+                    if (targetTitle === "Job Explorer") {
+                        return Boolean(main.querySelector('[data-testid="stTextInput"]'));
+                    }
+                    const sig = PAGE_SIGNATURES[targetTitle];
+                    if (sig) {
+                        const headings = main.querySelectorAll(".tp-chart-title, .tp-section-title");
+                        let foundHeading = false;
+                        for (const el of headings) {
+                            if ((el.textContent || "").includes(sig)) {
+                                foundHeading = true;
+                                break;
+                            }
+                        }
+                        if (!foundHeading) return false;
+                    }
+                    return hasVisibleChart();
+                }
+
+                function isStreamIdle() {
+                    const app = document.querySelector('[data-testid="stApp"]');
+                    const main = document.querySelector('[data-testid="stMain"]');
+                    const scriptRunning = app && app.getAttribute("data-test-script-state") === "running";
+                    const staleCount = main ? main.querySelectorAll('[data-stale="true"]').length : 0;
+                    return !scriptRunning && staleCount === 0;
+                }
+
+                function poll() {
+                    const now = performance.now();
+                    const main = document.querySelector('[data-testid="stMain"]');
+                    const currentTitle = (document.querySelector(".tp-page-title")?.textContent || "").trim();
+                    if (currentTitle === targetTitle && titleMatchedAt === null) {
+                        titleMatchedAt = now;
+                    }
+                    const hasTerminalFallback = main && (
+                        Boolean(main.querySelector(".tp-disconnected-state")) ||
+                        (currentTitle === targetTitle && Boolean(main.querySelector('[data-testid="stAlert"]')))
+                    );
+                    if (
+                        (isStreamIdle() && hasTerminalFallback) ||
+                        (currentTitle === targetTitle &&
+                            isStreamIdle() &&
+                            hasTargetSignature()) ||
+                        (titleMatchedAt !== null && now - titleMatchedAt >= 500) ||
+                        now - startAt >= 1800
+                    ) {
+                        navPollTimer = null;
+                        onArrived();
+                        return;
+                    }
+                    navPollTimer = setTimeout(poll, 16);
+                }
+
+                navPollTimer = setTimeout(poll, 16);
             }
 
             function endDrag(commit, clientX) {
@@ -1788,9 +2345,95 @@ def get_toggle_drag_script() -> str:
                 const { x, y } = resolveToggleOrigin(target);
                 startThemeSpill(targetScheme, x, y);
             }, true);
+
+            document.addEventListener("click", (e) => {
+                const btn = e.target && e.target.closest ? e.target.closest(NAV_BTN_SEL) : null;
+                if (!btn) return;
+                const targetTitle = (btn.innerText || btn.textContent || "").trim();
+                const currentTitle = (document.querySelector(".tp-page-title")?.textContent || "").trim();
+                if (!targetTitle) return;
+                if (targetTitle === currentTitle) {
+                    if (navPollTimer || pendingNavTitle) {
+                        if (navPollTimer) {
+                            clearTimeout(navPollTimer);
+                            navPollTimer = null;
+                        }
+                        pendingNavTitle = null;
+                        for (const anim of navRevealAnims) {
+                            try { anim.cancel(); } catch (_) {}
+                        }
+                        navRevealAnims = [];
+                        for (const nb of document.querySelectorAll(NAV_BTN_SEL)) {
+                            nb.classList.remove("tp-nav-pending");
+                        }
+                        document.documentElement.classList.remove("tp-page-leaving");
+                    }
+                    return;
+                }
+                const rect = btn.getBoundingClientRect();
+                if (rect.width <= 0 || rect.height <= 0) return;
+
+                if (navPollTimer) {
+                    clearTimeout(navPollTimer);
+                    navPollTimer = null;
+                }
+                for (const anim of navRevealAnims) {
+                    try {
+                        anim.cancel();
+                    } catch (_) {}
+                }
+                navRevealAnims = [];
+                pendingNavTitle = targetTitle;
+
+                emitOriginRipple(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                const allNavBtns = document.querySelectorAll(NAV_BTN_SEL);
+                for (const nb of allNavBtns) {
+                    nb.classList.remove("tp-nav-pending");
+                }
+                btn.classList.add("tp-nav-pending");
+                document.documentElement.classList.add("tp-page-leaving");
+
+                waitForPageApplied(targetTitle, () => {
+                    pendingNavTitle = null;
+                    for (const nb of document.querySelectorAll(NAV_BTN_SEL)) {
+                        nb.classList.remove("tp-nav-pending");
+                    }
+                    document.documentElement.classList.remove("tp-page-leaving");
+
+                    if (
+                        window.matchMedia &&
+                        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                    ) {
+                        return;
+                    }
+                    const blocks = document.querySelectorAll(
+                        '[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > div:has([class*="st-key-nav_btn_"]) ~ div'
+                    );
+                    blocks.forEach((block, idx) => {
+                        if (typeof block.animate !== "function") return;
+                        const anim = block.animate(
+                            [
+                                { opacity: 0, transform: "translateY(10px)" },
+                                { opacity: 1, transform: "translateY(0px)" },
+                            ],
+                            {
+                                duration: 320,
+                                delay: Math.min(idx * 22, 88),
+                                easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                                fill: "backwards",
+                            }
+                        );
+                        navRevealAnims.push(anim);
+                    });
+                });
+            }, true);
         })();
         </script>
     """
+    return (
+        script.replace("__THEME_VARS_JSON__", json.dumps(theme_vars))
+        .replace("__CHART_SWAPS_JSON__", json.dumps(chart_swaps))
+    )
 
 
 def get_entrance_animation_script() -> str:
@@ -1901,16 +2544,15 @@ def get_entrance_animation_script() -> str:
             let kpiOrderCounter = 0;
             let pieMaskCounter = 0;
             let isScanning = false;
+            let scanTimerId = 0;
             let pendingRefresh = false;
             let refreshRequestedAt = 0;
             let refreshTimerId = 0;
-            let activeGlideEl = null;
-            let activeGlideTimer = 0;
-            let leaveCleanupTimer = 0;
 
             let kpiRecords = new WeakMap();
             let revealedBlocks = new WeakSet();
             let settledSvgs = new WeakSet();
+            const plotlyAfterplotBound = new WeakSet();
             let activeSvgs = new WeakMap();
             let svgRecords = new WeakMap();
             let activeCancelers = new Set();
@@ -1967,90 +2609,6 @@ def get_entrance_animation_script() -> str:
                 });
             }
 
-            function setPageLeaving(active) {
-                const container = document.querySelector('div[data-testid="stMainBlockContainer"]');
-                if (!container) return;
-                if (leaveCleanupTimer) {
-                    clearTimeout(leaveCleanupTimer);
-                    leaveCleanupTimer = 0;
-                }
-                if (active) {
-                    container.classList.add("tp-page-leaving");
-                    leaveCleanupTimer = setTimeout(() => {
-                        container.classList.remove("tp-page-leaving");
-                        leaveCleanupTimer = 0;
-                    }, 900);
-                } else {
-                    container.classList.remove("tp-page-leaving");
-                }
-            }
-
-            function cleanupNavGlide() {
-                if (activeGlideTimer) {
-                    clearTimeout(activeGlideTimer);
-                    activeGlideTimer = 0;
-                }
-                if (activeGlideEl) {
-                    activeGlideEl.remove();
-                    activeGlideEl = null;
-                }
-            }
-
-            function startNavGlide(prevRect, targetRect) {
-                cleanupNavGlide();
-                const glide = document.createElement("div");
-                glide.id = "tp-nav-glide-pill";
-                glide.style.left = `${prevRect.left}px`;
-                glide.style.top = `${prevRect.top}px`;
-                glide.style.width = `${prevRect.width}px`;
-                glide.style.height = `${prevRect.height}px`;
-                glide.style.opacity = "1";
-                document.body.appendChild(glide);
-                activeGlideEl = glide;
-
-                if (typeof glide.animate !== "function") {
-                    activeGlideTimer = setTimeout(cleanupNavGlide, 420);
-                    return;
-                }
-
-                const fadeOutAndRemove = () => {
-                    if (activeGlideEl !== glide || !glide.isConnected) return;
-                    const fade = glide.animate([{ opacity: 1 }, { opacity: 0 }], {
-                        duration: 200,
-                        easing: "ease",
-                        fill: "forwards",
-                    });
-                    fade.onfinish = () => {
-                        if (activeGlideEl === glide) cleanupNavGlide();
-                        else glide.remove();
-                    };
-                };
-
-                const anim = glide.animate(
-                    [
-                        {
-                            left: `${prevRect.left}px`,
-                            top: `${prevRect.top}px`,
-                            width: `${prevRect.width}px`,
-                            height: `${prevRect.height}px`,
-                        },
-                        {
-                            left: `${targetRect.left}px`,
-                            top: `${targetRect.top}px`,
-                            width: `${targetRect.width}px`,
-                            height: `${targetRect.height}px`,
-                        },
-                    ],
-                    {
-                        duration: 420,
-                        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-                        fill: "forwards",
-                    }
-                );
-                anim.onfinish = fadeOutAndRemove;
-                activeGlideTimer = setTimeout(fadeOutAndRemove, 900);
-            }
-
             function animateSectionReveal() {
                 if (performance.now() < themeFreezeUntil) return;
                 if (performance.now() > pageRevealUntil) return;
@@ -2087,18 +2645,15 @@ def get_entrance_animation_script() -> str:
                     svgRecords = new WeakMap();
                     pendingCallbacks = new WeakMap();
                     if (ioInstance) ioInstance.disconnect();
+                    const isInitialLoad = lastPage === "";
                     lastPage = nextPage;
                     lastTheme = nextTheme;
                     themeFreezeUntil = 0;
                     kpiOrderCounter = 0;
                     revealedBlocks = new WeakSet();
-                    pageRevealUntil = performance.now() + 900;
+                    pageRevealUntil = isInitialLoad ? performance.now() + 900 : 0;
                     pageRevealIdx = 0;
-                    setPageLeaving(false);
                     return;
-                }
-                if (nextPage && performance.now() <= pageRevealUntil) {
-                    setPageLeaving(false);
                 }
                 if (nextTheme !== lastTheme && nextPage !== "") {
                     lastTheme = nextTheme;
@@ -2773,10 +3328,26 @@ def get_entrance_animation_script() -> str:
             }
 
             function scanAll() {
+                if (
+                    document.documentElement.classList.contains("tp-theme-instant") ||
+                    document.documentElement.classList.contains("tp-page-leaving")
+                ) {
+                    return;
+                }
                 checkThemeTransition();
                 animateSectionReveal();
                 document.querySelectorAll(".tp-kpi-value, .tp-kpi-delta").forEach(processKpiEl);
-                document.querySelectorAll(".js-plotly-plot").forEach(processPlotlyContainer);
+                document.querySelectorAll(".js-plotly-plot").forEach((gd) => {
+                    if (!plotlyAfterplotBound.has(gd)) {
+                        plotlyAfterplotBound.add(gd);
+                        if (typeof gd.on === "function") {
+                            gd.on("plotly_afterplot", () => scheduleScan(60));
+                        } else if (typeof gd.addEventListener === "function") {
+                            gd.addEventListener("plotly_afterplot", () => scheduleScan(60));
+                        }
+                    }
+                    processPlotlyContainer(gd);
+                });
             }
 
             function runScan() {
@@ -2789,10 +3360,24 @@ def get_entrance_animation_script() -> str:
                 }
             }
 
+            function scheduleScan(delayMs = 80) {
+                if (scanTimerId) return;
+                scanTimerId = setTimeout(() => {
+                    scanTimerId = 0;
+                    if (
+                        document.documentElement.classList.contains("tp-theme-instant") ||
+                        document.documentElement.classList.contains("tp-page-leaving")
+                    ) {
+                        scheduleScan(120);
+                        return;
+                    }
+                    runScan();
+                }, delayMs);
+            }
+
             function resetPageAnimations() {
                 themeFreezeUntil = 0;
                 kpiOrderCounter = 0;
-                setPageLeaving(false);
                 Array.from(activeCancelers).forEach((cancel) => cancel());
                 activeCancelers.clear();
                 kpiRecords = new WeakMap();
@@ -2899,23 +3484,6 @@ def get_entrance_animation_script() -> str:
             document.addEventListener(
                 "click",
                 (e) => {
-                    const navBtn = e.target && e.target.closest
-                        ? e.target.closest('div[class*="st-key-nav_btn_"] button')
-                        : null;
-                    if (navBtn) {
-                        const curActive = document.querySelector(
-                            'div[class*="st-key-nav_btn_"] button[kind="primary"], div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-primary"]'
-                        );
-                        if (curActive && navBtn !== curActive && typeof curActive.getBoundingClientRect === "function") {
-                            const prevRect = curActive.getBoundingClientRect();
-                            const targetRect = navBtn.getBoundingClientRect();
-                            if (prevRect.width > 0 && targetRect.width > 0) {
-                                startNavGlide(prevRect, targetRect);
-                                setPageLeaving(true);
-                            }
-                        }
-                        return;
-                    }
                     const target = e.target && e.target.closest
                         ? e.target.closest('div[class*="st-key-btn_refresh"] button, button[class*="st-key-btn_refresh"]')
                         : null;
@@ -2940,14 +3508,14 @@ def get_entrance_animation_script() -> str:
                     return;
                 }
                 if (mutations.every(isOwnAnimationMutation)) return;
-                runScan();
+                scheduleScan(80);
             });
             mo.observe(observeTarget, {
                 childList: true,
                 subtree: true,
-                characterData: true,
+                characterData: false,
                 attributes: true,
-                attributeFilter: ["hidden", "aria-hidden", "data-tp-target", "d", "transform"],
+                attributeFilter: ["hidden", "aria-hidden", "data-tp-target"],
             });
 
             runScan();

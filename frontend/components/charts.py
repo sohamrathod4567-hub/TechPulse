@@ -359,7 +359,7 @@ def create_remote_distribution_chart(remote_data: Optional[Dict[str, Any]]) -> g
         return create_empty_chart("No job listings available to analyze remote distribution.")
 
     t = get_theme_tokens()
-    non_remote_color = "#27272A" if t["COLOR_SCHEME"] == "dark" else t["CHART_BAR_PRIMARY"]
+    non_remote_color = t["DONUT_NON_REMOTE"]
 
     labels: List[str] = ["Remote", "On-Site / Hybrid"]
     values: List[int] = [remote_jobs, non_remote_jobs]

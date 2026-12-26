@@ -149,6 +149,78 @@ def format_description_paragraphs(description: Optional[str]) -> List[str]:
     return [p.strip() for p in raw_paragraphs if p.strip()]
 
 
+def split_job_type_chips(job_types: Any, max_chips: int = 2) -> Tuple[List[str], int]:
+    """Split, deduplicate, and truncate job_types into visible chips and overflow count."""
+    if not isinstance(job_types, list):
+        return [], 0
+
+    unique: List[str] = []
+    seen: set[str] = set()
+    for item in job_types:
+        for part in str(item).split(","):
+            cleaned = part.strip()
+            if not cleaned:
+                continue
+            key = cleaned.casefold()
+            if key not in seen:
+                seen.add(key)
+                unique.append(cleaned)
+
+    limit = max(0, int(max_chips))
+    visible = unique[:limit]
+    overflow = max(0, len(unique) - len(visible))
+    return visible, overflow
+
+
+def classify_description_blocks(description: Optional[str]) -> List[Tuple[str, str]]:
+    """Classify description paragraphs into ('heading'|'bullet'|'prose', text) blocks."""
+    blocks: List[Tuple[str, str]] = []
+    for paragraph in format_description_paragraphs(description):
+        if paragraph.startswith("•"):
+            text = paragraph[1:].strip()
+            if text:
+                blocks.append(("bullet", text))
+        elif paragraph.startswith(("- ", "* ", "– ")):
+            text = paragraph[2:].strip()
+            if text:
+                blocks.append(("bullet", text))
+        elif len(paragraph) <= 48 and (
+            paragraph.endswith(":")
+            or (not paragraph.endswith((".", "!", "?")) and len(paragraph.split()) <= 5)
+        ):
+            blocks.append(("heading", paragraph))
+        else:
+            blocks.append(("prose", paragraph))
+    return blocks
+
+
+def _render_formatted_description_html(description: Optional[str]) -> str:
+    """Build escaped HTML blocks for a structured job description."""
+    parts: List[str] = []
+    for kind, text in classify_description_blocks(description):
+        escaped = html.escape(text)
+        if kind == "heading":
+            parts.append(f'<div class="tp-je-desc-heading">{escaped}</div>')
+        elif kind == "bullet":
+            parts.append(
+                f'<div class="tp-je-desc-bullet"><span class="tp-je-desc-dot">&bull;</span><span>{escaped}</span></div>'
+            )
+        else:
+            parts.append(f'<p class="tp-je-desc-prose">{escaped}</p>')
+    return "".join(parts)
+
+
+def _select_job(job_id: int) -> None:
+    """Select a job posting for the split-pane preview."""
+    st.session_state["je_selected_job_id"] = int(job_id)
+
+
+def _go_to_page(page_num: int) -> None:
+    """Navigate to a pagination page and reset selection to preview the first job."""
+    st.session_state["je_current_page"] = max(1, int(page_num))
+    st.session_state["je_selected_job_id"] = None
+
+
 def compute_pagination_state(
     current_page: int,
     total_items: int,
@@ -236,7 +308,8 @@ def render_search_filters() -> Tuple[Optional[str], Optional[str], Optional[str]
         if key not in st.session_state:
             st.session_state[key] = default
 
-    with render_filter_panel("Search & Filters"):
+    with st.container(key="je_filter_box"):
+        render_section_header("Search & Filters", margin_bottom="8px")
         col1, col2, col3, col4, col5 = st.columns([2, 2, 2, 1.5, 1.2])
 
         with col1:
@@ -298,15 +371,14 @@ def render_search_filters() -> Tuple[Optional[str], Optional[str], Optional[str]
     return (title_val, company_val, location_val, remote_val)
 
 
-def render_job_card(job: Dict[str, Any]) -> None:
-    """Render a minimal editorial job row with refined badges and View Details action."""
+def render_job_card(job: Dict[str, Any], is_active: bool = False) -> None:
+    """Render a compact frosted job feed card with truncated chips and inspect action."""
     job_id = job.get("id")
     title = html.escape(str(job.get("title") or "Untitled Position"))
     company = html.escape(str(job.get("company_name") or "Unknown Company"))
     raw_loc = job.get("location")
     location = html.escape(str(raw_loc).strip()) if raw_loc and str(raw_loc).strip() else "Not specified"
     remote_label = format_remote_status(job.get("remote"))
-    job_types_label = format_job_types(job.get("job_types"))
     posted_label = html.escape(format_posting_date(job.get("created_at") or job.get("inserted_at")))
 
     remote_tone = (
@@ -314,27 +386,26 @@ def render_job_card(job: Dict[str, Any]) -> None:
         else ("slate" if remote_label == "Non-remote" else "neutral")
     )
     remote_badge = render_status_badge(remote_label, tone=remote_tone)
-    type_badge = (
-        render_status_badge(job_types_label, tone="neutral")
-        if job_types_label != "Not specified"
-        else ""
-    )
+    visible_types, overflow_count = split_job_type_chips(job.get("job_types"), max_chips=1)
+    type_badges = "".join(render_status_badge(chip, tone="neutral") for chip in visible_types)
+    if overflow_count > 0:
+        type_badges += render_status_badge(f"+{overflow_count}", tone="neutral")
 
-    col_info, col_action = st.columns([5.0, 1.1])
-    with col_info:
-        badges_html = f"{remote_badge}{type_badge}"
+    active_marker = " tp-je-card-active" if is_active else ""
+
+    with st.container(key=f"je_card_{job_id if job_id is not None else 'na'}"):
         st.markdown(
             "\n".join(
                 [
-                    '<div class="tp-job-row">',
-                    f'<div style="font-size: 1.0rem; font-weight: 600; color: var(--tp-text-primary, #111111); letter-spacing: -0.015em; line-height: 1.3; transition: color 0.32s ease;">{title}</div>',
-                    '<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 5px;">',
-                    f'<span style="font-size: 0.84rem; font-weight: 600; color: var(--tp-accent-primary, #2563EB); transition: color 0.32s ease;">{company}</span>',
-                    '<span style="color: var(--tp-border-default, #E4E4E7); transition: color 0.32s ease;">&middot;</span>',
-                    f'<span style="font-size: 0.78rem; color: var(--tp-text-secondary, #52525B); transition: color 0.32s ease;">{location}</span>',
-                    '<span style="color: var(--tp-border-default, #E4E4E7); transition: color 0.32s ease;">&middot;</span>',
-                    f'<span style="font-size: 0.78rem; color: var(--tp-text-secondary, #52525B); font-variant-numeric: tabular-nums slashed-zero; font-feature-settings: \'zero\' 1, \'tnum\' 1; transition: color 0.32s ease;">{posted_label}</span>',
-                    badges_html,
+                    f'<div class="tp-je-card-inner{active_marker}">',
+                    f'<div class="tp-je-card-title">{title}</div>',
+                    '<div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px;">',
+                    f'<span style="font-size: 0.80rem; font-weight: 600; color: var(--tp-accent-primary, #2563EB);">{company}</span>',
+                    '<span style="color: var(--tp-border-strong, #D4D4D8);">&middot;</span>',
+                    f'<span style="font-size: 0.76rem; color: var(--tp-text-secondary, #52525B);">{location}</span>',
+                    '<span style="color: var(--tp-border-strong, #D4D4D8);">&middot;</span>',
+                    '<span style="font-size: 0.76rem; color: var(--tp-text-muted, #71717A); font-variant-numeric: tabular-nums slashed-zero; font-feature-settings: \'zero\' 1, \'tnum\' 1;">'
+                    f'{posted_label}</span>',
                     "</div>",
                     "</div>",
                 ]
@@ -342,17 +413,136 @@ def render_job_card(job: Dict[str, Any]) -> None:
             unsafe_allow_html=True,
         )
 
-    with col_action:
-        st.markdown("<div class='tp-col-spacer' style='height: 14px;'></div>", unsafe_allow_html=True)
-        if job_id is not None and st.button(
-            "View Details",
-            key=f"btn_view_job_{job_id}",
-            width="stretch",
-        ):
-            st.session_state["je_selected_job_id"] = int(job_id)
-            st.rerun()
+        col_chips, col_action = st.columns([3.8, 1.3], gap="small")
+        with col_chips:
+            st.markdown(
+                f'<div class="tp-je-badges" style="padding-top: 4px;">{remote_badge}{type_badges}</div>',
+                unsafe_allow_html=True,
+            )
+        with col_action:
+            if job_id is not None:
+                st.button(
+                    "Viewing" if is_active else "Inspect",
+                    key=f"btn_view_job_{job_id}",
+                    disabled=is_active,
+                    width="stretch",
+                    on_click=_select_job,
+                    args=(int(job_id),),
+                )
 
-    st.markdown('<div class="tp-job-divider"></div>', unsafe_allow_html=True)
+
+def render_job_preview_pane(
+    client: TechPulseClient,
+    job_data: Optional[Dict[str, Any]],
+    job_id: Optional[int] = None,
+) -> None:
+    """Render the sticky right-hand reading pane for the selected job posting."""
+    resolved_detail: Optional[Dict[str, Any]] = None
+    if isinstance(job_data, dict):
+        resolved_detail = job_data
+    elif job_id is not None:
+        detail_err: Optional[str] = None
+        with st.spinner(f"Loading details for job #{job_id}..."):
+            try:
+                fetched = fetch_job_detail_data(client, int(job_id))
+                if isinstance(fetched, dict):
+                    resolved_detail = fetched
+            except (APIConnectionError, APIResponseError, TechPulseAPIError) as exc:
+                detail_err = str(exc)
+                logger.warning("Error fetching job detail %s: %s", job_id, exc)
+        if detail_err:
+            st.error(f"Unable to load job details. {detail_err}")
+            return
+
+    if not isinstance(resolved_detail, dict):
+        st.info("Select a job listing to inspect its details.")
+        return
+
+    title = html.escape(str(resolved_detail.get("title") or "Untitled Position"))
+    company = html.escape(str(resolved_detail.get("company_name") or "Unknown Company"))
+    raw_loc = resolved_detail.get("location")
+    location = html.escape(str(raw_loc).strip()) if raw_loc and str(raw_loc).strip() else "Not specified"
+    remote_label = format_remote_status(resolved_detail.get("remote"))
+    remote_tone = (
+        "blue" if remote_label == "Remote"
+        else ("slate" if remote_label == "Non-remote" else "neutral")
+    )
+    remote_badge = render_status_badge(remote_label, tone=remote_tone)
+    job_types_label = html.escape(format_job_types(resolved_detail.get("job_types")))
+    posted_label = html.escape(
+        format_posting_date(resolved_detail.get("created_at") or resolved_detail.get("inserted_at"))
+    )
+    tags = resolved_detail.get("tags") or []
+    tags_html = (
+        " ".join(render_status_badge(str(tag), tone="neutral") for tag in tags if str(tag).strip())
+        if isinstance(tags, list) and tags
+        else "<span style='font-size: 0.80rem; color: var(--tp-text-muted, #71717A);'>None listed</span>"
+    )
+
+    with st.container(key="je_detail_box"):
+        st.markdown(
+            f"""
+            <div style="margin-bottom: 12px;">
+                <div style="font-size: 1.28rem; font-weight: 700; color: var(--tp-text-primary, #111111); letter-spacing: -0.025em; line-height: 1.25;">{title}</div>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 7px;">
+                    <span style="font-size: 0.90rem; font-weight: 600; color: var(--tp-accent-primary, #2563EB);">{company}</span>
+                    {remote_badge}
+                    <span style="font-size: 0.78rem; color: var(--tp-text-muted, #71717A); font-variant-numeric: tabular-nums slashed-zero; font-feature-settings: 'zero' 1, 'tnum' 1;">Posted {posted_label}</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        raw_url = resolved_detail.get("url")
+        if is_valid_http_url(raw_url):
+            st.link_button(
+                "Apply / View Original Posting",
+                url=str(raw_url).strip(),
+                type="primary",
+                width="stretch",
+            )
+        else:
+            st.info("Original application URL is not available for this job listing.")
+
+        st.markdown(
+            f"""
+            <div class="tp-je-meta-grid">
+                <div class="tp-je-meta-cell">
+                    <div class="tp-je-meta-label">Location</div>
+                    <div class="tp-je-meta-value">{location}</div>
+                </div>
+                <div class="tp-je-meta-cell">
+                    <div class="tp-je-meta-label">Work Model</div>
+                    <div class="tp-je-meta-value">{remote_label}</div>
+                </div>
+                <div class="tp-je-meta-cell">
+                    <div class="tp-je-meta-label">Employment Type</div>
+                    <div class="tp-je-meta-value">{job_types_label}</div>
+                </div>
+                <div class="tp-je-meta-cell">
+                    <div class="tp-je-meta-label">Posted Date</div>
+                    <div class="tp-je-meta-value">{posted_label}</div>
+                </div>
+            </div>
+            <div style="margin-bottom: 14px;">
+                <div class="tp-je-meta-label" style="margin-bottom: 6px;">Tags</div>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">{tags_html}</div>
+            </div>
+            <div style="border-top: 1px solid var(--tp-border-default, #E4E4E7); margin: 8px 0 12px 0;"></div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        render_section_header("Job Description", margin_bottom="8px")
+        desc_html = _render_formatted_description_html(resolved_detail.get("description"))
+        if not desc_html:
+            st.info("No description was provided for this job listing.")
+        else:
+            st.markdown(
+                f'<div class="tp-je-detail-scroll">{desc_html}</div>',
+                unsafe_allow_html=True,
+            )
 
 
 def render_job_details_panel(client: TechPulseClient, job_id: int) -> None:
@@ -414,16 +604,12 @@ def render_job_details_panel(client: TechPulseClient, job_id: int) -> None:
             unsafe_allow_html=True,
         )
         render_section_header("Job Description", margin_bottom="8px")
-        paragraphs = format_description_paragraphs(job_detail.get("description"))
-        if not paragraphs:
+        desc_html = _render_formatted_description_html(job_detail.get("description"))
+        if not desc_html:
             st.info("No description was provided for this job listing.")
         else:
-            escaped_paragraphs = "".join(
-                f"<p style='margin-bottom: 10px; line-height: 1.65; color: var(--tp-text-body, #27272A); transition: color 0.32s ease;'>{html.escape(p)}</p>"
-                for p in paragraphs
-            )
             st.markdown(
-                f"<div style='font-size: 0.9rem;'>{escaped_paragraphs}</div>",
+                f"<div>{desc_html}</div>",
                 unsafe_allow_html=True,
             )
 
@@ -432,11 +618,23 @@ def render_job_details_panel(client: TechPulseClient, job_id: int) -> None:
             render_section_header("Role Summary", margin_bottom="10px")
             st.markdown(
                 f"""
-                <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.85rem; color: var(--tp-text-secondary, #52525B); margin-bottom: 16px; transition: color 0.32s ease;">
-                    <div><strong>Location:</strong> <span style="color: var(--tp-text-primary, #111111); transition: color 0.32s ease;">{location}</span></div>
-                    <div><strong>Remote Status:</strong> <span style="color: var(--tp-text-primary, #111111); transition: color 0.32s ease;">{remote_label}</span></div>
-                    <div><strong>Job Types:</strong> <span style="color: var(--tp-text-primary, #111111); transition: color 0.32s ease;">{job_types_label}</span></div>
-                    <div><strong>Posting Date:</strong> <span style="color: var(--tp-text-primary, #111111); transition: color 0.32s ease;">{posted_label}</span></div>
+                <div class="tp-je-meta-grid" style="margin-top: 4px;">
+                    <div class="tp-je-meta-cell">
+                        <div class="tp-je-meta-label">Location</div>
+                        <div class="tp-je-meta-value">{location}</div>
+                    </div>
+                    <div class="tp-je-meta-cell">
+                        <div class="tp-je-meta-label">Remote Status</div>
+                        <div class="tp-je-meta-value">{remote_label}</div>
+                    </div>
+                    <div class="tp-je-meta-cell">
+                        <div class="tp-je-meta-label">Job Types</div>
+                        <div class="tp-je-meta-value">{job_types_label}</div>
+                    </div>
+                    <div class="tp-je-meta-cell">
+                        <div class="tp-je-meta-label">Posting Date</div>
+                        <div class="tp-je-meta-value">{posted_label}</div>
+                    </div>
                 </div>
                 <div style="padding-top: 12px; border-top: 1px solid var(--tp-border-default, #E4E4E7); margin-bottom: 16px; transition: border-color 0.35s ease;">
                     <div style="font-size: 0.75rem; font-weight: 600; color: var(--tp-text-secondary, #52525B); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; transition: color 0.32s ease;">Tags</div>
@@ -459,42 +657,39 @@ def render_job_details_panel(client: TechPulseClient, job_id: int) -> None:
 
 
 def render_pagination_controls(pagination: Dict[str, Any]) -> None:
-    """Render Previous / Next pagination buttons and page summary."""
-    col_prev, col_status, col_next = st.columns([1.2, 3.6, 1.2])
+    """Render compact pill pagination controls and page summary."""
+    col_prev, col_status, col_next = st.columns([1.1, 2.0, 1.1])
 
     with col_prev:
-        if st.button(
-            "Previous",
+        st.button(
+            "← Prev",
             key="btn_je_prev_page",
             disabled=pagination["disable_prev"],
             width="stretch",
-        ):
-            st.session_state["je_current_page"] = max(1, pagination["page"] - 1)
-            st.rerun()
+            on_click=_go_to_page,
+            args=(max(1, pagination["page"] - 1),),
+        )
 
     with col_status:
         st.markdown(
             f"""
-            <div style="text-align: center; padding-top: 8px; font-size: 0.86rem; color: var(--tp-text-secondary, #52525B); transition: color 0.32s ease;">
-                Page <strong style="color: var(--tp-text-primary, #111111); transition: color 0.32s ease;">{pagination['page']}</strong> of
-                <strong style="color: var(--tp-text-primary, #111111); transition: color 0.32s ease;">{pagination['total_pages']}</strong>
+            <div style="text-align: center; padding-top: 8px; font-size: 0.82rem; color: var(--tp-text-secondary, #52525B); font-variant-numeric: tabular-nums slashed-zero; font-feature-settings: 'zero' 1, 'tnum' 1;">
+                Page <strong style="color: var(--tp-text-primary, #111111);">{pagination['page']}</strong> /
+                <strong style="color: var(--tp-text-primary, #111111);">{pagination['total_pages']}</strong>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
     with col_next:
-        if st.button(
-            "Next",
+        st.button(
+            "Next →",
             key="btn_je_next_page",
             disabled=pagination["disable_next"],
             width="stretch",
-        ):
-            st.session_state["je_current_page"] = min(
-                pagination["total_pages"],
-                pagination["page"] + 1,
-            )
-            st.rerun()
+            on_click=_go_to_page,
+            args=(min(pagination["total_pages"], pagination["page"] + 1),),
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -522,9 +717,6 @@ def render_job_explorer(client: TechPulseClient) -> None:
     st.session_state["je_last_filters"] = updated_last_filters
 
     selected_job_id = st.session_state.get("je_selected_job_id")
-    if selected_job_id is not None:
-        render_job_details_panel(client, int(selected_job_id))
-        return
 
     title_f, company_f, location_f, remote_f = active_filters
     offset = max(0, (current_page - 1) * DEFAULT_PAGE_SIZE)
@@ -571,16 +763,26 @@ def render_job_explorer(client: TechPulseClient) -> None:
 
     st.markdown(
         f"""
-        <div style="font-size: 0.86rem; color: var(--tp-text-secondary, #52525B); margin: 10px 0 12px 0; transition: color 0.32s ease;">
-            Showing <strong style="color: var(--tp-text-primary, #111111); transition: color 0.32s ease;">{pagination['start_item']}-{pagination['end_item']}</strong>
-            of <strong style="color: var(--tp-text-primary, #111111); transition: color 0.32s ease;">{total_results:,}</strong> matching jobs
+        <div style="font-size: 0.84rem; color: var(--tp-text-secondary, #52525B); margin: 10px 0 12px 0; font-variant-numeric: tabular-nums slashed-zero; font-feature-settings: 'zero' 1, 'tnum' 1; transition: color 0.32s ease;">
+            Showing <strong style="color: var(--tp-text-primary, #111111);">{pagination['start_item']}&ndash;{pagination['end_item']}</strong>
+            of <strong style="color: var(--tp-text-primary, #111111);">{total_results:,}</strong> matching jobs
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    for job in jobs_list:
-        render_job_card(job)
+    preview_job = next(
+        (j for j in jobs_list if isinstance(j, dict) and j.get("id") == selected_job_id),
+        jobs_list[0],
+    )
+    preview_job_id = preview_job.get("id") if isinstance(preview_job, dict) else None
 
-    st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
-    render_pagination_controls(pagination)
+    col_list, col_detail = st.columns([1.0, 1.38], gap="medium")
+    with col_list:
+        for job in jobs_list:
+            render_job_card(job, is_active=(job.get("id") == preview_job_id))
+        st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
+        render_pagination_controls(pagination)
+
+    with col_detail:
+        render_job_preview_pane(client, preview_job, job_id=preview_job_id)

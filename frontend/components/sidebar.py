@@ -30,6 +30,12 @@ def _on_theme_toggle_change() -> None:
     is_dark = bool(st.session_state.get(_THEME_TOGGLE_WIDGET_KEY, False))
     st.session_state[THEME_SESSION_KEY] = "dark" if is_dark else "light"
 
+
+def _on_nav_select(page_name: str) -> None:
+    """Sync active_page before rerun so navigation triggers a single Streamlit rerun."""
+    if st.session_state.get("active_page") != page_name:
+        st.session_state["active_page"] = page_name
+
 ANALYTICS_NAV_ITEMS: Tuple[Tuple[str, str], ...] = (
     ("Market Overview", ":material/monitoring:"),
     ("Skills Intelligence", ":material/code:"),
@@ -109,15 +115,14 @@ def render_top_nav(
         is_active = page_name == active_page
         nav_key = f"nav_btn_{page_name.lower().replace(' ', '_')}"
         with col:
-            if st.button(
+            st.button(
                 page_name,
                 key=nav_key,
                 type="primary" if is_active else "secondary",
                 width="stretch",
-            ):
-                if st.session_state["active_page"] != page_name:
-                    st.session_state["active_page"] = page_name
-                    st.rerun()
+                on_click=_on_nav_select,
+                args=(page_name,),
+            )
 
     with col_theme:
         st.toggle(
