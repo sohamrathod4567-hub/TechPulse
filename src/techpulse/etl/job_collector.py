@@ -83,7 +83,7 @@ ARBEITNOW_API_URL = os.getenv(
 )
 DEFAULT_TIMEOUT_SECONDS = _parse_timeout_seconds(os.getenv("REQUEST_TIMEOUT"))
 
-def _parse_max_pages(raw_val: Optional[str], default: int = 5) -> int:
+def _parse_max_pages(raw_val: Optional[str], default: int = 50) -> int:
     """Parse a positive page limit, falling back to default on invalid input."""
     try:
         parsed = int(str(raw_val).strip())
@@ -96,6 +96,8 @@ def _parse_max_pages(raw_val: Optional[str], default: int = 5) -> int:
     return default
 
 
+# A safety limit, not a target: collection stops at the first empty page. The API had
+# 20 pages in December 2026.
 DEFAULT_MAX_PAGES = _parse_max_pages(os.getenv("ARBEITNOW_MAX_PAGES"))
 PAGE_DELAY_SECONDS = 1.0  # Be polite: the API is free and asks not to be abused
 MAX_ATTEMPTS_PER_PAGE = 3
@@ -275,6 +277,11 @@ class JobCollector:
                 if slug:
                     seen_slugs.add(slug)
                 collected.append(job)
+        else:
+            logger.warning(
+                "Stopped at the limit of %d pages. Raise ARBEITNOW_MAX_PAGES if the API has more.",
+                self.max_pages,
+            )
 
         logger.info("Collected %d unique job listings.", len(collected))
         return collected
@@ -453,7 +460,7 @@ def collect_jobs(
     Args:
         output_dir: Optional custom directory to save CSV. Defaults to data/raw/.
         filename: Optional custom filename for the CSV.
-        max_pages: Optional page limit. Defaults to ARBEITNOW_MAX_PAGES or 5.
+        max_pages: Optional page limit. Defaults to ARBEITNOW_MAX_PAGES or 50.
 
     Returns:
         Path: Path to the created CSV file.

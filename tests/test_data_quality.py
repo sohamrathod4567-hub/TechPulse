@@ -198,6 +198,17 @@ class TestMultiPageCollection(unittest.TestCase):
             self.assertEqual(len(collector.fetch_all_jobs()), 1)
         self.assertEqual(fetch.call_count, 2)
 
+    def test_warns_only_when_the_page_limit_cuts_collection_short(self):
+        collector = JobCollector(max_pages=2)
+        logger_name = "techpulse.etl.job_collector"
+        with patch.object(collector, "fetch_jobs", side_effect=[self._jobs("a"), self._jobs("b")]):
+            with self.assertLogs(logger_name, level="WARNING") as logs:
+                self.assertEqual(len(collector.fetch_all_jobs()), 2)
+        self.assertIn("limit of 2 pages", logs.output[0])
+        with patch.object(collector, "fetch_jobs", side_effect=[self._jobs("a"), []]):
+            with self.assertNoLogs(logger_name, level="WARNING"):
+                collector.fetch_all_jobs()
+
     def test_temporary_error_is_retried(self):
         collector = JobCollector(max_pages=1)
         effects = [requests.exceptions.Timeout("slow"), self._jobs("a")]
@@ -219,7 +230,7 @@ class TestMultiPageCollection(unittest.TestCase):
     def test_parse_max_pages(self):
         self.assertEqual(_parse_max_pages("3"), 3)
         for bad in (None, "", "0", "-1", "many"):
-            self.assertEqual(_parse_max_pages(bad), 5)
+            self.assertEqual(_parse_max_pages(bad), 50)
 
 
 class TestRepairJobs(unittest.TestCase):

@@ -205,7 +205,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         "--max-pages",
         type=int,
         default=None,
-        help="Maximum API pages to collect (default: ARBEITNOW_MAX_PAGES or 5).",
+        help="Maximum API pages to collect (default: ARBEITNOW_MAX_PAGES or 50).",
     )
     parser.add_argument(
         "--conflict-strategy",
