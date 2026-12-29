@@ -122,6 +122,19 @@ class TestTechFilter(unittest.TestCase):
         ):
             self.assertTrue(_is_tech_or_relevant_job(title, "Join our team."), title)
 
+    def test_borderline_digital_roles_are_kept(self):
+        """Judged relevant by the project owner; similar business roles stay out."""
+        for title in (
+            "Unit Lead (m/w/d) Digitale Produkte & Services",
+            "Werkstudent:in digitales Produktmanagement (w/m/d)",
+            "Senior Solutions Consultant (f/m/d)",
+            "INTESCIA - Senior RevOps (H/F) - CDI",
+            "Meewerk Stage Continuous Improvement (Power BI & Power Automate)",
+        ):
+            self.assertTrue(_is_tech_or_relevant_job(title, "Join our team."), title)
+        for title in ("Senior Management Consultant", "Digital Media Sales", "Product Marketing Manager"):
+            self.assertFalse(_is_tech_or_relevant_job(title, "Join our team."), title)
+
     def test_untitled_tech_needs_two_specific_skills(self):
         self.assertTrue(_is_tech_or_relevant_job("Member of Staff", "Python and Docker"))
         self.assertFalse(_is_tech_or_relevant_job("Member of Staff", "Python"))

@@ -49,7 +49,8 @@ TECH_TITLE_HINT_RE = re.compile(
     r"\b(?:software|developer|engineer|devops|sre|data|analytics|machine learning|ai|ml|cloud|architect|security|cyber|sysadmin|linux|kubernetes|docker|qa|test|frontend|backend|fullstack|full-stack|mobile|ios|android|python|java|javascript|typescript|sql|database|product manager|platform|infrastructure|network|programmer|ux|ui|sap|business intelligence|"
     r"engineering|cybersecurity|robotics|technical staff|business analyst|product owner|"
     r"product designer|technical (?:project|program) manager|"
-    r"technical designer|pcb|quality assurance|enterprise applications)\b"
+    r"technical designer|pcb|quality assurance|enterprise applications|"
+    r"solutions consultant|revops|power (?:bi|automate)|digitale[ns]? produkt\w*)\b"
     r"|\w*(?:entwickler|informatiker|programmierer)|\bsoftware\w+|\w*informatik\b|informatique|informationssicherheit"
     r"|développeu|logiciel|système réseau",
     re.IGNORECASE,
