@@ -7,12 +7,13 @@ and resource endpoints.
 """
 
 import logging
+from datetime import timedelta
 from pathlib import Path as FilePath
 from typing import Dict, List, Literal, Optional
 
 from fastapi import Depends, FastAPI, File, HTTPException, Path, Query, Request, UploadFile, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import and_, case, func, select, text
+from sqlalchemy import ColumnElement, and_, case, func, select, text, true
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -63,6 +64,25 @@ logger = logging.getLogger("techpulse.api.main")
 def _escape_like(value: str) -> str:
     """Escape SQL LIKE/ILIKE wildcard characters using backslash."""
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+# Jobs missing from every collection for this many days are treated as closed.
+# The frontend copy says "30 days", so change both together.
+JOB_VISIBLE_DAYS = 30
+
+
+def _recently_seen(db: Session) -> ColumnElement[bool]:
+    """
+    Return the condition that hides jobs not seen for JOB_VISIBLE_DAYS.
+
+    Each collection sets updated_at on every job it finds, so updated_at is the
+    "last seen" time. The window ends at the latest collection, not at the current
+    time, so a long pause in collecting does not hide every job.
+    """
+    latest_seen = db.scalar(select(func.max(Job.updated_at)))
+    if latest_seen is None:
+        return true()
+    return Job.updated_at >= latest_seen - timedelta(days=JOB_VISIBLE_DAYS)
 
 
 @app.exception_handler(SQLAlchemyError)
@@ -142,6 +162,7 @@ def list_jobs(
     Retrieve paginated technology job postings ordered newest first with optional filtering.
 
     Features:
+        - Hides jobs that have not been seen for JOB_VISIBLE_DAYS.
         - Retrieves the total count of matching jobs directly in PostgreSQL.
         - Applies optional filters (title, company, location, remote) at the database level using SQL AND conjunction.
         - Case-insensitive partial matching for textual fields (title, company_name, location).
@@ -150,7 +171,7 @@ def list_jobs(
         - Orders listings by publication date, newest first, with ID as tie-breaker.
     """
     # Build filter conditions
-    conditions = []
+    conditions = [_recently_seen(db)]
     if title is not None and title.strip():
         cleaned_title = _escape_like(title.strip())
         conditions.append(Job.title.ilike(f"%{cleaned_title}%", escape="\\"))
@@ -164,15 +185,10 @@ def list_jobs(
         conditions.append(Job.remote == remote)
 
     # Base query for counting matching records
-    count_stmt = select(func.count(Job.id))
+    count_stmt = select(func.count(Job.id)).where(*conditions)
 
     # Base query for retrieving paginated job records
-    jobs_stmt = select(Job)
-
-    # Apply identical filter conditions to both queries
-    if conditions:
-        count_stmt = count_stmt.where(*conditions)
-        jobs_stmt = jobs_stmt.where(*conditions)
+    jobs_stmt = select(Job).where(*conditions)
 
     # Apply deterministic ordering and SQL pagination
     jobs_stmt = jobs_stmt.order_by(
@@ -202,6 +218,8 @@ def get_job(
 ) -> Job:
     """
     Retrieve a single job posting by its unique primary key identifier.
+
+    Also returns jobs that the list hides because they have not been seen recently.
 
     Args:
         job_id (int): Positive integer identifier of the job record.
@@ -234,7 +252,7 @@ def get_analytics_overview(
     db: Session = Depends(get_db),
 ) -> AnalyticsOverviewResponse:
     """
-    Compute and return high-level aggregate statistics across all job listings.
+    Compute and return high-level aggregate statistics across recently seen job listings.
 
     Calculations are performed entirely in SQL using aggregate functions:
         - total_jobs: COUNT(Job.id)
@@ -289,7 +307,7 @@ def get_analytics_overview(
             )
         ).label("unique_locations"),
         func.max(Job.updated_at).label("last_updated"),
-    )
+    ).where(_recently_seen(db))
 
     row = db.execute(stmt).one()
     data = row._mapping
@@ -332,7 +350,9 @@ def get_top_titles(
         - Safely handles empty databases.
     """
     # Query total distinct non-null, non-empty titles count
+    recently_seen = _recently_seen(db)
     total_count_stmt = select(func.count(func.distinct(Job.title))).where(
+        recently_seen,
         Job.title.is_not(None),
         func.trim(Job.title) != "",
     )
@@ -345,6 +365,7 @@ def get_top_titles(
             func.count(Job.id).label("job_count"),
         )
         .where(
+            recently_seen,
             Job.title.is_not(None),
             func.trim(Job.title) != "",
         )
@@ -389,7 +410,9 @@ def get_top_companies(
         - Safely handles empty databases.
     """
     # 1. Total distinct valid company names count (independent of limit)
+    recently_seen = _recently_seen(db)
     total_count_stmt = select(func.count(func.distinct(Job.company_name))).where(
+        recently_seen,
         Job.company_name.is_not(None),
         func.trim(Job.company_name) != "",
     )
@@ -402,6 +425,7 @@ def get_top_companies(
             func.count(Job.id).label("job_count"),
         )
         .where(
+            recently_seen,
             Job.company_name.is_not(None),
             func.trim(Job.company_name) != "",
         )
@@ -447,9 +471,11 @@ def get_locations(
         - Safely handles empty databases.
     """
     # 1. Total distinct valid normalized locations count (independent of limit)
+    recently_seen = _recently_seen(db)
     total_count_stmt = select(
         func.count(func.distinct(func.trim(Job.location)))
     ).where(
+        recently_seen,
         Job.location.is_not(None),
         func.trim(Job.location) != "",
     )
@@ -462,6 +488,7 @@ def get_locations(
             func.count(Job.id).label("job_count"),
         )
         .where(
+            recently_seen,
             Job.location.is_not(None),
             func.trim(Job.location) != "",
         )
@@ -503,7 +530,7 @@ def get_remote_distribution(
         func.count(case((Job.remote.is_(True), 1))).label("remote_jobs"),
         func.count(case((Job.remote.is_(False), 1))).label("non_remote_jobs"),
         func.count(case((Job.remote.is_(None), 1))).label("unspecified_jobs"),
-    )
+    ).where(_recently_seen(db))
     row = db.execute(stmt).one()
     data = row._mapping
 
@@ -561,10 +588,13 @@ def get_top_skills(
         - Safely handles empty databases.
     """
     # 1. Total distinct skills with at least one job association (independent of limit)
+    recently_seen = _recently_seen(db)
     total_skills_stmt = (
         select(func.count(func.distinct(Skill.id)))
         .select_from(Skill)
         .join(JobSkill, Skill.id == JobSkill.skill_id)
+        .join(Job, Job.id == JobSkill.job_id)
+        .where(recently_seen)
     )
     total_skills = db.scalar(total_skills_stmt) or 0
 
@@ -577,6 +607,8 @@ def get_top_skills(
         )
         .select_from(Skill)
         .join(JobSkill, Skill.id == JobSkill.skill_id)
+        .join(Job, Job.id == JobSkill.job_id)
+        .where(recently_seen)
         .group_by(Skill.id, Skill.name, Skill.category)
         .order_by(
             func.count(func.distinct(JobSkill.job_id)).desc(),
@@ -629,10 +661,13 @@ def get_skill_categories(
         - Safely handles empty databases.
     """
     # 1. Total distinct categories with at least one job association (independent of limit)
+    recently_seen = _recently_seen(db)
     total_categories_stmt = (
         select(func.count(func.distinct(Skill.category)))
         .select_from(Skill)
         .join(JobSkill, Skill.id == JobSkill.skill_id)
+        .join(Job, Job.id == JobSkill.job_id)
+        .where(recently_seen)
     )
     total_categories = db.scalar(total_categories_stmt) or 0
 
@@ -646,6 +681,8 @@ def get_skill_categories(
         )
         .select_from(Skill)
         .join(JobSkill, Skill.id == JobSkill.skill_id)
+        .join(Job, Job.id == JobSkill.job_id)
+        .where(recently_seen)
         .group_by(Skill.category)
         .order_by(
             func.count(func.distinct(JobSkill.job_id)).desc(),
@@ -711,12 +748,14 @@ def get_skills_by_location(
         )
 
     # 1. Total distinct skills associated with jobs in this location (independent of limit)
+    recently_seen = _recently_seen(db)
     total_skills_stmt = (
         select(func.count(func.distinct(Skill.id)))
         .select_from(Skill)
         .join(JobSkill, Skill.id == JobSkill.skill_id)
         .join(Job, Job.id == JobSkill.job_id)
         .where(
+            recently_seen,
             Job.location.is_not(None),
             func.lower(func.trim(Job.location)) == normalized_location.lower(),
         )
@@ -734,6 +773,7 @@ def get_skills_by_location(
         .join(JobSkill, Skill.id == JobSkill.skill_id)
         .join(Job, Job.id == JobSkill.job_id)
         .where(
+            recently_seen,
             Job.location.is_not(None),
             func.lower(func.trim(Job.location)) == normalized_location.lower(),
         )
@@ -773,7 +813,8 @@ def _get_market_demand_for_skills(db: Session, skill_names: List[str]) -> Dict[s
         select(Skill.name, func.count(func.distinct(JobSkill.job_id)))
         .select_from(Skill)
         .join(JobSkill, Skill.id == JobSkill.skill_id)
-        .where(Skill.name.in_(skill_names))
+        .join(Job, Job.id == JobSkill.job_id)
+        .where(_recently_seen(db), Skill.name.in_(skill_names))
         .group_by(Skill.name)
     )
     rows = db.execute(stmt).all()

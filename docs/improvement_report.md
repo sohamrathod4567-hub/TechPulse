@@ -11,7 +11,9 @@
 > | Spellings of Zurich | 9 | 1 |
 > | Jobs with broken text | 74 | 0 |
 >
-> **Still open:** committing the work (3), closing old jobs (11), scheduling (12), and priorities 3 and 4. The rest of this report describes the app before these fixes.
+> Later still: the work is committed (3), jobs not seen for 30 days are hidden (11), and collection runs daily (12).
+>
+> **Still open:** priorities 3 and 4. The rest of this report describes the app before these fixes.
 
 ## Summary
 

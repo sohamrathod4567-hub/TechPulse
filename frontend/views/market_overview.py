@@ -144,7 +144,7 @@ def render_kpi_cards(
             label="Total Jobs",
             value=f"{total_jobs:,}",
             delta="Collected listings",
-            help_text="Total job listings collected so far. Closed jobs are not removed.",
+            help_text="Jobs found in the last 30 days of collection. Older listings are hidden.",
             icon="jobs",
             accent_color=ACCENT_PRIMARY,
         )
@@ -187,7 +187,7 @@ def render_market_summary(
     """
     render_section_header(
         "Market Intelligence Summary",
-        subtitle="Key figures from all jobs collected so far.",
+        subtitle="Key figures from jobs found in the last 30 days of collection.",
         margin_bottom="14px",
         with_rule=True,
     )
@@ -276,7 +276,7 @@ def render_market_summary(
     render_info_card(
         title="Dataset Snapshot",
         body=(
-            f"The database holds {total_jobs:,} job postings across "
+            f"TechPulse shows {total_jobs:,} job postings across "
             f"{unique_companies:,} employers and {unique_locations:,} locations. "
             f"Fully remote positions account for {remote_pct:.1f}% of listings, while "
             f"on-site and hybrid roles represent {non_remote_pct:.1f}%."
@@ -335,7 +335,10 @@ def render_market_overview(client: TechPulseClient) -> None:
     render_kpi_cards(overview_data, remote_data, overview_err=overview_err)
     last_updated = format_last_updated((overview_data or {}).get("last_updated"))
     collected_label = f"Last collected {last_updated} · " if last_updated else ""
-    st.caption(f"{collected_label}Job data from [Arbeitnow](https://www.arbeitnow.com)")
+    st.caption(
+        f"{collected_label}Jobs not seen for 30 days are hidden · "
+        "Job data from [Arbeitnow](https://www.arbeitnow.com)"
+    )
     st.markdown("<div style='height: 22px;'></div>", unsafe_allow_html=True)
 
     # 2. Primary Executive Row: Prominent Top Hiring Companies + Remote Distribution
