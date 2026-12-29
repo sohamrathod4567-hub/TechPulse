@@ -94,7 +94,7 @@ The Streamlit UI features a floating oval glass top navigation bar, dual Light /
 | `DB_PORT` | Yes | `5432` | PostgreSQL port |
 | `DB_NAME` | Yes | `techpulse` | PostgreSQL database name |
 | `ARBEITNOW_API_URL` | No | `https://www.arbeitnow.com/api/job-board-api` | Arbeitnow API endpoint override |
-| `ARBEITNOW_MAX_PAGES` | No | `5` | Maximum API pages collected per run |
+| `ARBEITNOW_MAX_PAGES` | No | `50` | Safety limit on API pages per run. Collection stops at the last page, which is usually well before this |
 | `REQUEST_TIMEOUT` | No | `15` | HTTP timeout (seconds) for ETL requests |
 | `TECHPULSE_API_URL` | No | `http://127.0.0.1:8000` | FastAPI base URL for the Streamlit client |
 
