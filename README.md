@@ -47,6 +47,9 @@ The Streamlit UI features a floating oval glass top navigation bar, dual Light /
    - Server-side search and filtering by Job Title, Company, Location, and Remote Work status (`All`, `Remote`, `Non-remote`).
    - Server-side pagination (20 listings per page) with **Previous** / **Next** controls.
    - Job detail inspection panel with full description, tags, job types, and validated original posting link.
+5. **Resume Skills** (`frontend/views/resume_analyzer.py`)
+   - Extracts skills from a PDF, DOCX, TXT, or Markdown resume (up to 5 MB) or pasted text, with market demand for each skill.
+   - Resumes are not stored after processing.
 
 ## Available API Endpoints
 
@@ -61,6 +64,8 @@ The Streamlit UI features a floating oval glass top navigation bar, dual Light /
 - `GET /analytics/top-skills` — Most in-demand canonical technical skills.
 - `GET /analytics/skill-categories` — Skill counts, total associations, and unique jobs per category.
 - `GET /analytics/skills-by-location` — Top demanded technical skills for a specific location.
+- `POST /resume/extract` — Extract skills from an uploaded resume file.
+- `POST /resume/extract-text` — Extract skills from pasted resume text.
 
 ## Local Setup
 
@@ -89,6 +94,7 @@ The Streamlit UI features a floating oval glass top navigation bar, dual Light /
 | `DB_PORT` | Yes | `5432` | PostgreSQL port |
 | `DB_NAME` | Yes | `techpulse` | PostgreSQL database name |
 | `ARBEITNOW_API_URL` | No | `https://www.arbeitnow.com/api/job-board-api` | Arbeitnow API endpoint override |
+| `ARBEITNOW_MAX_PAGES` | No | `5` | Maximum API pages collected per run |
 | `REQUEST_TIMEOUT` | No | `15` | HTTP timeout (seconds) for ETL requests |
 | `TECHPULSE_API_URL` | No | `http://127.0.0.1:8000` | FastAPI base URL for the Streamlit client |
 
@@ -108,10 +114,17 @@ $env:PYTHONPATH='src'
 
 Optional pipeline flags:
 - `--input-raw-csv <path>` — Load from a local raw CSV instead of fetching from the API.
+- `--max-pages <n>` — Limit how many API pages are collected.
 - `--conflict-strategy <update|skip>` — Control duplicate handling during database load.
 - `--no-filter-non-tech` — Disable filtering out non-technical job postings.
 - `--no-dedup-content` — Disable content-based deduplication.
 - `--skip-backfill` — Skip skill extraction backfill for existing jobs.
+
+After changing cleaning rules, preview their effect on stored jobs (add `--apply` to write):
+```powershell
+$env:PYTHONPATH='src'
+.venv\Scripts\python.exe -m techpulse.etl.repair_jobs
+```
 
 ## Running the Application
 
@@ -143,8 +156,8 @@ Run the complete automated test suite using Python's `unittest` runner:
 
 ## Planned Future Enhancements
 
-- Resume skill extraction
 - Intelligent job matching
+- Closing jobs that are no longer listed
 
 ## Author
 

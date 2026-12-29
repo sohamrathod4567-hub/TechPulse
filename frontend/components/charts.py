@@ -18,6 +18,9 @@ from __future__ import annotations
 import html
 from typing import Any, Dict, List, Optional
 
+# Plotly reads pandas from sys.modules. Load it fully first, or pages opened at the
+# same moment on a cold server can fail with "partially initialized module".
+import pandas  # noqa: F401
 import plotly.graph_objects as go
 
 from frontend.styles.theme import (
@@ -260,7 +263,7 @@ def create_top_titles_chart(
             textposition="outside",
             cliponaxis=False,
             textfont=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_MONO),
-            hovertemplate="<b>%{customdata}</b><br>Openings: %{x:,}<extra></extra>",
+            hovertemplate="<b>%{customdata}</b><br>Jobs: %{x:,}<extra></extra>",
         )
     )
 
@@ -272,7 +275,7 @@ def create_top_titles_chart(
         height=340,
         bargap=0.34,
         font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
-        xaxis=_build_count_xaxis("Number of Job Openings", counts, tokens=t),
+        xaxis=_build_count_xaxis("Number of Jobs", counts, tokens=t),
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
@@ -322,7 +325,7 @@ def create_top_companies_chart(
             textposition="outside",
             cliponaxis=False,
             textfont=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_MONO),
-            hovertemplate="<b>%{customdata}</b><br>Openings: %{x:,}<extra></extra>",
+            hovertemplate="<b>%{customdata}</b><br>Jobs: %{x:,}<extra></extra>",
         )
     )
 
@@ -334,7 +337,7 @@ def create_top_companies_chart(
         height=340,
         bargap=0.34,
         font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
-        xaxis=_build_count_xaxis("Number of Job Openings", counts, tokens=t),
+        xaxis=_build_count_xaxis("Number of Jobs", counts, tokens=t),
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
@@ -479,99 +482,6 @@ def create_top_skills_chart(
     return fig
 
 
-def create_skills_by_category_chart(
-    categories_data: List[Dict[str, Any]],
-) -> go.Figure:
-    """
-    Generate a grouped horizontal bar chart comparing active skills, total associations,
-    and unique jobs across technical skill categories.
-    """
-    if not categories_data:
-        return create_empty_chart("No skill category data available yet.")
-
-    t = get_theme_tokens()
-    sorted_items = sorted(
-        categories_data,
-        key=lambda item: (-_safe_int(item.get("unique_jobs"), 0), _safe_text(item.get("category"), "")),
-    )
-    reversed_items = list(reversed(sorted_items))
-
-    categories = [_safe_text(item.get("category"), "Unknown") for item in reversed_items]
-    y_keys = _make_unique_y_keys(categories)
-    skill_counts = [_safe_int(item.get("skill_count"), 0) for item in reversed_items]
-    associations = [_safe_int(item.get("total_job_associations"), 0) for item in reversed_items]
-    unique_jobs = [_safe_int(item.get("unique_jobs"), 0) for item in reversed_items]
-
-    fig = go.Figure()
-    fig.add_trace(
-        go.Bar(
-            name="Unique Jobs",
-            x=unique_jobs,
-            y=y_keys,
-            orientation="h",
-            marker=dict(color=t["CHART_BAR_PRIMARY"], opacity=0.92),
-            text=unique_jobs,
-            textposition="outside",
-            cliponaxis=False,
-            textfont=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_MONO),
-            hovertemplate="<b>%{y}</b><br>Unique Jobs: %{x:,}<extra></extra>",
-        )
-    )
-    fig.add_trace(
-        go.Bar(
-            name="Total Associations",
-            x=associations,
-            y=y_keys,
-            orientation="h",
-            marker=dict(color=t["ACCENT_PRIMARY"], opacity=0.9),
-            text=associations,
-            textposition="outside",
-            cliponaxis=False,
-            textfont=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_MONO),
-            hovertemplate="<b>%{y}</b><br>Total Associations: %{x:,}<extra></extra>",
-        )
-    )
-    fig.add_trace(
-        go.Bar(
-            name="Active Skills",
-            x=skill_counts,
-            y=y_keys,
-            orientation="h",
-            marker=dict(color=t["CHART_BAR_MUTED"], opacity=0.9),
-            text=skill_counts,
-            textposition="outside",
-            cliponaxis=False,
-            textfont=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_MONO),
-            hovertemplate="<b>%{y}</b><br>Active Skills: %{x:,}<extra></extra>",
-        )
-    )
-
-    fig.update_layout(
-        barmode="group",
-        paper_bgcolor=CHART_BG_COLOR,
-        plot_bgcolor=PLOT_BG_COLOR,
-        dragmode=False,
-        clickmode="none",
-        height=430,
-        bargap=0.28,
-        font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
-        legend=dict(
-            orientation="h",
-            yanchor="bottom",
-            y=1.02,
-            xanchor="left",
-            x=0.0,
-            font=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_FAMILY),
-        ),
-        xaxis=_build_count_xaxis("Count", associations + unique_jobs + skill_counts, tokens=t),
-        yaxis=_base_yaxis(tokens=t),
-        hoverlabel=_base_hoverlabel(tokens=t),
-    )
-    _apply_left_aligned_y_labels(fig, categories, y_keys=y_keys, tokens=t, top_margin=24, bottom_margin=28)
-
-    return fig
-
-
 def create_category_coverage_chart(
     categories_data: List[Dict[str, Any]],
 ) -> go.Figure:
@@ -614,9 +524,9 @@ def create_category_coverage_chart(
             textfont=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_MONO),
             hovertemplate=(
                 "<b>%{customdata[0]}</b><br>"
-                "Unique Jobs: %{x:,}<br>"
-                "Total Associations: %{customdata[1]:,}<br>"
-                "Active Skills: %{customdata[2]:,}<extra></extra>"
+                "Jobs: %{x:,}<br>"
+                "Skill mentions: %{customdata[1]:,}<br>"
+                "Different skills: %{customdata[2]:,}<extra></extra>"
             ),
         )
     )
@@ -629,7 +539,7 @@ def create_category_coverage_chart(
         height=430,
         bargap=0.34,
         font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
-        xaxis=_build_count_xaxis("Unique Jobs Covered", unique_jobs, tokens=t),
+        xaxis=_build_count_xaxis("Number of Jobs", unique_jobs, tokens=t),
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )
@@ -679,7 +589,7 @@ def create_top_locations_chart(
             textposition="outside",
             cliponaxis=False,
             textfont=dict(color=t["TEXT_SECONDARY"], size=11, family=FONT_MONO),
-            hovertemplate="<b>%{customdata}</b><br>Openings: %{x:,}<extra></extra>",
+            hovertemplate="<b>%{customdata}</b><br>Jobs: %{x:,}<extra></extra>",
         )
     )
 
@@ -693,7 +603,7 @@ def create_top_locations_chart(
         height=chart_height,
         bargap=0.34,
         font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
-        xaxis=_build_count_xaxis("Number of Job Openings", counts, tokens=t),
+        xaxis=_build_count_xaxis("Number of Jobs", counts, tokens=t),
         yaxis=_base_yaxis(tokens=t),
         hoverlabel=_base_hoverlabel(tokens=t),
     )

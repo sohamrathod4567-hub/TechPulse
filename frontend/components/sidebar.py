@@ -44,6 +44,7 @@ ANALYTICS_NAV_ITEMS: Tuple[Tuple[str, str], ...] = (
 
 DISCOVERY_NAV_ITEMS: Tuple[Tuple[str, str], ...] = (
     ("Job Explorer", ":material/work_outline:"),
+    ("Resume Skills", ":material/description:"),
 )
 
 NAVIGATION_ITEMS: Tuple[Tuple[str, str], ...] = ANALYTICS_NAV_ITEMS + DISCOVERY_NAV_ITEMS
@@ -92,8 +93,8 @@ def render_top_nav(
         "var(--tp-ink-on-primary, #FFFFFF)",
     )
 
-    col_brand, col_nav_0, col_nav_1, col_nav_2, col_nav_3, col_theme, col_status = st.columns(
-        [2.08, 1.3, 1.35, 1.5, 1.05, 0.72, 1.4],
+    col_brand, col_nav_0, col_nav_1, col_nav_2, col_nav_3, col_nav_4, col_theme, col_status = st.columns(
+        [1.95, 1.25, 1.32, 1.46, 1.0, 1.1, 0.68, 1.32],
         gap="small",
     )
 
@@ -110,7 +111,7 @@ def render_top_nav(
             unsafe_allow_html=True,
         )
 
-    nav_cols = (col_nav_0, col_nav_1, col_nav_2, col_nav_3)
+    nav_cols = (col_nav_0, col_nav_1, col_nav_2, col_nav_3, col_nav_4)
     for col, (page_name, _icon_name) in zip(nav_cols, NAVIGATION_ITEMS):
         is_active = page_name == active_page
         nav_key = f"nav_btn_{page_name.lower().replace(' ', '_')}"
@@ -151,7 +152,7 @@ def render_top_nav(
                 <span class="tp-status-pill">
                     <span style="width: 6px; height: 6px; border-radius: 999px; background-color: {dot_color}; display: inline-block; flex-shrink: 0;"></span>
                     <span style="color: {text_color};">{status_label}</span>
-                    <span style="opacity: 0.55;">· v1.0</span>
+                    <span style="color: var(--tp-text-muted, #63636B);">· v1.0</span>
                 </span>
             </div>
             """,

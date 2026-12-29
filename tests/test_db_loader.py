@@ -224,6 +224,15 @@ class TestDBLoaderConversions(unittest.TestCase):
 class TestDBLoaderDatabaseIntegration(unittest.TestCase):
     """Integration test suite executing transactional operations against PostgreSQL."""
 
+    # This runs against the database in .env. Delete only these exact rows: a pattern such
+    # as 'test-%' also matches real postings ("Test Engineer" has the slug test-engineer-...).
+    TEST_SLUGS = [
+        "test-integration-slug-1",
+        "test-integration-slug-2",
+        "test-rollback-1",
+        "test-rollback-2",
+    ]
+
     @classmethod
     def setUpClass(cls):
         cls.engine = get_engine()
@@ -235,12 +244,12 @@ class TestDBLoaderDatabaseIntegration(unittest.TestCase):
     def setUp(self):
         """Clean up any test records before each test."""
         with self.engine.begin() as conn:
-            conn.execute(text("DELETE FROM jobs WHERE slug LIKE :p"), {"p": "test-%"})
+            conn.execute(text("DELETE FROM jobs WHERE slug = ANY(:slugs)"), {"slugs": self.TEST_SLUGS})
 
     def tearDown(self):
         """Clean up any test records after each test."""
         with self.engine.begin() as conn:
-            conn.execute(text("DELETE FROM jobs WHERE slug LIKE :p"), {"p": "test-%"})
+            conn.execute(text("DELETE FROM jobs WHERE slug = ANY(:slugs)"), {"slugs": self.TEST_SLUGS})
 
     def test_insert_and_conflict_update_strategy(self):
         """Test inserting and updating records using 'update' conflict strategy inside an isolated transaction."""

@@ -98,17 +98,26 @@ class TechPulseClient:
                 pass
         self._session_local = threading.local()
 
-    def get(
+    def _request(
         self,
+        method: str,
         endpoint: str,
+        *,
         params: Optional[Dict[str, Any]] = None,
+        json: Optional[Dict[str, Any]] = None,
+        files: Optional[Dict[str, Any]] = None,
+        timeout: Optional[float] = None,
     ) -> Dict[str, Any]:
         """
-        Execute an HTTP GET request against the specified backend endpoint.
+        Execute an HTTP request against the specified backend endpoint.
 
         Args:
-            endpoint: Relative API path (e.g. '/health', '/analytics/overview').
-            params: Optional query parameters dictionary.
+            method: HTTP method name ('get' or 'post').
+            endpoint: Relative API path (e.g. '/health', '/resume/extract').
+            params: Optional query parameters dictionary (for GET).
+            json: Optional JSON body dictionary (for POST).
+            files: Optional multipart files dictionary (for POST).
+            timeout: Optional per-request timeout override in seconds.
 
         Returns:
             Dict[str, Any]: Parsed JSON response dictionary.
@@ -119,16 +128,24 @@ class TechPulseClient:
         """
         clean_endpoint = endpoint.lstrip("/")
         url = f"{self.base_url}/{clean_endpoint}"
-
-        # Clean None values from query parameters
-        clean_params = {k: v for k, v in params.items() if v is not None} if params else None
+        effective_timeout = self.timeout if timeout is None else timeout
 
         try:
-            response = self._session.get(
-                url,
-                params=clean_params,
-                timeout=self.timeout,
-            )
+            if method == "get":
+                response = self._session.get(
+                    url,
+                    params=params,
+                    timeout=effective_timeout,
+                )
+            elif method == "post":
+                response = self._session.post(
+                    url,
+                    json=json,
+                    files=files,
+                    timeout=effective_timeout,
+                )
+            else:
+                raise ValueError(f"Unsupported HTTP method: {method}")
         except requests.exceptions.ConnectionError as exc:
             logger.error("Connection failed to %s: %s", url, exc)
             raise APIConnectionError(
@@ -136,9 +153,9 @@ class TechPulseClient:
                 "Please verify that the FastAPI server is running."
             ) from exc
         except requests.exceptions.Timeout as exc:
-            logger.error("Request to %s timed out after %.1fs: %s", url, self.timeout, exc)
+            logger.error("Request to %s timed out after %.1fs: %s", url, effective_timeout, exc)
             raise APIConnectionError(
-                f"Request to TechPulse API timed out after {self.timeout}s. "
+                f"Request to TechPulse API timed out after {effective_timeout}s. "
                 "The server may be overloaded."
             ) from exc
         except requests.exceptions.RequestException as exc:
@@ -164,6 +181,54 @@ class TechPulseClient:
                 "Invalid data received from TechPulse API. Expected JSON payload.",
                 status_code=response.status_code,
             ) from exc
+
+    def get(
+        self,
+        endpoint: str,
+        params: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """
+        Execute an HTTP GET request against the specified backend endpoint.
+
+        Args:
+            endpoint: Relative API path (e.g. '/health', '/analytics/overview').
+            params: Optional query parameters dictionary.
+
+        Returns:
+            Dict[str, Any]: Parsed JSON response dictionary.
+
+        Raises:
+            APIConnectionError: If connection fails or times out.
+            APIResponseError: If backend responds with an error code or invalid JSON.
+        """
+        # Clean None values from query parameters
+        clean_params = {k: v for k, v in params.items() if v is not None} if params else None
+        return self._request("get", endpoint, params=clean_params)
+
+    def post(
+        self,
+        endpoint: str,
+        json: Optional[Dict[str, Any]] = None,
+        files: Optional[Dict[str, Any]] = None,
+        timeout: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """
+        Execute an HTTP POST request against the specified backend endpoint.
+
+        Args:
+            endpoint: Relative API path (e.g. '/resume/extract', '/resume/extract-text').
+            json: Optional JSON body dictionary.
+            files: Optional multipart files dictionary.
+            timeout: Optional timeout override in seconds.
+
+        Returns:
+            Dict[str, Any]: Parsed JSON response dictionary.
+
+        Raises:
+            APIConnectionError: If connection fails or times out.
+            APIResponseError: If backend responds with an error code or invalid JSON.
+        """
+        return self._request("post", endpoint, json=json, files=files, timeout=timeout)
 
     def _extract_error_detail(self, response: requests.Response) -> str:
         """Extract a readable error message from response JSON or status text."""
@@ -271,6 +336,31 @@ class TechPulseClient:
     def get_job_by_id(self, job_id: int) -> Dict[str, Any]:
         """Retrieve a specific job listing by its ID."""
         return self.get(f"/jobs/{job_id}")
+
+    # -----------------------------------------------------------------------
+    # Resume Extraction Endpoints
+    # -----------------------------------------------------------------------
+
+    def extract_resume_skills(
+        self,
+        filename: str,
+        content: bytes,
+        content_type: str = "application/octet-stream",
+    ) -> Dict[str, Any]:
+        """Extract canonical technical skills from an uploaded resume file."""
+        return self.post(
+            "/resume/extract",
+            files={"file": (filename, content, content_type)},
+            timeout=max(self.timeout, 15.0),
+        )
+
+    def extract_resume_text_skills(self, text: str) -> Dict[str, Any]:
+        """Extract canonical technical skills from pasted plain-text resume content."""
+        return self.post(
+            "/resume/extract-text",
+            json={"text": text},
+            timeout=max(self.timeout, 15.0),
+        )
 
 
 # Reusable singleton client instance

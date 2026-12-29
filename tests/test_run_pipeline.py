@@ -70,7 +70,7 @@ class TestRunPipeline(unittest.TestCase):
         self.assertEqual(result.backfill_metrics, backfill_metrics)
         self.assertGreaterEqual(result.elapsed_seconds, 0.0)
 
-        mock_collect.assert_called_once_with(output_dir=None)
+        mock_collect.assert_called_once_with(output_dir=None, max_pages=None)
         mock_clean.assert_called_once_with(
             input_file=raw_path,
             output_dir=None,

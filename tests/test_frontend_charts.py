@@ -31,7 +31,6 @@ from frontend.components.charts import (
     create_empty_chart,
     create_location_comparison_chart,
     create_remote_distribution_chart,
-    create_skills_by_category_chart,
     create_skills_by_location_chart,
     create_top_companies_chart,
     create_top_locations_chart,
@@ -80,7 +79,7 @@ class TestFrontendCharts(unittest.TestCase):
             "Senior Backend Engineer",
         ])
         self.assertEqual(fig.layout.paper_bgcolor, CHART_BG_COLOR)
-        self.assertEqual(fig.layout.xaxis.title.text, "Number of Job Openings")
+        self.assertEqual(fig.layout.xaxis.title.text, "Number of Jobs")
         self.assertFalse(fig.layout.dragmode)
         self.assertTrue(fig.layout.xaxis.fixedrange)
         self.assertTrue(fig.layout.yaxis.fixedrange)
@@ -222,38 +221,6 @@ class TestFrontendCharts(unittest.TestCase):
         self.assertEqual(len(fig.data), 0)
         self.assertIn("No skill demand data available", fig.layout.annotations[0].text)
 
-    def test_create_skills_by_category_chart_valid(self):
-        """Verify grouped bar chart includes Unique Jobs, Total Associations, and Active Skills."""
-        categories = [
-            {
-                "category": "Programming Languages",
-                "skill_count": 10,
-                "total_job_associations": 120,
-                "unique_jobs": 85,
-            },
-            {
-                "category": "Cloud",
-                "skill_count": 5,
-                "total_job_associations": 60,
-                "unique_jobs": 45,
-            },
-        ]
-        fig = create_skills_by_category_chart(categories)
-        self.assertIsInstance(fig, go.Figure)
-        self.assertEqual(fig.layout.barmode, "group")
-        self.assertEqual(len(fig.data), 3)
-        trace_names = [t.name for t in fig.data]
-        self.assertEqual(trace_names, ["Unique Jobs", "Total Associations", "Active Skills"])
-        # Highest unique_jobs ("Programming Languages") at top (last in reversed array)
-        self.assertEqual(fig.data[0].y[-1], "Programming Languages")
-        self.assertEqual(fig.data[0].x[-1], 85)
-
-    def test_create_skills_by_category_chart_empty(self):
-        """Verify empty categories list returns fallback empty chart."""
-        fig = create_skills_by_category_chart([])
-        self.assertEqual(len(fig.data), 0)
-        self.assertIn("No skill category data available", fig.layout.annotations[0].text)
-
     def test_create_category_coverage_chart_valid_and_empty(self):
         """Verify category coverage chart compares unique_jobs descending and handles empty."""
         categories = [
@@ -302,7 +269,6 @@ class TestFrontendCharts(unittest.TestCase):
             create_top_titles_chart(titles),
             create_top_skills_chart(skills),
             create_category_coverage_chart(cats),
-            create_skills_by_category_chart(cats),
             create_top_locations_chart(locs),
             create_skills_by_location_chart(skills, location_name="Berlin"),
             create_location_comparison_chart(shared, "Paris", "Berlin"),
@@ -343,11 +309,6 @@ class TestFrontendCharts(unittest.TestCase):
         skills_fig = create_top_skills_chart([{"skill": None, "category": None, "job_count": None}])
         self.assertEqual(len(skills_fig.data), 1)
         self.assertEqual(list(skills_fig.data[0].x), [0])
-
-        cats_fig = create_skills_by_category_chart([
-            {"category": None, "skill_count": None, "total_job_associations": None, "unique_jobs": None}
-        ])
-        self.assertEqual(len(cats_fig.data), 3)
 
         cov_fig = create_category_coverage_chart([
             {"category": None, "skill_count": None, "total_job_associations": None, "unique_jobs": None}

@@ -27,25 +27,26 @@ class TestSkillTaxonomyStructure(unittest.TestCase):
     """Tests verifying the integrity and structure of the skill taxonomy."""
 
     def test_taxonomy_total_skills_count(self) -> None:
-        """Verify the taxonomy contains exactly 66 skills."""
-        self.assertEqual(len(SKILL_TAXONOMY), 66)
+        """Verify the taxonomy contains exactly 76 skills."""
+        self.assertEqual(len(SKILL_TAXONOMY), 76)
 
     def test_taxonomy_categories_count(self) -> None:
         """Verify the taxonomy defines exactly 9 distinct categories."""
-        self.assertEqual(len(TAXONOMY_CATEGORIES), 9)
+        self.assertEqual(len(TAXONOMY_CATEGORIES), 10)
 
     def test_category_skill_distribution(self) -> None:
         """Verify each category contains the exact expected count of skills."""
         expected_counts = {
-            "Programming Languages": 12,
-            "Frontend": 7,
-            "Backend": 8,
+            "Programming Languages": 13,
+            "Frontend": 8,
+            "Backend": 9,
             "Databases": 8,
             "Cloud": 3,
-            "DevOps and Infrastructure": 7,
+            "DevOps and Infrastructure": 9,
             "Data Engineering": 8,
             "Data Science and AI": 10,
             "Version Control": 3,
+            "Business and Analytics Tools": 5,
         }
         actual_counts = {cat: 0 for cat in TAXONOMY_CATEGORIES}
         for skill in SKILL_TAXONOMY.values():
@@ -65,22 +66,22 @@ class TestSkillTaxonomyStructure(unittest.TestCase):
     def test_helper_get_taxonomy(self) -> None:
         """Verify get_taxonomy returns the taxonomy dictionary."""
         taxonomy = get_taxonomy()
-        self.assertEqual(len(taxonomy), 66)
+        self.assertEqual(len(taxonomy), 76)
         self.assertIn("Python", taxonomy)
         self.assertIn("SQL", taxonomy)
         self.assertIn("Delta Lake", taxonomy)
 
     def test_helper_get_categories(self) -> None:
-        """Verify get_categories returns the 9 categories."""
+        """Verify get_categories returns the 10 categories."""
         categories = get_categories()
-        self.assertEqual(len(categories), 9)
+        self.assertEqual(len(categories), 10)
         self.assertIn("Programming Languages", categories)
         self.assertIn("Databases", categories)
 
     def test_helper_get_all_canonical_skills(self) -> None:
-        """Verify get_all_canonical_skills returns sorted list of 66 skills."""
+        """Verify get_all_canonical_skills returns sorted list of 76 skills."""
         all_skills = get_all_canonical_skills()
-        self.assertEqual(len(all_skills), 66)
+        self.assertEqual(len(all_skills), 76)
         self.assertEqual(all_skills, sorted(all_skills))
         self.assertIn("PostgreSQL", all_skills)
         self.assertIn("SQL", all_skills)
@@ -391,7 +392,7 @@ class TestFalsePositivePrevention(unittest.TestCase):
         # Standalone SQL mentions
         self.assertEqual(extract_skills("Experience with SQL required."), ["SQL"])
         self.assertEqual(extract_skills("Strong SQL queries and optimization."), ["SQL"])
-        self.assertEqual(extract_skills("Python, SQL, and Tableau."), ["Python", "SQL"])
+        self.assertEqual(extract_skills("Python, SQL, and Tableau."), ["Python", "SQL", "Tableau"])
         self.assertEqual(extract_skills("Writing complex SQL."), ["SQL"])
         self.assertEqual(extract_skills("Knowledge of SQL databases."), ["SQL"])
 

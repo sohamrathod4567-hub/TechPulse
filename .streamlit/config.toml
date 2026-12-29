@@ -10,3 +10,5 @@ gatherUsageStats = false
 
 [server]
 headless = true
+# Megabytes. Keep in step with MAX_RESUME_BYTES (5 MB).
+maxUploadSize = 5

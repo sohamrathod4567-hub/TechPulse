@@ -84,16 +84,16 @@ class TestSkillBackfill(unittest.TestCase):
         return job
 
     def test_all_taxonomy_skills_inserted(self) -> None:
-        """Verify all 66 canonical taxonomy skills are inserted into an empty skills table."""
+        """Verify all 76 canonical taxonomy skills are inserted into an empty skills table."""
         backfill = SkillBackfill(engine=self.engine)
         metrics = backfill.run()
 
-        self.assertEqual(metrics.total_taxonomy_skills, 66)
-        self.assertEqual(metrics.skills_inserted, 66)
+        self.assertEqual(metrics.total_taxonomy_skills, 76)
+        self.assertEqual(metrics.skills_inserted, 76)
         self.assertEqual(metrics.skills_existing, 0)
 
         skills_in_db = self.session.execute(select(Skill)).scalars().all()
-        self.assertEqual(len(skills_in_db), 66)
+        self.assertEqual(len(skills_in_db), 76)
 
         db_names = {s.name for s in skills_in_db}
         expected_names = set(get_taxonomy().keys())
@@ -130,10 +130,10 @@ class TestSkillBackfill(unittest.TestCase):
         metrics = backfill.run()
 
         self.assertEqual(metrics.skills_existing, 2)
-        self.assertEqual(metrics.skills_inserted, 64)
+        self.assertEqual(metrics.skills_inserted, 74)
 
         all_skills = self.session.execute(select(Skill)).scalars().all()
-        self.assertEqual(len(all_skills), 66)
+        self.assertEqual(len(all_skills), 76)
 
         refreshed_python = self.session.execute(
             select(Skill).filter_by(name="Python")
@@ -267,19 +267,19 @@ class TestSkillBackfill(unittest.TestCase):
 
         # Run 1: initial backfill
         metrics1 = backfill.run()
-        self.assertEqual(metrics1.skills_inserted, 66)
+        self.assertEqual(metrics1.skills_inserted, 76)
         self.assertEqual(metrics1.skills_existing, 0)
         self.assertGreater(metrics1.associations_inserted, 0)
         self.assertEqual(metrics1.associations_existing, 0)
 
         skills_count_1 = len(self.session.execute(select(Skill)).scalars().all())
         assocs_count_1 = len(self.session.execute(select(JobSkill)).scalars().all())
-        self.assertEqual(skills_count_1, 66)
+        self.assertEqual(skills_count_1, 76)
 
         # Run 2: second backfill on same database
         metrics2 = backfill.run()
         self.assertEqual(metrics2.skills_inserted, 0)
-        self.assertEqual(metrics2.skills_existing, 66)
+        self.assertEqual(metrics2.skills_existing, 76)
         self.assertEqual(metrics2.associations_inserted, 0)
         self.assertEqual(metrics2.associations_existing, metrics1.associations_inserted)
 
@@ -378,17 +378,17 @@ class TestSkillBackfill(unittest.TestCase):
         # Call with explicit session
         metrics = backfill_skills(session=self.session)
 
-        self.assertEqual(metrics.skills_inserted, 66)
+        self.assertEqual(metrics.skills_inserted, 76)
         self.assertEqual(metrics.associations_inserted, 2)
 
         skills_count = len(self.session.execute(select(Skill)).scalars().all())
-        self.assertEqual(skills_count, 66)
+        self.assertEqual(skills_count, 76)
 
     def test_metrics_to_dict_and_format_summary(self) -> None:
         """Verify BackfillMetrics serialization and formatting."""
         metrics = BackfillMetrics(
-            total_taxonomy_skills=66,
-            skills_inserted=66,
+            total_taxonomy_skills=76,
+            skills_inserted=76,
             skills_existing=0,
             total_jobs_analyzed=10,
             jobs_with_skills=8,
@@ -402,7 +402,7 @@ class TestSkillBackfill(unittest.TestCase):
 
         data = metrics.to_dict()
         self.assertIsInstance(data, dict)
-        self.assertEqual(data["total_taxonomy_skills"], 66)
+        self.assertEqual(data["total_taxonomy_skills"], 76)
         self.assertEqual(data["unmatched_skills"], ["TestSkill"])
 
         summary = metrics.format_summary()

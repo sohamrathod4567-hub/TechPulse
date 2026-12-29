@@ -3,9 +3,8 @@ Skills Intelligence View for TechPulse Frontend Dashboard (Stage 5 Redesign).
 
 Layout:
 - Header with workspace eyebrow and Refresh Data action
-- 3 Accent-Coded KPI Cards (Total Active Skills, Total Skill Categories, Total Associations)
-- Primary Asymmetric Row (Top 15 Demanded Skills with top-3 highlights + Category Coverage)
-- Full-width Skills by Category grouped bar chart
+- 3 Accent-Coded KPI Cards (Skills Found, Skill Categories, Skill Mentions)
+- Primary Asymmetric Row (Top 15 Demanded Skills with top-3 highlights + Skills by Category)
 - Structured Skill Exploration Section with search input, category filter, and data table
 
 Preserves all API calls, caching, calculations, and error isolation.
@@ -26,7 +25,6 @@ from frontend.api.client import (
 )
 from frontend.components.charts import (
     create_category_coverage_chart,
-    create_skills_by_category_chart,
     create_top_skills_chart,
 )
 from frontend.components.ui import (
@@ -143,7 +141,7 @@ def render_header() -> None:
     """Render the Skills Intelligence page header and refresh button."""
     if render_page_header(
         title="Skills Intelligence",
-        subtitle="Canonical technical skill demand rankings, category coverage, and searchable skill explorer.",
+        subtitle="Which technical skills employers ask for most, by skill and by category.",
         action_label="Refresh Data",
         action_key="btn_refresh_skills_intelligence",
         action_help="Fetch the latest skill analytics from the server",
@@ -171,13 +169,13 @@ def render_kpi_cards(
 
     with col1:
         if skills_err or not isinstance(skills_data, dict):
-            st.error(f"Active skills unavailable. {skills_err or 'No data returned.'}")
+            st.error(f"Skill count unavailable. {skills_err or 'No data returned.'}")
         else:
             total_active_skills = int(skills_data.get("total_skills", 0))
             render_kpi_card(
-                label="Total Active Skills",
+                label="Skills Found",
                 value=f"{total_active_skills:,}",
-                delta="Detected in active listings",
+                delta="Detected in collected listings",
                 help_text="Distinct technical skills detected in at least one job listing.",
                 icon="trend",
                 accent_color=ACCENT_PRIMARY,
@@ -189,10 +187,10 @@ def render_kpi_cards(
         else:
             total_categories = int(categories_data.get("total_categories", 0))
             render_kpi_card(
-                label="Total Skill Categories",
+                label="Skill Categories",
                 value=f"{total_categories:,}",
-                delta="Engineering domains",
-                help_text="Distinct skill domains represented in active job postings.",
+                delta="For example Cloud or Databases",
+                help_text="Distinct skill domains represented in collected job postings.",
                 icon="companies",
                 accent_color=ACCENT_SECONDARY,
             )
@@ -200,13 +198,13 @@ def render_kpi_cards(
     with col3:
         total_associations = compute_total_associations(categories_data)
         if categories_err or total_associations is None:
-            st.error(f"Job-skill associations unavailable. {categories_err or 'No data returned.'}")
+            st.error(f"Skill mentions unavailable. {categories_err or 'No data returned.'}")
         else:
             render_kpi_card(
-                label="Total Job-Skill Associations",
+                label="Skill Mentions",
                 value=f"{total_associations:,}",
-                delta="Mapped skill requirements",
-                help_text="Total skill requirements detected across all indexed job listings.",
+                delta="Across all collected listings",
+                help_text="A job that asks for three skills counts as three mentions.",
                 icon="jobs",
                 accent_color=SUCCESS,
             )
@@ -329,7 +327,7 @@ def render_skills_intelligence(client: TechPulseClient) -> None:
     )
     st.markdown("<div style='height: 22px;'></div>", unsafe_allow_html=True)
 
-    # 2. Primary Asymmetric Row: Most Demanded Skills (Top 15) + Category Coverage
+    # 2. Primary Asymmetric Row: Most Demanded Skills (Top 15) + Skills by Category
     col_skills, col_coverage = st.columns([1.25, 1], gap="large")
 
     with col_skills:
@@ -352,8 +350,8 @@ def render_skills_intelligence(client: TechPulseClient) -> None:
     with col_coverage:
         if categories_err:
             render_section_header(
-                "Category Coverage",
-                subtitle="Unique job listings covered by each technical skill category.",
+                "Skills by Category",
+                subtitle="Jobs that mention at least one skill from each category.",
                 with_rule=True,
             )
             st.error(f"Failed to load category coverage. {categories_err}")
@@ -362,30 +360,11 @@ def render_skills_intelligence(client: TechPulseClient) -> None:
             fig_coverage = create_category_coverage_chart(categories_list)
             render_chart_card(
                 fig_coverage,
-                title="Category Coverage",
-                subtitle="Unique job listings covered by each technical skill category.",
+                title="Skills by Category",
+                subtitle="Jobs that mention at least one skill from each category.",
             )
 
     st.markdown("<div style='height: 22px;'></div>", unsafe_allow_html=True)
 
-    # 3. Full-Width Category Distribution Breakdown
-    if categories_err:
-        render_section_header(
-            "Skills by Category",
-            subtitle="Unique jobs, total associations, and active skill counts across categories.",
-            with_rule=True,
-        )
-        st.error(f"Failed to load category breakdown. {categories_err}")
-    else:
-        categories_list = (categories_data or {}).get("categories", [])
-        fig_breakdown = create_skills_by_category_chart(categories_list)
-        render_chart_card(
-            fig_breakdown,
-            title="Skills by Category",
-            subtitle="Unique jobs, total associations, and active skill counts across categories.",
-        )
-
-    st.markdown("<div style='height: 22px;'></div>", unsafe_allow_html=True)
-
-    # 4. Structured Skill Exploration Table
+    # 3. Structured Skill Exploration Table
     render_skills_table(skills_data, skills_err=skills_err)

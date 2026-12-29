@@ -29,12 +29,13 @@ LIGHT_THEME: Dict[str, str] = {
     "TEXT_PRIMARY": "#111111",
     "TEXT_BODY": "#27272A",
     "TEXT_SECONDARY": "#52525B",
-    "TEXT_MUTED": "#71717A",
+    "TEXT_MUTED": "#63636B",
     "BORDER_DEFAULT": "#E4E4E7",
     "BORDER_STRONG": "#D4D4D8",
     "INK_BLACK": "#111111",
     "INK_ON_PRIMARY": "#FFFFFF",
     "ACCENT_PRIMARY": "#2563EB",
+    "ACCENT_FILL": "#2563EB",
     "ACCENT_PRIMARY_DARK": "#1D4ED8",
     "ACCENT_PRIMARY_SOFT": "#EFF6FF",
     "ACCENT_PRIMARY_BORDER": "#BFDBFE",
@@ -92,12 +93,13 @@ DARK_THEME: Dict[str, str] = {
     "TEXT_PRIMARY": "#FAFAFA",
     "TEXT_BODY": "#D4D4D8",
     "TEXT_SECONDARY": "#A1A1AA",
-    "TEXT_MUTED": "#71717A",
+    "TEXT_MUTED": "#8E8E98",
     "BORDER_DEFAULT": "#27272A",
     "BORDER_STRONG": "#3F3F46",
     "INK_BLACK": "#FAFAFA",
     "INK_ON_PRIMARY": "#09090B",
     "ACCENT_PRIMARY": "#C86446",
+    "ACCENT_FILL": "#B4532F",
     "ACCENT_PRIMARY_DARK": "#E8A086",
     "ACCENT_PRIMARY_SOFT": "rgba(200, 100, 70, 0.13)",
     "ACCENT_PRIMARY_BORDER": "rgba(232, 160, 134, 0.34)",
@@ -375,6 +377,7 @@ def _build_theme_vars_dict(theme_mode: Optional[str] = None) -> Dict[str, str]:
         "--tp-ink-black": t["INK_BLACK"],
         "--tp-ink-on-primary": t["INK_ON_PRIMARY"],
         "--tp-accent-primary": t["ACCENT_PRIMARY"],
+        "--tp-accent-fill": t["ACCENT_FILL"],
         "--tp-accent-primary-dark": t["ACCENT_PRIMARY_DARK"],
         "--tp-accent-primary-soft": t["ACCENT_PRIMARY_SOFT"],
         "--tp-accent-primary-border": t["ACCENT_PRIMARY_BORDER"],
@@ -704,8 +707,8 @@ def get_static_css() -> str:
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-primary"],
             div[class*="st-key-nav_btn_"] button[data-testid="stBaseButton-secondary"] {{
                 border-radius: 999px !important;
-                height: 34px !important;
-                min-height: 34px !important;
+                height: 36px !important;
+                min-height: 36px !important;
                 padding: 0 14px !important;
                 font-size: 0.795rem !important;
                 line-height: 1 !important;
@@ -1079,8 +1082,8 @@ def get_static_css() -> str:
             a[data-testid="stBaseLinkButton-primary"],
             a[data-testid="stBaseLinkButton-secondary"] {{
                 border-radius: {RADIUS_MD} !important;
-                background-color: var(--tp-accent-primary) !important;
-                border: 1px solid var(--tp-accent-primary) !important;
+                background-color: var(--tp-accent-fill) !important;
+                border: 1px solid var(--tp-accent-fill) !important;
                 color: #FFFFFF !important;
                 font-weight: 600 !important;
                 font-size: 0.84rem !important;
@@ -1100,6 +1103,34 @@ def get_static_css() -> str:
             a[data-testid="stBaseLinkButton-primary"]:hover {{
                 opacity: 0.92 !important;
                 transform: translateY(-1px);
+            }}
+
+            /* Button labels follow their button, not the page body colour */
+            button [data-testid="stMarkdownContainer"] p,
+            [role="tab"] [data-testid="stMarkdownContainer"] p {{
+                color: inherit !important;
+            }}
+            .stDownloadButton button,
+            div[data-testid="stFileUploader"] button {{
+                background-color: var(--tp-bg-card) !important;
+                color: var(--tp-text-primary) !important;
+                border: 1px solid var(--tp-border-strong) !important;
+                border-radius: {RADIUS_MD};
+            }}
+            .stDownloadButton button:hover,
+            div[data-testid="stFileUploader"] button:hover {{
+                background-color: var(--tp-bg-subtle) !important;
+            }}
+
+            /* Keyboard focus: one ring for every control */
+            button:focus-visible,
+            a:focus-visible,
+            summary:focus-visible,
+            [role="tab"]:focus-visible,
+            [role="tab"][data-focus-visible="true"],
+            div[class*="st-key-_theme_toggle_switch"] label:has(input:focus-visible) > span + div {{
+                outline: 2px solid var(--tp-accent-primary-dark) !important;
+                outline-offset: 2px !important;
             }}
 
             /* Plotly charts sit directly on the editorial grid with zero nested frames */
@@ -1209,12 +1240,91 @@ def get_static_css() -> str:
                 color: var(--tp-text-primary) !important;
             }}
 
+            /* Text area, file uploader, expander and code block */
+            div[data-testid="stTextAreaRootElement"],
+            section[data-testid="stFileUploaderDropzone"] {{
+                background-color: var(--tp-bg-card) !important;
+                border: 1px solid var(--tp-border-strong) !important;
+                border-radius: {RADIUS_MD} !important;
+            }}
+            div[data-testid="stTextAreaRootElement"]:focus-within {{
+                border-color: var(--tp-ink-black) !important;
+                box-shadow: 0 0 0 2px var(--tp-focus-ring) !important;
+            }}
+            div[data-testid="stTextArea"] textarea {{
+                background-color: transparent !important;
+                color: var(--tp-text-primary) !important;
+                caret-color: var(--tp-text-primary) !important;
+            }}
+            div[data-testid="stTextArea"] textarea::placeholder {{
+                color: var(--tp-text-muted) !important;
+                opacity: 1;
+            }}
+            div[data-testid="stFileUploaderDropzoneInstructions"] span {{
+                color: var(--tp-text-secondary) !important;
+            }}
+            div[data-testid="stFileUploader"] [data-testid*="File"]:not([data-testid*="Dropzone"], button) {{
+                background-color: var(--tp-bg-subtle) !important;
+                color: var(--tp-text-body) !important;
+            }}
+            div[data-testid="stFileChip"] div {{
+                color: var(--tp-text-body) !important;
+            }}
+            div[data-testid="stCode"] code {{
+                white-space: pre-wrap !important;
+                overflow-wrap: anywhere;
+            }}
+            div[data-testid="stExpander"] details {{
+                background-color: var(--tp-bg-card) !important;
+                border-color: var(--tp-border-default) !important;
+            }}
+            div[data-testid="stExpander"] summary {{
+                background-color: transparent !important;
+                color: var(--tp-text-primary) !important;
+            }}
+            div[data-testid="stCode"] pre,
+            div[data-testid="stCode"] code {{
+                background-color: var(--tp-bg-subtle) !important;
+                color: var(--tp-text-body) !important;
+            }}
+
+            /* Captions: solid muted text instead of Streamlit's 60% opacity */
+            div[data-testid="stCaptionContainer"] {{
+                opacity: 1 !important;
+            }}
+            div[data-testid="stCaptionContainer"] p {{
+                color: var(--tp-text-muted) !important;
+            }}
+            div[data-testid="stCaptionContainer"] a {{
+                color: var(--tp-accent-primary-dark) !important;
+                text-decoration: underline;
+            }}
+
+            /* Panels that group form controls */
+            div[class*="st-key-tp_panel_"] {{
+                background-color: var(--tp-bg-card) !important;
+                border: 1px solid var(--tp-border-default) !important;
+                border-radius: {RADIUS_LG} !important;
+            }}
+
             /* Alert & Spinner theming */
             div[data-testid="stAlert"] {{
                 background-color: var(--tp-bg-subtle) !important;
                 border: 1px solid var(--tp-border-default) !important;
                 color: var(--tp-text-primary) !important;
                 transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, color 0.3s ease !important;
+            }}
+            div[data-testid="stAlertContainer"] {{
+                background-color: transparent !important;
+                color: var(--tp-text-body) !important;
+            }}
+            div[data-testid="stAlert"]:has([data-testid="stAlertContentError"]) {{
+                background-color: var(--tp-danger-soft) !important;
+                border-color: var(--tp-danger-border) !important;
+            }}
+            div[data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) {{
+                background-color: var(--tp-warning-soft) !important;
+                border-color: var(--tp-warning-border) !important;
             }}
             div[data-testid="stAlert"] p {{
                 color: var(--tp-text-body) !important;
@@ -1250,27 +1360,27 @@ def get_static_css() -> str:
             }}
 
             /* Minimal Swiss Underline Tab Bar */
-            div[data-testid="stTabs"] [data-baseweb="tab-list"] {{
+            div[data-testid="stTabs"] [role="tablist"] {{
                 gap: 24px;
                 border-bottom: 1px solid var(--tp-border-default);
                 transition: border-color 0.35s ease;
             }}
-            div[data-testid="stTabs"] button[role="tab"] {{
+            div[data-testid="stTabs"] [role="tab"] {{
                 font-size: 0.85rem;
                 font-weight: 500;
-                color: var(--tp-text-muted);
+                color: var(--tp-text-secondary) !important;
                 padding: 0.5rem 0.1rem;
                 background-color: transparent !important;
                 transition: color 0.3s ease;
             }}
-            div[data-testid="stTabs"] button[role="tab"]:hover {{
-                color: var(--tp-text-primary);
+            div[data-testid="stTabs"] [role="tab"]:hover {{
+                color: var(--tp-text-primary) !important;
             }}
-            div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
+            div[data-testid="stTabs"] [role="tab"][aria-selected="true"] {{
                 color: var(--tp-ink-black) !important;
                 font-weight: 600;
             }}
-            div[data-testid="stTabs"] [data-baseweb="tab-highlight"] {{
+            div[data-testid="stTabs"] [role="tab"][aria-selected="true"] > div[data-rac] {{
                 background-color: var(--tp-ink-black) !important;
                 height: 2px !important;
                 transition: background-color 0.35s ease;
@@ -1456,6 +1566,43 @@ def get_static_css() -> str:
                 transition: color 0.32s ease;
             }}
 
+            /* Streamlit pulls markdown blocks up by 1rem to cancel a paragraph margin.
+               These blocks have no paragraph, so the pull made them overlap what follows. */
+            [data-testid="stMarkdownContainer"]:has(> .tp-page-header),
+            [data-testid="stMarkdownContainer"]:has(> .tp-kpi-card),
+            [data-testid="stMarkdownContainer"]:has(> .tp-info-card),
+            [data-testid="stMarkdownContainer"]:has(> .tp-filter-badges),
+            [data-testid="stMarkdownContainer"]:has(> .tp-je-badges) {{
+                margin-bottom: 0 !important;
+            }}
+            .tp-kpi-label,
+            .tp-kpi-value,
+            .tp-kpi-delta {{
+                overflow-wrap: anywhere;
+            }}
+            .tp-skill-groups {{
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+                gap: 16px 24px;
+                margin-bottom: 20px;
+            }}
+
+            /* Each page renders in its own slot; unused slots take no space */
+            div[data-testid="stElementContainer"]:has(> [data-testid="stEmpty"]) {{
+                display: none !important;
+            }}
+            div[data-testid="stElementContainer"]:has(#tp-je-scroll-hook) {{
+                position: absolute !important;
+                width: 0 !important;
+                height: 0 !important;
+                overflow: hidden !important;
+            }}
+            /* Desktop shows the list and details side by side, so no way back is needed */
+            div[data-testid="stElementContainer"][class*="st-key-btn_je_back"] {{
+                display: none;
+                scroll-margin-top: 150px;
+            }}
+
             /* Borderless Editorial Section Headings */
             .tp-section-rule {{
                 border-top: 1px solid var(--tp-border-default);
@@ -1554,8 +1701,8 @@ def get_static_css() -> str:
                 flex-shrink: 0;
             }}
             div[class*="st-key-btn_view_job_"] button {{
-                min-height: 28px !important;
-                height: 28px !important;
+                min-height: 32px !important;
+                height: 32px !important;
                 padding: 0 11px !important;
                 font-size: 0.74rem !important;
                 border-radius: 999px !important;
@@ -1754,6 +1901,35 @@ def get_static_css() -> str:
                     flex: 1 1 100% !important;
                     min-width: 100% !important;
                 }}
+                /* One view at a time: the list, or the job the user opened */
+                div[data-testid="stHorizontalBlock"]:has([class*="st-key-btn_je_back"]) > div[data-testid="stColumn"]:has([class*="st-key-je_card_"]),
+                div[data-testid="stHorizontalBlock"]:has([class*="st-key-je_card_"]):not(:has([class*="st-key-btn_je_back"])) > div[data-testid="stColumn"]:has([class*="st-key-je_detail_box"]) {{
+                    display: none !important;
+                }}
+                div[data-testid="stElementContainer"][class*="st-key-btn_je_back"] {{
+                    display: block;
+                }}
+                /* Touch targets */
+                .stButton button,
+                .stDownloadButton button,
+                div[data-testid="stFileUploader"] button,
+                a[data-testid="stLinkButton"],
+                a[data-testid^="stBaseLinkButton"],
+                div[class*="st-key-nav_btn_"] .stButton button,
+                div[class*="st-key-btn_view_job_"] button,
+                div[data-testid="stTextInputRootElement"],
+                div[data-testid="stSelectbox"] [role="group"],
+                div[data-testid="stTabs"] [role="tab"],
+                div[class*="st-key-_theme_toggle_switch"] label {{
+                    min-height: 44px !important;
+                }}
+                div[data-testid="stFileUploader"] button {{
+                    min-width: 44px !important;
+                }}
+                div[class*="st-key-nav_btn_"] .stButton button,
+                div[class*="st-key-btn_view_job_"] button {{
+                    height: 44px !important;
+                }}
             }}
             @media (max-width: 768px) {{
                 .block-container {{
@@ -1770,10 +1946,10 @@ def get_static_css() -> str:
                     min-width: 100% !important;
                     flex: 1 1 100% !important;
                 }}
-                div[data-testid="stHorizontalBlock"]:has(.tp-kpi-card) {{
+                div[data-testid="stHorizontalBlock"]:has(.tp-kpi-card):not(:has([data-testid="stHorizontalBlock"], [data-testid="stSelectbox"])) {{
                     gap: 10px 8px !important;
                 }}
-                div[data-testid="stHorizontalBlock"]:has(.tp-kpi-card) > div[data-testid="stColumn"] {{
+                div[data-testid="stHorizontalBlock"]:has(.tp-kpi-card):not(:has([data-testid="stHorizontalBlock"], [data-testid="stSelectbox"])) > div[data-testid="stColumn"] {{
                     min-width: calc(50% - 4px) !important;
                     max-width: calc(50% - 4px) !important;
                     flex: 1 1 calc(50% - 4px) !important;
@@ -1812,10 +1988,10 @@ def get_static_css() -> str:
                 div[class*="st-key-je_card_"] .tp-je-badges > span {{
                     max-width: 120px;
                 }}
-                .stTabs [data-baseweb="tab-list"] {{
+                .stTabs [role="tablist"] {{
                     gap: 14px;
                 }}
-                .stTabs [data-baseweb="tab"] {{
+                .stTabs [role="tab"] {{
                     font-size: 0.78rem;
                     padding-left: 0;
                     padding-right: 0;
@@ -1830,6 +2006,11 @@ def get_static_css() -> str:
                     flex: 1 1 calc(50% - 3px) !important;
                     min-width: calc(50% - 3px) !important;
                     max-width: calc(50% - 3px) !important;
+                }}
+                div[data-testid="stHorizontalBlock"]:has(.tp-brand) > div[data-testid="stColumn"]:has([class*="st-key-nav_btn_resume_skills"]) {{
+                    flex: 1 1 100% !important;
+                    min-width: 100% !important;
+                    max-width: 100% !important;
                 }}
                 div[data-testid="stHorizontalBlock"]:has(.tp-brand) div[class*="st-key-nav_btn_"] button {{
                     padding: 0 10px !important;
@@ -2139,6 +2320,10 @@ def get_toggle_drag_script() -> str:
                     "Skills Intelligence": "Most Demanded Skills",
                     "Location Intelligence": "Top 10 Hiring Locations",
                 };
+                const PAGE_TITLE_ALIASES = {
+                    "Resume Skills": "Resume Skill Extractor",
+                };
+                const expectedTitle = PAGE_TITLE_ALIASES[targetTitle] || targetTitle;
 
                 const startAt = performance.now();
                 let titleMatchedAt = null;
@@ -2157,6 +2342,9 @@ def get_toggle_drag_script() -> str:
                     if (!main) return false;
                     if (targetTitle === "Job Explorer") {
                         return Boolean(main.querySelector('[data-testid="stTextInput"]'));
+                    }
+                    if (targetTitle === "Resume Skills") {
+                        return Boolean(main.querySelector('[data-testid="stTabs"]'));
                     }
                     const sig = PAGE_SIGNATURES[targetTitle];
                     if (sig) {
@@ -2185,16 +2373,16 @@ def get_toggle_drag_script() -> str:
                     const now = performance.now();
                     const main = document.querySelector('[data-testid="stMain"]');
                     const currentTitle = (document.querySelector(".tp-page-title")?.textContent || "").trim();
-                    if (currentTitle === targetTitle && titleMatchedAt === null) {
+                    if (currentTitle === expectedTitle && titleMatchedAt === null) {
                         titleMatchedAt = now;
                     }
                     const hasTerminalFallback = main && (
                         Boolean(main.querySelector(".tp-disconnected-state")) ||
-                        (currentTitle === targetTitle && Boolean(main.querySelector('[data-testid="stAlert"]')))
+                        (currentTitle === expectedTitle && Boolean(main.querySelector('[data-testid="stAlert"]')))
                     );
                     if (
                         (isStreamIdle() && hasTerminalFallback) ||
-                        (currentTitle === targetTitle &&
+                        (currentTitle === expectedTitle &&
                             isStreamIdle() &&
                             hasTargetSignature()) ||
                         (titleMatchedAt !== null && now - titleMatchedAt >= 500) ||
@@ -2407,7 +2595,7 @@ def get_toggle_drag_script() -> str:
                         return;
                     }
                     const blocks = document.querySelectorAll(
-                        '[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > div:has([class*="st-key-nav_btn_"]) ~ div'
+                        '[class*="st-key-tp_page_"] > div'
                     );
                     blocks.forEach((block, idx) => {
                         if (typeof block.animate !== "function") return;
@@ -2434,6 +2622,48 @@ def get_toggle_drag_script() -> str:
         script.replace("__THEME_VARS_JSON__", json.dumps(theme_vars))
         .replace("__CHART_SWAPS_JSON__", json.dumps(chart_swaps))
     )
+
+
+def get_job_detail_scroll_script() -> str:
+    """
+    Build the phone-only scroll script for Job Explorer.
+
+    Opening a job swaps the list for its details, so scroll the details into view
+    and move focus to "Back to listings". Going back restores the list position.
+    """
+    return """
+        <div id="tp-je-scroll-hook"></div>
+        <script>
+        (() => {
+            if (window.__tpJobScrollInstalled) return;
+            window.__tpJobScrollInstalled = true;
+            const BACK_SEL = '[class*="st-key-btn_je_back"]';
+            let listTop = 0;
+            document.addEventListener("click", (e) => {
+                if (!window.matchMedia("(max-width: 820px)").matches) return;
+                const opening = Boolean(e.target.closest('[class*="st-key-btn_view_job_"] button'));
+                const closing = Boolean(e.target.closest(`${BACK_SEL} button`));
+                const main = document.querySelector('[data-testid="stMain"]');
+                if (!main || (!opening && !closing)) return;
+                if (opening) listTop = main.scrollTop;
+                const startAt = performance.now();
+                (function poll() {
+                    const back = document.querySelector(BACK_SEL);
+                    if (Boolean(back) === opening) {
+                        if (opening) {
+                            back.scrollIntoView({ block: "start" });
+                            back.querySelector("button")?.focus({ preventScroll: true });
+                        } else {
+                            main.scrollTop = listTop;
+                        }
+                        return;
+                    }
+                    if (performance.now() - startAt < 8000) setTimeout(poll, 50);
+                })();
+            }, true);
+        })();
+        </script>
+    """
 
 
 def get_entrance_animation_script() -> str:
@@ -2463,7 +2693,7 @@ def get_entrance_animation_script() -> str:
             const PIE_DURATION_MS = 1950;
 
             const KPI_VALUE_RE = /^([^0-9-]*)(-?\\d[\\d,]*(?:\\.\\d+)?)(.*)$/;
-            const KPI_DELTA_RE = /^(\\s*)(\\d[\\d,]*(?:\\.\\d+)?)(%.*| of \\d+.*| geotagged.*)?$/;
+            const KPI_DELTA_RE = /^(\\s*)(\\d[\\d,]*(?:\\.\\d+)?)(%.*| of \\d+.*| jobs.*)?$/;
             const ISO_DATE_RE = /^\\d{4}-\\d{2}-\\d{2}$/;
             const BAR_PATH_RE = /^M\\s*([+-]?[\\d.eE+-]+)\\s*,\\s*([+-]?[\\d.eE+-]+)\\s*V\\s*([+-]?[\\d.eE+-]+)\\s*H\\s*([+-]?[\\d.eE+-]+)\\s*V\\s*([+-]?[\\d.eE+-]+)\\s*Z$/i;
             const TRANSLATE_RE = /^translate\\(\\s*([+-]?[\\d.eE+-]+)\\s*,\\s*([+-]?[\\d.eE+-]+)\\s*\\)(.*)$/;
@@ -2598,8 +2828,10 @@ def get_entrance_animation_script() -> str:
                     : null;
                 if (!vBlock) return [];
                 const navWrapper = vBlock.querySelector('div[data-testid="stLayoutWrapper"]:has(.tp-brand)');
-                const children = Array.from(vBlock.children);
-                const startIdx = navWrapper ? children.indexOf(navWrapper) + 1 : 0;
+                // Pages render inside a keyed container; animate its sections, not the wrapper.
+                const page = vBlock.querySelector('[class*="st-key-tp_page_"]');
+                const children = Array.from((page || vBlock).children);
+                const startIdx = navWrapper && !page ? children.indexOf(navWrapper) + 1 : 0;
                 return children.slice(startIdx).filter((el) => {
                     if (!isVisibleElement(el)) return false;
                     if (el.querySelector("#tp-toggle-drag-hook, #tp-entrance-anim-hook")) return false;

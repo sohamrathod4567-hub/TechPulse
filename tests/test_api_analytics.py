@@ -104,6 +104,7 @@ class TestAnalyticsEndpoint(unittest.TestCase):
         self.assertEqual(data["jobs_with_location"], 0)
         self.assertEqual(data["unique_companies"], 0)
         self.assertEqual(data["unique_locations"], 0)
+        self.assertIsNone(data["last_updated"])
 
     def test_analytics_overview_known_sample(self):
         """Verify GET /analytics/overview calculates accurate statistics for a known dataset."""
@@ -1029,8 +1030,8 @@ class TestAnalyticsEndpoint(unittest.TestCase):
         self.assertEqual(len(data["locations"]), 10)  # Default limit=10
 
     def test_locations_limit_validation(self):
-        """Verify limit must be between 1 and 50, returning 422 for invalid values."""
-        invalid_limits = [0, -1, 51, 100, "abc"]
+        """Verify limit must be between 1 and 500, returning 422 for invalid values."""
+        invalid_limits = [0, -1, 501, 1000, "abc"]
         for lim in invalid_limits:
             with self.subTest(limit=lim):
                 response = self.client.get(f"/analytics/locations?limit={lim}")

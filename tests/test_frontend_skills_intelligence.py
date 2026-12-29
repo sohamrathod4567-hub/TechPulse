@@ -112,7 +112,7 @@ class TestFrontendSkillsIntelligence(unittest.TestCase):
     @patch("frontend.views.skills_intelligence.render_kpi_card")
     @patch("streamlit.columns")
     def test_render_kpi_cards_success(self, mock_columns, mock_kpi_card, mock_error):
-        """Verify KPI cards render Total Active Skills (57, not 66), Categories, and Associations."""
+        """Verify KPI cards render skills found (57, not 66), categories, and skill mentions."""
         mock_col = MagicMock()
         mock_columns.return_value = [mock_col, mock_col, mock_col]
 
@@ -129,15 +129,15 @@ class TestFrontendSkillsIntelligence(unittest.TestCase):
         mock_error.assert_not_called()
         self.assertEqual(mock_kpi_card.call_count, 3)
 
-        self.assertEqual(mock_kpi_card.call_args_list[0].kwargs["label"], "Total Active Skills")
+        self.assertEqual(mock_kpi_card.call_args_list[0].kwargs["label"], "Skills Found")
         self.assertEqual(mock_kpi_card.call_args_list[0].kwargs["value"], "57")
 
-        self.assertEqual(mock_kpi_card.call_args_list[1].kwargs["label"], "Total Skill Categories")
+        self.assertEqual(mock_kpi_card.call_args_list[1].kwargs["label"], "Skill Categories")
         self.assertEqual(mock_kpi_card.call_args_list[1].kwargs["value"], "9")
 
         self.assertEqual(
             mock_kpi_card.call_args_list[2].kwargs["label"],
-            "Total Job-Skill Associations",
+            "Skill Mentions",
         )
         self.assertEqual(mock_kpi_card.call_args_list[2].kwargs["value"], "481")
 

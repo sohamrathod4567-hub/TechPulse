@@ -5,7 +5,7 @@ Populates the 'skills' table from the canonical skill taxonomy and extracts
 skills from all existing Job records to populate the 'job_skills' junction table.
 
 Features:
-- Pure canonical taxonomy insertion: 66 skills across 9 categories.
+- Pure canonical taxonomy insertion (see SKILL_TAXONOMY).
 - Deduplication and idempotency: Safe to execute repeatedly without duplicating
   skills or job-skill associations.
 - Atomic transaction management: Ensures all-or-nothing execution with automatic

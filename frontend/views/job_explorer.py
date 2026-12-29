@@ -34,6 +34,7 @@ from frontend.components.ui import (
     render_section_header,
     render_status_badge,
 )
+from frontend.styles.theme import get_job_detail_scroll_script
 
 logger = logging.getLogger("techpulse.frontend.views.job_explorer")
 
@@ -215,6 +216,11 @@ def _select_job(job_id: int) -> None:
     st.session_state["je_selected_job_id"] = int(job_id)
 
 
+def _clear_job_selection() -> None:
+    """Close the opened job and return to the listings."""
+    st.session_state["je_selected_job_id"] = None
+
+
 def _go_to_page(page_num: int) -> None:
     """Navigate to a pagination page and reset selection to preview the first job."""
     st.session_state["je_current_page"] = max(1, int(page_num))
@@ -273,7 +279,7 @@ def render_header() -> None:
     """Render the Job Explorer page header and refresh button."""
     if render_page_header(
         title="Job Explorer",
-        subtitle="Search, filter, and inspect job postings from the live database.",
+        subtitle="Search, filter, and inspect job postings, newest first.",
         action_label="Refresh Data",
         action_key="btn_refresh_job_explorer",
         action_help="Fetch the latest job listings while keeping your active filters",
@@ -364,15 +370,24 @@ def render_search_filters() -> Tuple[Optional[str], Optional[str], Optional[str]
 
         if badges:
             st.markdown(
-                f"<div style='display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px;'>{''.join(badges)}</div>",
+                f"<div class='tp-filter-badges' style='display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 4px 0;'>{''.join(badges)}</div>",
                 unsafe_allow_html=True,
             )
 
     return (title_val, company_val, location_val, remote_val)
 
 
-def render_job_card(job: Dict[str, Any], is_active: bool = False) -> None:
-    """Render a compact frosted job feed card with truncated chips and inspect action."""
+def render_job_card(
+    job: Dict[str, Any],
+    is_active: bool = False,
+    is_selected: bool = False,
+) -> None:
+    """
+    Render a compact frosted job feed card with truncated chips and inspect action.
+
+    The first job is previewed (active) by default. Only a job the user opened is
+    selected, so on phones the first card can still be opened.
+    """
     job_id = job.get("id")
     title = html.escape(str(job.get("title") or "Untitled Position"))
     company = html.escape(str(job.get("company_name") or "Unknown Company"))
@@ -398,9 +413,9 @@ def render_job_card(job: Dict[str, Any], is_active: bool = False) -> None:
             "\n".join(
                 [
                     f'<div class="tp-je-card-inner{active_marker}">',
-                    f'<div class="tp-je-card-title">{title}</div>',
+                    f'<div class="tp-je-card-title" role="heading" aria-level="3">{title}</div>',
                     '<div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px;">',
-                    f'<span style="font-size: 0.80rem; font-weight: 600; color: var(--tp-accent-primary, #2563EB);">{company}</span>',
+                    f'<span style="font-size: 0.80rem; font-weight: 600; color: var(--tp-accent-primary-dark, #1D4ED8);">{company}</span>',
                     '<span style="color: var(--tp-border-strong, #D4D4D8);">&middot;</span>',
                     f'<span style="font-size: 0.76rem; color: var(--tp-text-secondary, #52525B);">{location}</span>',
                     '<span style="color: var(--tp-border-strong, #D4D4D8);">&middot;</span>',
@@ -422,9 +437,9 @@ def render_job_card(job: Dict[str, Any], is_active: bool = False) -> None:
         with col_action:
             if job_id is not None:
                 st.button(
-                    "Viewing" if is_active else "Inspect",
+                    "Viewing" if is_selected else "Inspect",
                     key=f"btn_view_job_{job_id}",
-                    disabled=is_active,
+                    disabled=is_selected,
                     width="stretch",
                     on_click=_select_job,
                     args=(int(job_id),),
@@ -483,9 +498,9 @@ def render_job_preview_pane(
         st.markdown(
             f"""
             <div style="margin-bottom: 12px;">
-                <div style="font-size: 1.28rem; font-weight: 700; color: var(--tp-text-primary, #111111); letter-spacing: -0.025em; line-height: 1.25;">{title}</div>
+                <div role="heading" aria-level="2" style="font-size: 1.28rem; font-weight: 700; color: var(--tp-text-primary, #111111); letter-spacing: -0.025em; line-height: 1.25;">{title}</div>
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 7px;">
-                    <span style="font-size: 0.90rem; font-weight: 600; color: var(--tp-accent-primary, #2563EB);">{company}</span>
+                    <span style="font-size: 0.90rem; font-weight: 600; color: var(--tp-accent-primary-dark, #1D4ED8);">{company}</span>
                     {remote_badge}
                     <span style="font-size: 0.78rem; color: var(--tp-text-muted, #71717A); font-variant-numeric: tabular-nums slashed-zero; font-feature-settings: 'zero' 1, 'tnum' 1;">Posted {posted_label}</span>
                 </div>
@@ -594,9 +609,9 @@ def render_job_details_panel(client: TechPulseClient, job_id: int) -> None:
         st.markdown(
             f"""
             <div style="padding: 12px 0 14px 0; border-bottom: 1px solid var(--tp-border-default, #E4E4E7); margin-bottom: 16px; transition: border-color 0.35s ease;">
-                <div style="font-size: 1.35rem; font-weight: 700; color: var(--tp-text-primary, #111111); letter-spacing: -0.025em; transition: color 0.32s ease;">{title}</div>
+                <div role="heading" aria-level="2" style="font-size: 1.35rem; font-weight: 700; color: var(--tp-text-primary, #111111); letter-spacing: -0.025em; transition: color 0.32s ease;">{title}</div>
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px;">
-                    <span style="font-size: 0.94rem; font-weight: 600; color: var(--tp-accent-primary, #2563EB); transition: color 0.32s ease;">{company}</span>
+                    <span style="font-size: 0.94rem; font-weight: 600; color: var(--tp-accent-primary-dark, #1D4ED8); transition: color 0.32s ease;">{company}</span>
                     {remote_badge}
                 </div>
             </div>
@@ -701,6 +716,7 @@ def render_job_explorer(client: TechPulseClient) -> None:
     """
     Render the Stage 5 Job Explorer dashboard page.
     """
+    st.html(get_job_detail_scroll_script(), unsafe_allow_javascript=True)
     render_header()
 
     active_filters = render_search_filters()
@@ -777,12 +793,17 @@ def render_job_explorer(client: TechPulseClient) -> None:
     )
     preview_job_id = preview_job.get("id") if isinstance(preview_job, dict) else None
 
+    is_opened = selected_job_id is not None and preview_job_id == selected_job_id
+
     col_list, col_detail = st.columns([1.0, 1.38], gap="medium")
     with col_list:
         for job in jobs_list:
-            render_job_card(job, is_active=(job.get("id") == preview_job_id))
+            is_active = job.get("id") == preview_job_id
+            render_job_card(job, is_active=is_active, is_selected=is_active and is_opened)
         st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
         render_pagination_controls(pagination)
 
     with col_detail:
+        if is_opened:
+            st.button("Back to listings", key="btn_je_back", on_click=_clear_job_selection)
         render_job_preview_pane(client, preview_job, job_id=preview_job_id)

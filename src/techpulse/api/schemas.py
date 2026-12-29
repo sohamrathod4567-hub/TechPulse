@@ -8,7 +8,7 @@ with support for serializing SQLAlchemy ORM instances.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import List, Optional
+from typing import Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -83,6 +83,9 @@ class AnalyticsOverviewResponse(BaseModel):
     jobs_with_location: int = Field(..., ge=0, description="Number of jobs with a non-null, non-empty location")
     unique_companies: int = Field(..., ge=0, description="Number of distinct hiring companies")
     unique_locations: int = Field(..., ge=0, description="Number of distinct non-null, non-empty locations")
+    last_updated: Optional[datetime] = Field(
+        None, description="When job data was last collected (None when there are no jobs)"
+    )
 
 
 class TitleCount(BaseModel):
@@ -309,6 +312,79 @@ class SkillsByLocationResponse(BaseModel):
     location: str = Field(..., description="Normalized location string")
     total_skills: int = Field(..., ge=0, description="Total number of distinct skills associated with jobs in this location")
     skills: List[SkillLocationCount] = Field(..., description="List of top skills and their job posting counts in this location")
+
+
+class ResumeTextRequest(BaseModel):
+    """
+    Request schema for extracting technical skills from pasted resume text.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    text: str = Field(
+        ...,
+        min_length=1,
+        max_length=200_000,
+        description="Plain-text resume content to analyze",
+    )
+
+
+class ExtractedResumeSkill(BaseModel):
+    """
+    Schema representing a canonical skill extracted from a resume and its market demand.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    skill: str = Field(..., description="Canonical technical skill name")
+    category: str = Field(..., description="Taxonomy classification category")
+    market_job_count: int = Field(
+        0,
+        ge=0,
+        description="Number of distinct job postings requiring or mentioning this skill",
+    )
+
+
+class ResumeExtractionResponse(BaseModel):
+    """
+    Response schema for resume file and text skill extraction endpoints.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    source: Literal["upload", "text"] = Field(
+        ...,
+        description="Input origin ('upload' for file upload, 'text' for pasted text)",
+    )
+    filename: Optional[str] = Field(
+        None,
+        description="Original uploaded filename (None for pasted text)",
+    )
+    char_count: int = Field(..., ge=0, description="Character count of normalized resume text")
+    word_count: int = Field(..., ge=0, description="Word count of normalized resume text")
+    total_skills_detected: int = Field(..., ge=0, description="Number of distinct canonical skills detected")
+    total_taxonomy_skills: int = Field(..., ge=0, description="Total canonical skills in TechPulse taxonomy")
+    taxonomy_coverage_pct: float = Field(
+        ...,
+        ge=0.0,
+        le=100.0,
+        description="Percentage of taxonomy skills detected in the resume",
+    )
+    categories_detected: int = Field(..., ge=0, description="Number of taxonomy categories represented")
+    total_categories: int = Field(..., ge=0, description="Total categories in TechPulse taxonomy")
+    skills: List[ExtractedResumeSkill] = Field(
+        ...,
+        description="Detected skills sorted by market_job_count descending, then skill name ascending",
+    )
+    skills_by_category: Dict[str, List[str]] = Field(
+        ...,
+        description="Detected skills grouped by taxonomy category in standard reporting order",
+    )
+    text_preview: str = Field(..., description="Truncated preview of extracted resume text")
+    warnings: List[str] = Field(
+        default_factory=list,
+        description="Advisory warnings regarding text length or extraction results",
+    )
 
 
 

@@ -266,8 +266,8 @@ def render_location_kpis(
             render_kpi_card(
                 label="Total Locations",
                 value=f"{kpis['total_locations']:,}",
-                delta="Geographic markets",
-                help_text="Distinct geographic locations with active job postings.",
+                delta="Cities and regions",
+                help_text="Distinct geographic locations with collected job postings.",
                 icon="locations",
                 accent_color=ACCENT_PRIMARY,
             )
@@ -279,7 +279,7 @@ def render_location_kpis(
             render_kpi_card(
                 label="Jobs with Known Locations",
                 value=f"{kpis['jobs_with_location']:,}",
-                delta="Geotagged postings",
+                delta="Listings with a location",
                 help_text="Total job postings that include a valid geographic location.",
                 icon="jobs",
                 accent_color=ACCENT_SECONDARY,
@@ -292,8 +292,8 @@ def render_location_kpis(
             render_kpi_card(
                 label="Top Hiring Location",
                 value=kpis["top_location"],
-                delta="Highest volume market",
-                help_text="City or region with the largest number of open positions.",
+                delta="Most jobs collected",
+                help_text="City or region with the largest number of job postings.",
                 icon="trend",
                 accent_color=ACCENT_PRIMARY,
             )
@@ -305,8 +305,8 @@ def render_location_kpis(
             render_kpi_card(
                 label="Jobs in Top Location",
                 value=f"{kpis['top_location_jobs']:,}",
-                delta="Active openings",
-                help_text="Number of open roles in the top hiring location.",
+                delta="Collected postings",
+                help_text="Number of job postings in the top hiring location.",
                 icon="companies",
                 accent_color=SUCCESS,
             )
@@ -345,7 +345,7 @@ def render_location_explorer_section(
 
     if not selected_location:
         st.info(
-            "Select a location above to view its active skills, top 10 skill demand chart, and detailed skills table."
+            "Select a location above to view its skills, top 10 skill demand chart, and detailed skills table."
         )
         return
 
@@ -372,7 +372,7 @@ def render_location_explorer_section(
 
     with col_kpi_bar:
         render_kpi_card(
-            label=f"Active Skills in {selected_location}",
+            label=f"Skills in {selected_location}",
             value=f"{total_active:,}",
             delta="Detected technical skills",
             help_text="Distinct technical skills detected in job listings for this location.",
@@ -434,7 +434,7 @@ def render_location_comparison_section(
         "Location Comparison",
         subtitle=(
             "Compare technical skill demand side-by-side between two different locations. "
-            "Reflects the current indexed dataset."
+            "Uses all jobs collected so far."
         ),
         margin_bottom="12px",
     )
@@ -613,7 +613,7 @@ def render_location_intelligence(client: TechPulseClient) -> None:
 
     with st.spinner("Loading location intelligence metrics..."):
         try:
-            locations_data = fetch_locations_data(client, limit=50)
+            locations_data = fetch_locations_data(client, limit=500)
         except (APIConnectionError, APIResponseError, TechPulseAPIError) as exc:
             locations_err = str(exc)
             logger.warning("Error fetching locations: %s", exc)
