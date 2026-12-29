@@ -85,7 +85,8 @@ Configuration comes from `.env` (see `.env.example`). Never print or commit it.
 - Each page renders inside `page_slot()` in `app.py`, so content from the previous page cannot linger. The entrance script in `theme.py` looks for its `st-key-tp_page_` class.
 - `clean_jobs()` leaves non-tech filtering and content deduplication **off** by default; `run_etl_pipeline()` turns them **on**.
 - The backfill inserts new skills but does not update the category of existing ones.
-- Jobs are never expired. Do not call them "active" or "live" in the UI; counts mean "ever collected".
+- Jobs are never deleted, but every list and count hides those not seen for `JOB_VISIBLE_DAYS` (30) before the latest collection. New queries on jobs or skills must add `_recently_seen(db)` from `main.py`; `GET /jobs/{id}` is the only exception. The UI copy also says "30 days".
+- `updated_at` means "last seen by a collection". Code that edits a job for another reason must keep its value, as `repair_jobs` does. Unseen is not proof of closed, so do not call jobs "active" or "live" in the UI.
 - The database keeps only the normalized `location`. Original text is in `data/raw/*.csv` (manual runs) and `data/daily/raw/*.csv` (scheduled runs, kept 30 days).
 - Uploads over 1 MB are spooled to a temporary file by Starlette, so do not claim resumes never touch disk.
 - `maxUploadSize` in `.streamlit/config.toml` must match `MAX_RESUME_BYTES`.

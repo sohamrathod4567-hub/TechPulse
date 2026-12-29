@@ -434,7 +434,7 @@ def render_location_comparison_section(
         "Location Comparison",
         subtitle=(
             "Compare technical skill demand side-by-side between two different locations. "
-            "Uses all jobs collected so far."
+            "Jobs not seen for 30 days are left out."
         ),
         margin_bottom="12px",
     )
