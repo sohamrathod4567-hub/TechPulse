@@ -10,6 +10,31 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
+    # tests/test_db_loader.py runs against a real database. This one is created
+    # empty for each run and thrown away afterwards; the password is not a secret.
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_only
+          POSTGRES_DB: techpulse_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d techpulse_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      PYTHONPATH: src:.
+      DB_USER: postgres
+      DB_PASSWORD: ci_only
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_NAME: techpulse_ci
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -29,7 +54,8 @@ jobs:
         run: |
           python -c "import pathlib, py_compile; files = [p for d in ('src', 'frontend', 'tests') for p in pathlib.Path(d).rglob('*.py')]; [py_compile.compile(str(f), doraise=True) for f in files]; print(f'Compiled {len(files)} files successfully.')"
 
-      - name: Run unit tests
-        env:
-          PYTHONPATH: src:.
+      - name: Create database tables
+        run: python -m techpulse.database.init_db
+
+      - name: Run tests
         run: python -m unittest discover -s tests
