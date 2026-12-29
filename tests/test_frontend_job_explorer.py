@@ -348,6 +348,33 @@ class TestFrontendJobExplorer(unittest.TestCase):
         self.assertEqual(fake_state["je_current_page"], 2)
         mock_rerun.assert_called_once()
 
+    @patch("frontend.views.job_explorer.render_pagination_controls")
+    @patch("frontend.views.job_explorer.render_job_preview_pane")
+    @patch("frontend.views.job_explorer.render_job_card")
+    @patch("frontend.views.job_explorer.st.button")
+    @patch("frontend.views.job_explorer.render_search_filters", return_value=(None, None, None, None))
+    @patch("frontend.views.job_explorer.render_header")
+    def test_back_button_only_for_a_job_the_user_opened(
+        self, mock_header, mock_filters, mock_button, mock_card, mock_pane, mock_pagination
+    ):
+        """The default preview is not 'opened': no back button, and its card stays clickable."""
+        self.mock_client.get_jobs.return_value = {
+            "total": 2,
+            "jobs": [{"id": 1, "title": "A"}, {"id": 2, "title": "B"}],
+        }
+        for selected, expected in ((None, [False, False]), (2, [False, True])):
+            mock_button.reset_mock()
+            mock_card.reset_mock()
+            fake_state = {
+                "je_last_filters": (None, None, None, None),
+                "je_current_page": 1,
+                "je_selected_job_id": selected,
+            }
+            with patch("frontend.views.job_explorer.st.session_state", fake_state):
+                render_job_explorer(self.mock_client)
+            self.assertEqual([c.kwargs["is_selected"] for c in mock_card.call_args_list], expected)
+            self.assertEqual(mock_button.called, selected is not None)
+
     def test_split_job_type_chips_truncates_and_deduplicates(self):
         """Verify split_job_type_chips splits comma items, deduplicates case-insensitively, and truncates."""
         self.assertEqual(split_job_type_chips(None), ([], 0))

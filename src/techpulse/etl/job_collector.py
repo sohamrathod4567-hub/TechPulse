@@ -18,6 +18,7 @@ import logging
 import math
 import os
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -81,6 +82,24 @@ ARBEITNOW_API_URL = os.getenv(
     "ARBEITNOW_API_URL", "https://www.arbeitnow.com/api/job-board-api"
 )
 DEFAULT_TIMEOUT_SECONDS = _parse_timeout_seconds(os.getenv("REQUEST_TIMEOUT"))
+
+def _parse_max_pages(raw_val: Optional[str], default: int = 5) -> int:
+    """Parse a positive page limit, falling back to default on invalid input."""
+    try:
+        parsed = int(str(raw_val).strip())
+        if parsed > 0:
+            return parsed
+    except (TypeError, ValueError):
+        pass
+    if raw_val is not None and str(raw_val).strip():
+        logger.warning("Invalid ARBEITNOW_MAX_PAGES value '%s'. Using %d.", raw_val, default)
+    return default
+
+
+DEFAULT_MAX_PAGES = _parse_max_pages(os.getenv("ARBEITNOW_MAX_PAGES"))
+PAGE_DELAY_SECONDS = 1.0  # Be polite: the API is free and asks not to be abused
+MAX_ATTEMPTS_PER_PAGE = 3
+RETRYABLE_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
 DEFAULT_RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
 
 # The 10 required fields to extract from each job listing
@@ -113,6 +132,7 @@ class JobCollector:
         api_url: str = ARBEITNOW_API_URL,
         output_dir: Optional[Path] = None,
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
+        max_pages: int = DEFAULT_MAX_PAGES,
     ) -> None:
         """
         Initialize the JobCollector with API settings and destination directory.
@@ -121,10 +141,12 @@ class JobCollector:
             api_url: The API URL endpoint. Defaults to Arbeitnow job board API.
             output_dir: Directory where the raw CSV will be saved. Defaults to data/raw/.
             timeout: Timeout duration in seconds for HTTP requests. Defaults to 15s.
+            max_pages: Maximum number of API pages to collect per run.
         """
         self.api_url = api_url
         self.output_dir = output_dir or DEFAULT_RAW_DATA_DIR
         self.timeout = timeout
+        self.max_pages = max(1, int(max_pages))
         self.headers = {
             "User-Agent": "TechPulse/0.1.0 (Job Market Intelligence Platform; Python/3.14)",
             "Accept": "application/json",
@@ -201,6 +223,61 @@ class JobCollector:
 
         logger.info("Successfully received %d job listings from API.", len(raw_jobs))
         return raw_jobs
+
+    def _fetch_page_with_retry(self, page: int) -> List[Dict[str, Any]]:
+        """Fetch one page, retrying temporary network and server errors with backoff."""
+        for attempt in range(1, MAX_ATTEMPTS_PER_PAGE + 1):
+            try:
+                return self.fetch_jobs(page=page)
+            except requests.exceptions.HTTPError as exc:
+                status_code = getattr(exc.response, "status_code", None)
+                if status_code not in RETRYABLE_STATUS_CODES or attempt == MAX_ATTEMPTS_PER_PAGE:
+                    raise
+            except (requests.exceptions.Timeout, requests.exceptions.ConnectionError):
+                if attempt == MAX_ATTEMPTS_PER_PAGE:
+                    raise
+            delay = 2.0**attempt
+            logger.warning("Retrying page %d in %.0fs (attempt %d failed).", page, delay, attempt)
+            time.sleep(delay)
+        raise RuntimeError("unreachable")
+
+    def fetch_all_jobs(self) -> List[Dict[str, Any]]:
+        """
+        Collect up to max_pages pages, dropping jobs repeated across pages.
+
+        A failure on page 1 is raised. A failure on a later page keeps the pages
+        already collected, since the pipeline upserts and the next run catches up.
+        """
+        collected: List[Dict[str, Any]] = []
+        seen_slugs: set[str] = set()
+
+        for page in range(1, self.max_pages + 1):
+            if page > 1:
+                time.sleep(PAGE_DELAY_SECONDS)
+            try:
+                page_jobs = self._fetch_page_with_retry(page)
+            except (requests.exceptions.RequestException, ValueError) as exc:
+                if page == 1:
+                    raise
+                logger.warning(
+                    "Page %d failed (%s). Keeping %d jobs from earlier pages.",
+                    page,
+                    exc,
+                    len(collected),
+                )
+                break
+            if not page_jobs:
+                break
+            for job in page_jobs:
+                slug = job.get("slug") if isinstance(job, dict) else None
+                if slug and slug in seen_slugs:
+                    continue
+                if slug:
+                    seen_slugs.add(slug)
+                collected.append(job)
+
+        logger.info("Collected %d unique job listings.", len(collected))
+        return collected
 
     def extract_fields(self, raw_jobs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
@@ -345,7 +422,7 @@ class JobCollector:
     def run(self, filename: Optional[str] = None) -> Path:
         """
         Execute the complete collection workflow end-to-end:
-            1. Fetch listings from the Arbeitnow API.
+            1. Fetch listings from the Arbeitnow API (up to max_pages pages).
             2. Extract the 10 target fields.
             3. Convert records into a Pandas DataFrame.
             4. Persist the DataFrame to CSV in data/raw/.
@@ -357,7 +434,7 @@ class JobCollector:
             Path: Path to the generated CSV file.
         """
         logger.info("=== Starting TechPulse Job Data Collection ===")
-        raw_jobs = self.fetch_jobs()
+        raw_jobs = self.fetch_all_jobs()
         extracted_jobs = self.extract_fields(raw_jobs)
         df = self.to_dataframe(extracted_jobs)
         saved_file = self.save_to_csv(df, filename=filename)
@@ -368,6 +445,7 @@ class JobCollector:
 def collect_jobs(
     output_dir: Optional[Path] = None,
     filename: Optional[str] = None,
+    max_pages: Optional[int] = None,
 ) -> Path:
     """
     Convenience function to run the Arbeitnow job collection pipeline.
@@ -375,11 +453,15 @@ def collect_jobs(
     Args:
         output_dir: Optional custom directory to save CSV. Defaults to data/raw/.
         filename: Optional custom filename for the CSV.
+        max_pages: Optional page limit. Defaults to ARBEITNOW_MAX_PAGES or 5.
 
     Returns:
         Path: Path to the created CSV file.
     """
-    collector = JobCollector(output_dir=output_dir)
+    collector = JobCollector(
+        output_dir=output_dir,
+        max_pages=DEFAULT_MAX_PAGES if max_pages is None else max_pages,
+    )
     return collector.run(filename=filename)
 
 

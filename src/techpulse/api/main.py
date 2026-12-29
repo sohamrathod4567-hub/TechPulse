@@ -7,9 +7,10 @@ and resource endpoints.
 """
 
 import logging
-from typing import Dict, Optional
+from pathlib import Path as FilePath
+from typing import Dict, List, Literal, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, status
+from fastapi import Depends, FastAPI, File, HTTPException, Path, Query, Request, UploadFile, status
 from fastapi.responses import JSONResponse
 from sqlalchemy import and_, case, func, select, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -24,6 +25,8 @@ from techpulse.api.schemas import (
     LocationCount,
     LocationsResponse,
     RemoteDistributionResponse,
+    ResumeExtractionResponse,
+    ResumeTextRequest,
     SkillCategoriesResponse,
     SkillCategoryCount,
     SkillCount,
@@ -35,6 +38,17 @@ from techpulse.api.schemas import (
     TopTitlesResponse,
 )
 from techpulse.database.models import Job, JobSkill, Skill
+from techpulse.etl.skill_extractor import extract_skills
+from techpulse.matching import (
+    ALLOWED_EXTENSIONS,
+    MAX_RESUME_BYTES,
+    CorruptedDocumentError,
+    EmptyDocumentError,
+    FileTooLargeError,
+    UnsupportedFileTypeError,
+    analyze_resume_text,
+    extract_text_from_bytes,
+)
 
 # Instantiate the FastAPI application with metadata
 app = FastAPI(
@@ -125,7 +139,7 @@ def list_jobs(
     db: Session = Depends(get_db),
 ) -> JobListResponse:
     """
-    Retrieve paginated technology job postings ordered by ascending ID with optional filtering.
+    Retrieve paginated technology job postings ordered newest first with optional filtering.
 
     Features:
         - Retrieves the total count of matching jobs directly in PostgreSQL.
@@ -133,7 +147,7 @@ def list_jobs(
         - Case-insensitive partial matching for textual fields (title, company_name, location).
         - Exact boolean matching for remote status.
         - Applies pagination (OFFSET and LIMIT) directly in SQL for optimal performance.
-        - Orders listings deterministically by ascending ID.
+        - Orders listings by publication date, newest first, with ID as tie-breaker.
     """
     # Build filter conditions
     conditions = []
@@ -161,7 +175,9 @@ def list_jobs(
         jobs_stmt = jobs_stmt.where(*conditions)
 
     # Apply deterministic ordering and SQL pagination
-    jobs_stmt = jobs_stmt.order_by(Job.id.asc()).offset(offset).limit(limit)
+    jobs_stmt = jobs_stmt.order_by(
+        Job.created_at.desc().nulls_last(), Job.id.desc()
+    ).offset(offset).limit(limit)
 
     total_count = db.scalar(count_stmt) or 0
     jobs = db.scalars(jobs_stmt).all()
@@ -272,6 +288,7 @@ def get_analytics_overview(
                 )
             )
         ).label("unique_locations"),
+        func.max(Job.updated_at).label("last_updated"),
     )
 
     row = db.execute(stmt).one()
@@ -284,6 +301,7 @@ def get_analytics_overview(
         jobs_with_location=data["jobs_with_location"] or 0,
         unique_companies=data["unique_companies"] or 0,
         unique_locations=data["unique_locations"] or 0,
+        last_updated=data["last_updated"],
     )
 
 
@@ -411,8 +429,8 @@ def get_locations(
     limit: int = Query(
         default=10,
         ge=1,
-        le=50,
-        description="Maximum number of top locations to return (1-50)",
+        le=500,
+        description="Maximum number of top locations to return (1-500)",
     ),
     db: Session = Depends(get_db),
 ) -> LocationsResponse:
@@ -425,7 +443,7 @@ def get_locations(
         - Groups job listings by normalized location and computes occurrence counts.
         - Sorts primarily by job_count descending, secondarily by location ascending.
         - Calculates the total number of distinct valid normalized locations.
-        - Limits result set within range [1, 50] (default 10).
+        - Limits result set within range [1, 500] (default 10).
         - Safely handles empty databases.
     """
     # 1. Total distinct valid normalized locations count (independent of limit)
@@ -741,6 +759,152 @@ def get_skills_by_location(
         total_skills=total_skills,
         skills=skills,
     )
+
+
+_UPLOAD_CHUNK_SIZE = 64 * 1024  # 64 KB
+
+
+def _get_market_demand_for_skills(db: Session, skill_names: List[str]) -> Dict[str, int]:
+    """Return distinct job posting counts for each canonical skill name."""
+    if not skill_names:
+        return {}
+
+    stmt = (
+        select(Skill.name, func.count(func.distinct(JobSkill.job_id)))
+        .select_from(Skill)
+        .join(JobSkill, Skill.id == JobSkill.skill_id)
+        .where(Skill.name.in_(skill_names))
+        .group_by(Skill.name)
+    )
+    rows = db.execute(stmt).all()
+    return {row[0]: int(row[1]) for row in rows}
+
+
+def _analyze_and_build_resume_response(
+    text: str,
+    *,
+    source: Literal["upload", "text"],
+    filename: Optional[str],
+    db: Session,
+) -> ResumeExtractionResponse:
+    """Extract skills from resume text, attach market demand counts, and build response."""
+    candidate_skills = extract_skills(text)
+    demand = _get_market_demand_for_skills(db, candidate_skills)
+    analysis = analyze_resume_text(text, job_demand=demand)
+    return ResumeExtractionResponse(
+        source=source,
+        filename=filename,
+        **analysis,
+    )
+
+
+@app.post(
+    "/resume/extract",
+    status_code=status.HTTP_200_OK,
+    response_model=ResumeExtractionResponse,
+    summary="Extract Skills from Uploaded Resume File",
+    tags=["Resume"],
+)
+def extract_resume_from_upload(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+) -> ResumeExtractionResponse:
+    """
+    Parse an uploaded resume file (.pdf, .docx, .txt, .md) without storing it and extract
+    canonical technical skills enriched with live TechPulse market demand counts.
+    """
+    filename = file.filename or ""
+    ext = FilePath(filename).suffix.lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        allowed = ", ".join(sorted(ALLOWED_EXTENSIONS))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported file type '{ext or 'unknown'}'. Allowed types: {allowed}.",
+        )
+
+    chunks: List[bytes] = []
+    total_bytes = 0
+    while True:
+        chunk = file.file.read(_UPLOAD_CHUNK_SIZE)
+        if not chunk:
+            break
+        total_bytes += len(chunk)
+        if total_bytes > MAX_RESUME_BYTES:
+            max_mb = MAX_RESUME_BYTES // (1024 * 1024)
+            raise HTTPException(
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                detail=f"Resume file exceeds maximum allowed size of {max_mb} MB.",
+            )
+        chunks.append(chunk)
+
+    content = b"".join(chunks)
+
+    try:
+        extracted_text = extract_text_from_bytes(filename, content)
+    except FileTooLargeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail=str(exc),
+        ) from exc
+    except (UnsupportedFileTypeError, CorruptedDocumentError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except EmptyDocumentError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        ) from exc
+
+    response = _analyze_and_build_resume_response(
+        extracted_text,
+        source="upload",
+        filename=FilePath(filename or "resume").name,
+        db=db,
+    )
+    logger.info(
+        "Processed resume upload: ext=%s size_bytes=%d skills_detected=%d",
+        ext,
+        len(content),
+        response.total_skills_detected,
+    )
+    return response
+
+
+@app.post(
+    "/resume/extract-text",
+    status_code=status.HTTP_200_OK,
+    response_model=ResumeExtractionResponse,
+    summary="Extract Skills from Pasted Resume Text",
+    tags=["Resume"],
+)
+def extract_resume_from_text(
+    payload: ResumeTextRequest,
+    db: Session = Depends(get_db),
+) -> ResumeExtractionResponse:
+    """
+    Analyze pasted plain-text resume content and extract canonical technical skills
+    enriched with live TechPulse market demand counts.
+    """
+    if not payload.text.strip():
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Resume text must not be empty or whitespace-only.",
+        )
+
+    response = _analyze_and_build_resume_response(
+        payload.text,
+        source="text",
+        filename=None,
+        db=db,
+    )
+    logger.info(
+        "Processed resume text: char_count=%d skills_detected=%d",
+        response.char_count,
+        response.total_skills_detected,
+    )
+    return response
 
 
 

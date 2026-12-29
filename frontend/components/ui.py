@@ -15,6 +15,7 @@ Provides minimal Swiss / Vercel Monochrome building blocks:
 from __future__ import annotations
 
 import html
+import re
 from contextlib import contextmanager
 from typing import Any, Callable, Dict, Iterator, List, Optional
 
@@ -169,7 +170,7 @@ def render_page_header(
                     f"""
                     <div class="tp-page-header">
                         {eyebrow_html}
-                        <div class="tp-page-title">{safe_title}</div>
+                        <div class="tp-page-title" role="heading" aria-level="1">{safe_title}</div>
                         {subtitle_html}
                     </div>
                     """
@@ -191,7 +192,7 @@ def render_page_header(
                 f"""
                 <div class="tp-page-header">
                     {eyebrow_html}
-                    <div class="tp-page-title">{safe_title}</div>
+                    <div class="tp-page-title" role="heading" aria-level="1">{safe_title}</div>
                     {subtitle_html}
                 </div>
                 """
@@ -270,7 +271,7 @@ def render_section_header(
         _compact_html(
             f"""
             <div class="{wrapper_cls}">
-                <div class="tp-section-title">{safe_title}</div>
+                <div class="tp-section-title" role="heading" aria-level="2">{safe_title}</div>
                 {subtitle_html}
             </div>
             """
@@ -339,7 +340,8 @@ def render_filter_panel(
     """
     Context manager rendering a clean hairline filter bar with consistent header.
     """
-    with st.container(border=True):
+    slug = re.sub(r"\W+", "_", title.lower()).strip("_")
+    with st.container(border=True, key=f"tp_panel_{slug}"):
         render_section_header(title, subtitle=subtitle, margin_bottom="8px")
         yield
 

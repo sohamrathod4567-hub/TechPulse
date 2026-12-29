@@ -131,11 +131,11 @@ class TestJobsEndpoint(unittest.TestCase):
             "updated_at",
         }
         self.assertTrue(expected_fields.issubset(set(first_job.keys())))
-        self.assertEqual(first_job["slug"], "job-slug-001")
-        self.assertEqual(first_job["title"], "Engineer 001")
+        self.assertEqual(first_job["slug"], "job-slug-005")
+        self.assertEqual(first_job["title"], "Engineer 005")
 
-    def test_ascending_id_ordering(self):
-        """Verify retrieved jobs are ordered by ascending ID."""
+    def test_newest_first_ordering(self):
+        """Verify jobs are ordered newest first, with undated jobs last."""
         self._seed_jobs(10)
 
         response = self.client.get("/jobs?limit=10")
@@ -143,8 +143,15 @@ class TestJobsEndpoint(unittest.TestCase):
 
         data = response.json()
         ids = [j["id"] for j in data["jobs"]]
-        self.assertEqual(ids, sorted(ids))
-        self.assertEqual(ids, list(range(1, 11)))
+        self.assertEqual(ids, list(range(10, 0, -1)))
+
+        with self.TestingSessionLocal() as session:
+            session.get(Job, 3).created_at = datetime(2099, 1, 1, tzinfo=timezone.utc)
+            session.get(Job, 10).created_at = None
+            session.commit()
+        ids = [j["id"] for j in self.client.get("/jobs?limit=10").json()["jobs"]]
+        self.assertEqual(ids[0], 3)
+        self.assertEqual(ids[-1], 10)
 
     def test_default_pagination(self):
         """Verify default limit is 20 and offset is 0."""
@@ -156,22 +163,22 @@ class TestJobsEndpoint(unittest.TestCase):
         data = response.json()
         self.assertEqual(data["total"], 25)
         self.assertEqual(len(data["jobs"]), 20)  # Default limit=20
-        self.assertEqual(data["jobs"][0]["id"], 1)
-        self.assertEqual(data["jobs"][-1]["id"], 20)
+        self.assertEqual(data["jobs"][0]["id"], 25)
+        self.assertEqual(data["jobs"][-1]["id"], 6)
 
     def test_custom_limit_and_offset(self):
         """Verify pagination with custom limit and offset."""
         self._seed_jobs(25)
 
-        # Page 2: 5 items starting from index 10 (items 11-15)
+        # Page 2: 5 items starting from index 10 (IDs 15 down to 11)
         response = self.client.get("/jobs?limit=5&offset=10")
         self.assertEqual(response.status_code, 200)
 
         data = response.json()
         self.assertEqual(data["total"], 25)
         self.assertEqual(len(data["jobs"]), 5)
-        self.assertEqual(data["jobs"][0]["id"], 11)
-        self.assertEqual(data["jobs"][-1]["id"], 15)
+        self.assertEqual(data["jobs"][0]["id"], 15)
+        self.assertEqual(data["jobs"][-1]["id"], 11)
 
     def test_offset_beyond_total(self):
         """Verify offset greater than total count returns total count and empty jobs list."""
@@ -337,7 +344,7 @@ class TestJobsEndpoint(unittest.TestCase):
         self.assertEqual(data_p1["total"], 12)
         self.assertEqual(len(data_p1["jobs"]), 5)
         ids_p1 = [j["id"] for j in data_p1["jobs"]]
-        self.assertEqual(ids_p1, [2, 4, 6, 8, 10])
+        self.assertEqual(ids_p1, [24, 22, 20, 18, 16])
 
         # Page 2: 5 items
         res_page2 = self.client.get("/jobs?remote=true&limit=5&offset=5")
@@ -346,7 +353,7 @@ class TestJobsEndpoint(unittest.TestCase):
         self.assertEqual(data_p2["total"], 12)
         self.assertEqual(len(data_p2["jobs"]), 5)
         ids_p2 = [j["id"] for j in data_p2["jobs"]]
-        self.assertEqual(ids_p2, [12, 14, 16, 18, 20])
+        self.assertEqual(ids_p2, [14, 12, 10, 8, 6])
 
         # Page 3: remaining 2 items
         res_page3 = self.client.get("/jobs?remote=true&limit=5&offset=10")
@@ -355,7 +362,7 @@ class TestJobsEndpoint(unittest.TestCase):
         self.assertEqual(data_p3["total"], 12)
         self.assertEqual(len(data_p3["jobs"]), 2)
         ids_p3 = [j["id"] for j in data_p3["jobs"]]
-        self.assertEqual(ids_p3, [22, 24])
+        self.assertEqual(ids_p3, [4, 2])
 
     def test_filter_no_matching_records(self):
         """Verify filtering for non-existent criteria returns total=0 and empty jobs list."""

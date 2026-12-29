@@ -112,6 +112,7 @@ def run_etl_pipeline(
     deduplicate_content: bool = True,
     skip_backfill: bool = False,
     engine: Optional[Engine] = None,
+    max_pages: Optional[int] = None,
 ) -> PipelineResult:
     """
     Execute the full TechPulse ETL pipeline (Extract -> Transform -> Load -> Backfill).
@@ -125,6 +126,7 @@ def run_etl_pipeline(
         deduplicate_content: Whether to deduplicate by (title, company_name, location).
         skip_backfill: If True, skip the skill backfill stage.
         engine: Optional SQLAlchemy Engine for database stages.
+        max_pages: Optional limit on API pages collected.
 
     Returns:
         PipelineResult: Paths, stage metrics, and total elapsed time.
@@ -149,7 +151,7 @@ def run_etl_pipeline(
     logger.info("=== Starting TechPulse End-to-End ETL Pipeline ===")
 
     if raw_csv_path is None:
-        raw_csv_path = collect_jobs(output_dir=raw_dir)
+        raw_csv_path = collect_jobs(output_dir=raw_dir, max_pages=max_pages)
     else:
         logger.info("Using provided raw CSV (skipping API collection): %s", raw_csv_path)
 
@@ -200,6 +202,12 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         help="Path to an existing raw CSV file (skips API collection).",
     )
     parser.add_argument(
+        "--max-pages",
+        type=int,
+        default=None,
+        help="Maximum API pages to collect (default: ARBEITNOW_MAX_PAGES or 5).",
+    )
+    parser.add_argument(
         "--conflict-strategy",
         choices=["update", "skip"],
         default="update",
@@ -235,6 +243,7 @@ def main(argv: Optional[List[str]] = None) -> None:
             filter_non_tech=not args.no_filter_non_tech,
             deduplicate_content=not args.no_dedup_content,
             skip_backfill=args.skip_backfill,
+            max_pages=args.max_pages,
         )
         print("\n" + result.format_summary() + "\n")
     except Exception as exc:

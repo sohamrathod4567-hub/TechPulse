@@ -38,18 +38,40 @@ SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from techpulse.etl.location_normalizer import is_remote_location, normalize_location
 from techpulse.etl.skill_extractor import extract_skills
 
 DEFAULT_RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
 DEFAULT_PROCESSED_DATA_DIR = PROJECT_ROOT / "data" / "processed"
 
 PLACEHOLDER_TITLE_RE = re.compile(r"\[(?:stadt|city|ort|location)\]", re.IGNORECASE)
-NON_TECH_TITLE_RE = re.compile(
-    r"\b(?:sales representative|account executive|account development representative|sdr|bdr|sales associate|sales consultant|sales operations|vertrieb|recruiter|talent acquisition|human resources|hr manager|hr generalist|office manager|payroll|buchhaltung|accountant|legal counsel|copywriter|content writer|customer support|customer success)\b",
+TECH_TITLE_HINT_RE = re.compile(
+    r"\b(?:software|developer|engineer|devops|sre|data|analytics|machine learning|ai|ml|cloud|architect|security|cyber|sysadmin|linux|kubernetes|docker|qa|test|frontend|backend|fullstack|full-stack|mobile|ios|android|python|java|javascript|typescript|sql|database|product manager|platform|infrastructure|network|programmer|ux|ui|sap|business intelligence|"
+    r"engineering|cybersecurity|robotics|technical staff|business analyst|product owner|"
+    r"product designer|technical (?:project|program) manager|"
+    r"technical designer|pcb|quality assurance|enterprise applications)\b"
+    r"|\w*(?:entwickler|informatiker|programmierer)|\bsoftware\w+|\w*informatik\b|informatique|informationssicherheit"
+    r"|développeu|logiciel|système réseau",
     re.IGNORECASE,
 )
-TECH_TITLE_HINT_RE = re.compile(
-    r"\b(?:software|developer|engineer|devops|sre|data|analytics|machine learning|ai|ml|cloud|architect|security|cyber|sysadmin|linux|kubernetes|docker|qa|test|frontend|backend|fullstack|full-stack|mobile|ios|android|python|java|javascript|typescript|sql|database|product manager|platform|infrastructure|network)\b",
+# Skills that also appear in many non-technical postings, so they are weak evidence
+WEAK_TECH_SKILLS = frozenset(
+    {
+        "Figma",
+        "Generative AI",
+        "Jira",
+        "Large Language Models",
+        "Power BI",
+        "SAP",
+        "Salesforce",
+        "Tableau",
+    }
+)
+MIN_STRONG_SKILLS = 2
+# HTML that survives the first decoding pass because the source escaped it twice
+RESIDUAL_ENTITY_RE = re.compile(r"&(?:[a-zA-Z]{2,8}|#\d{1,6}|#x[0-9a-fA-F]{1,6});")
+RESIDUAL_TAG_RE = re.compile(
+    r"</?(?:p|br|div|span|ul|ol|li|strong|b|em|i|u|a|h[1-6])(?:\s[^<>]*)?/?>",
     re.IGNORECASE,
 )
 UPPER_IT_ACRONYM_RE = re.compile(r"\bIT\b")
@@ -205,6 +227,44 @@ def handle_missing_values(df: pd.DataFrame) -> pd.DataFrame:
     return df_cleaned
 
 
+def _convert_block_tags(text: str) -> str:
+    """Turn block-level HTML tags into line breaks and bullets."""
+    text = re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
+    text = re.sub(r"</?h[1-6][^>]*>", "\n\n", text, flags=re.IGNORECASE)
+    text = re.sub(r"<li[^>]*>", "\n• ", text, flags=re.IGNORECASE)
+    text = re.sub(r"</li>", "\n", text, flags=re.IGNORECASE)
+    return re.sub(
+        r"</?(p|div|section|article|blockquote|tr)\b[^>]*>", "\n\n", text, flags=re.IGNORECASE
+    )
+
+
+def _normalize_whitespace(text: str) -> str:
+    """Rejoin orphaned bullets, collapse spaces, and limit blank lines."""
+    text = re.sub(r"•\s*\n\s*", "• ", text)
+    text = "\n".join(re.sub(r"[ \t\xa0]+", " ", line).strip() for line in text.splitlines())
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
+def clean_residual_markup(text: str) -> str:
+    """
+    Remove entities and tags left in text whose HTML was escaped more than once.
+
+    Only well-known HTML tags are removed, so text such as 'List<T>' is kept.
+    Safe to run repeatedly on text that is already clean.
+    """
+    for _ in range(3):
+        if RESIDUAL_TAG_RE.search(text):
+            text = RESIDUAL_TAG_RE.sub("", _convert_block_tags(text))
+        elif RESIDUAL_ENTITY_RE.search(text):
+            decoded = html.unescape(text)
+            if decoded == text:
+                break
+            text = decoded
+        else:
+            break
+    return _normalize_whitespace(text)
+
+
 def clean_html_text(raw_html: Any) -> str:
     """
     Transform raw HTML job description into human-readable plain text.
@@ -234,11 +294,7 @@ def clean_html_text(raw_html: Any) -> str:
     )
 
     # 2. Convert break and block tags to line breaks
-    text = re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
-    text = re.sub(r"</?h[1-6][^>]*>", "\n\n", text, flags=re.IGNORECASE)
-    text = re.sub(r"<li[^>]*>", "\n• ", text, flags=re.IGNORECASE)
-    text = re.sub(r"</li>", "\n", text, flags=re.IGNORECASE)
-    text = re.sub(r"</?(p|div|section|article|blockquote|tr)[^>]*>", "\n\n", text, flags=re.IGNORECASE)
+    text = _convert_block_tags(text)
 
     # 3. Strip all remaining HTML tags before unescaping entities so &lt;/&gt; text is preserved
     text = re.sub(r"<[^>]+>", "", text)
@@ -246,17 +302,8 @@ def clean_html_text(raw_html: Any) -> str:
     # 4. Unescape HTML entities
     text = html.unescape(text)
 
-    # 5. Clean up bullet points orphaned by nested tags like <li><p>
-    text = re.sub(r"•\s*\n\s*", "• ", text)
-
-    # 6. Normalize whitespace line by line
-    cleaned_lines = [re.sub(r"[ \t]+", " ", line).strip() for line in text.splitlines()]
-    text = "\n".join(cleaned_lines)
-
-    # 7. Collapse excessive blank lines (more than 2 consecutive newlines)
-    text = re.sub(r"\n{3,}", "\n\n", text)
-
-    return text.strip()
+    # 5. Clean anything the source escaped twice, then normalize whitespace
+    return clean_residual_markup(text)
 
 
 def clean_html_descriptions(df: pd.DataFrame, col: str = "description") -> pd.DataFrame:
@@ -338,10 +385,38 @@ def standardize_text(df: pd.DataFrame) -> pd.DataFrame:
             df_cleaned[col] = df_cleaned[col].apply(
                 lambda val: val.strip() if isinstance(val, str) else val
             )
+            if col in ("title", "company_name"):
+                df_cleaned[col] = df_cleaned[col].apply(
+                    lambda val: html.unescape(val) if isinstance(val, str) else val
+                )
             # Replace empty or whitespace-only strings with pd.NA
             df_cleaned[col] = df_cleaned[col].replace(r"^\s*$", pd.NA, regex=True)
 
     logger.info("Text standardization complete across all textual columns.")
+    return df_cleaned
+
+
+def normalize_locations(df: pd.DataFrame) -> pd.DataFrame:
+    """Merge spellings of the same place and flag jobs whose location is 'remote'."""
+    if "location" not in df.columns:
+        return df.copy()
+
+    df_cleaned = df.copy()
+    if "remote" in df_cleaned.columns:
+        remote_mask = df_cleaned["location"].apply(is_remote_location).astype(bool)
+        if remote_mask.any():
+            df_cleaned["remote"] = df_cleaned["remote"].astype("object")
+            df_cleaned.loc[remote_mask, "remote"] = True
+
+    before = df_cleaned["location"].nunique()
+    df_cleaned["location"] = df_cleaned["location"].apply(
+        lambda value: normalize_location(value) or pd.NA
+    )
+    logger.info(
+        "Normalized locations: %d -> %d distinct names.",
+        before,
+        df_cleaned["location"].nunique(),
+    )
     return df_cleaned
 
 
@@ -387,23 +462,26 @@ def remove_content_duplicates(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
 
 
 def _is_tech_or_relevant_job(title: str, description: str) -> bool:
-    """Return True if a job listing should be kept under conservative non-tech filtering."""
+    """
+    Return True if a job looks technical.
+
+    A technical title is enough. Otherwise the text must name at least
+    MIN_STRONG_SKILLS specific technical skills, because one passing mention
+    (or a business tool such as Salesforce) does not make a job technical.
+    """
     if PLACEHOLDER_TITLE_RE.search(title):
         return False
 
-    if NON_TECH_TITLE_RE.search(title):
-        if TECH_TITLE_HINT_RE.search(title) or UPPER_IT_ACRONYM_RE.search(title):
-            return True
-        if extract_skills(f"{title}\n{description}"):
-            return True
-        return False
+    if TECH_TITLE_HINT_RE.search(title) or UPPER_IT_ACRONYM_RE.search(title):
+        return True
 
-    return True
+    strong_skills = set(extract_skills(f"{title}\n{description}")) - WEAK_TECH_SKILLS
+    return len(strong_skills) >= MIN_STRONG_SKILLS
 
 
 def filter_non_tech_jobs(df: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
     """
-    Conservatively filter out placeholder and clearly non-technical job postings.
+    Filter out placeholder postings and jobs with no technical title or skills.
 
     Args:
         df: Input DataFrame.
@@ -581,7 +659,7 @@ class DataCleaner:
             4. Handle missing values
             5. Clean HTML descriptions
             6. Convert dates
-            7. Standardize text
+            7. Standardize text and location names
             8. Optionally deduplicate by content (title, company_name, location)
             9. Optionally filter out non-tech / placeholder listings
             10. Validate cleaned data
@@ -618,6 +696,7 @@ class DataCleaner:
 
         # Step 7: Standardize text
         df = standardize_text(df)
+        df = normalize_locations(df)
 
         # Step 8: Optional content deduplication
         content_duplicates_removed = 0

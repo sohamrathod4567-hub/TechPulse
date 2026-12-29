@@ -21,6 +21,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 import html
+from typing import Any
 
 import streamlit as st
 
@@ -28,7 +29,7 @@ from frontend.api.client import (
     TechPulseClient,
     get_api_client,
 )
-from frontend.components.sidebar import render_top_nav
+from frontend.components.sidebar import NAVIGATION_PAGES, render_top_nav
 from frontend.config import APP_TITLE
 from frontend.styles.theme import (
     FONT_MONO,
@@ -47,6 +48,9 @@ from frontend.views.location_intelligence import (
     render_location_intelligence as render_location_intelligence_page,
 )
 from frontend.views.market_overview import render_market_overview as render_market_overview_page
+from frontend.views.resume_analyzer import (
+    render_resume_analyzer as render_resume_analyzer_page,
+)
 from frontend.views.skills_intelligence import (
     render_skills_intelligence as render_skills_intelligence_page,
 )
@@ -132,6 +136,27 @@ def render_job_explorer(client: TechPulseClient) -> None:
     render_job_explorer_page(client)
 
 
+def render_resume_skills(client: TechPulseClient) -> None:
+    """Render Resume Skill Extractor dashboard view."""
+    render_resume_analyzer_page(client)
+
+
+def page_slot(selected_page: str) -> Any:
+    """
+    Return the container for the selected page, emptying every other page's slot.
+
+    Streamlit keeps old elements on screen until a run finishes. With one shared
+    area, parts of the previous page stayed visible while the next one loaded.
+    """
+    active: Any = None
+    for page_name in NAVIGATION_PAGES:
+        if page_name == selected_page:
+            active = st.container(key=f"tp_page_{page_name.lower().replace(' ', '_')}")
+        else:
+            st.empty()
+    return active
+
+
 def main() -> None:
     """Main application lifecycle."""
     configure_page()
@@ -144,15 +169,17 @@ def main() -> None:
         render_disconnected_state(client.base_url)
         return
 
-    # Route navigation to respective view
-    if selected_page == "Market Overview":
-        render_market_overview(client)
-    elif selected_page == "Skills Intelligence":
-        render_skills_intelligence(client)
-    elif selected_page == "Location Intelligence":
-        render_location_intelligence(client)
-    elif selected_page == "Job Explorer":
-        render_job_explorer(client)
+    with page_slot(selected_page):
+        if selected_page == "Market Overview":
+            render_market_overview(client)
+        elif selected_page == "Skills Intelligence":
+            render_skills_intelligence(client)
+        elif selected_page == "Location Intelligence":
+            render_location_intelligence(client)
+        elif selected_page == "Job Explorer":
+            render_job_explorer(client)
+        elif selected_page == "Resume Skills":
+            render_resume_skills(client)
 
 
 if __name__ == "__main__":

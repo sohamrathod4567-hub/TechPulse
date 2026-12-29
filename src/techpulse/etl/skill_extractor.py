@@ -41,6 +41,7 @@ TAXONOMY_CATEGORIES: Tuple[str, ...] = (
     "Data Engineering",
     "Data Science and AI",
     "Version Control",
+    "Business and Analytics Tools",
 )
 
 # Common verb prepositions and adverbs following the English verb "react"
@@ -59,10 +60,10 @@ _BIG_DATA_TOOLS = (
     r"(?:Hadoop|Kafka|Flink|Airflow|Hive|Databricks|PySpark|Presto|Delta(?:\s*Lake)?)"
 )
 
-# Curated Taxonomy of 66 Technical Skills across 9 Categories
+# Curated Taxonomy of 76 Technical Skills across 10 Categories
 SKILL_TAXONOMY: Dict[str, SkillDefinition] = {
     # =========================================================================
-    # 1. Programming Languages (12 skills)
+    # 1. Programming Languages (13 skills)
     # =========================================================================
     "Python": SkillDefinition(
         name="Python",
@@ -160,6 +161,13 @@ SKILL_TAXONOMY: Dict[str, SkillDefinition] = {
             re.compile(
                 r"(?:written|built|developed|coded|microservices|services|backend)\s+in\s+Go\b"
             ),
+            # Go as a complete list item: "Languages: Go", "- Go", "TS, Python, or Go, with"
+            re.compile(
+                r"(?:^|[•*·,;:|(]|[-–]\s)[ \t]*(?:(?:and|or|und|oder|et|ou|en|mostly)[ \t]+)?Go"
+                r"(?=[ \t]*(?:$|[,;|)]|(?:and|or|und|oder|et|ou|en)\b))",
+                re.MULTILINE,
+            ),
+            re.compile(r"\b(?:(?:mostly|mainly|primarily)\s+use|développement)\s+Go\b(?!-)"),
         ),
         aliases=("Golang", "Go language"),
     ),
@@ -196,8 +204,8 @@ SKILL_TAXONOMY: Dict[str, SkillDefinition] = {
                 r"\bSwift\s+(?:developer|engineer|programmer|programming|code|language|iOS|macOS|app|apps|development)\b"
             ),
             re.compile(
-                r"(?:\b(?:iOS|macOS|Objective[\s\-_]*C|Kotlin|Xcode|Cocoa)\s*[/,]\s*Swift\b|"
-                r"\bSwift\s*[/,]\s*(?:iOS|macOS|Objective[\s\-_]*C|Kotlin|Xcode|Cocoa)\b)",
+                r"(?:\b(?:iOS|macOS|Objective[\s\-_]*C|Kotlin|Xcode|Cocoa|UIKit)\s*[/,]\s*Swift\b|"
+                r"\bSwift\s*[/,]\s*(?:iOS|macOS|Objective[\s\-_]*C|Kotlin|Xcode|Cocoa|UIKit)\b)",
                 re.IGNORECASE,
             ),
             re.compile(
@@ -227,9 +235,17 @@ SKILL_TAXONOMY: Dict[str, SkillDefinition] = {
         ),
         aliases=("R language", "RStudio", "R-project"),
     ),
+    "Rust": SkillDefinition(
+        name="Rust",
+        category="Programming Languages",
+        patterns=(
+            re.compile(r"\bRust\b(?!\s+[Bb]elt)"),
+        ),
+        aliases=(),
+    ),
 
     # =========================================================================
-    # 2. Frontend (7 skills)
+    # 2. Frontend (8 skills)
     # =========================================================================
     "React": SkillDefinition(
         name="React",
@@ -290,9 +306,17 @@ SKILL_TAXONOMY: Dict[str, SkillDefinition] = {
         ),
         aliases=("Tailwind", "TailwindCSS"),
     ),
+    "Figma": SkillDefinition(
+        name="Figma",
+        category="Frontend",
+        patterns=(
+            re.compile(r"\bfigma\b", re.IGNORECASE),
+        ),
+        aliases=(),
+    ),
 
     # =========================================================================
-    # 3. Backend (8 skills)
+    # 3. Backend (9 skills)
     # =========================================================================
     "FastAPI": SkillDefinition(
         name="FastAPI",
@@ -359,6 +383,10 @@ SKILL_TAXONOMY: Dict[str, SkillDefinition] = {
         category="Backend",
         patterns=(
             re.compile(r"\bspring[\s\-_]*(?:boot|framework|mvc|cloud|data|security)\b", re.IGNORECASE),
+            re.compile(
+                r"\b(?:Java|Kotlin|Hibernate|JPA|Maven|Quarkus)\s*[/,]\s*Spring\b|"
+                r"\bSpring\s*[/,]\s*(?:Java|Kotlin|Hibernate|JPA|Maven|Quarkus)\b"
+            ),
         ),
         aliases=("SpringBoot", "Spring Framework"),
     ),
@@ -375,6 +403,14 @@ SKILL_TAXONOMY: Dict[str, SkillDefinition] = {
         category="Backend",
         patterns=(
             re.compile(r"\bsymfony\b", re.IGNORECASE),
+        ),
+        aliases=(),
+    ),
+    "GraphQL": SkillDefinition(
+        name="GraphQL",
+        category="Backend",
+        patterns=(
+            re.compile(r"\bgraph[\s\-]?ql\b", re.IGNORECASE),
         ),
         aliases=(),
     ),
@@ -445,7 +481,9 @@ SKILL_TAXONOMY: Dict[str, SkillDefinition] = {
         name="Elasticsearch",
         category="Databases",
         patterns=(
-            re.compile(r"\b(?:elastic[\s\-_]*search|elastic\s+stack|elk(?:\s*stack)?)\b", re.IGNORECASE),
+            re.compile(r"\b(?:elastic[\s\-_]*search|elastic\s+stack|elk\s*stack)\b", re.IGNORECASE),
+            # Upper case only, so the animal is not matched
+            re.compile(r"\bELK\b"),
         ),
         aliases=("Elastic Search", "ELK", "Elastic Stack"),
     ),
@@ -479,7 +517,7 @@ SKILL_TAXONOMY: Dict[str, SkillDefinition] = {
     ),
 
     # =========================================================================
-    # 6. DevOps and Infrastructure (7 skills)
+    # 6. DevOps and Infrastructure (9 skills)
     # =========================================================================
     "Docker": SkillDefinition(
         name="Docker",
@@ -502,6 +540,22 @@ SKILL_TAXONOMY: Dict[str, SkillDefinition] = {
         category="DevOps and Infrastructure",
         patterns=(
             re.compile(r"\bterraform\b", re.IGNORECASE),
+        ),
+        aliases=(),
+    ),
+    "Ansible": SkillDefinition(
+        name="Ansible",
+        category="DevOps and Infrastructure",
+        patterns=(
+            re.compile(r"\bansible\b", re.IGNORECASE),
+        ),
+        aliases=(),
+    ),
+    "Grafana": SkillDefinition(
+        name="Grafana",
+        category="DevOps and Infrastructure",
+        patterns=(
+            re.compile(r"\bgrafana\b", re.IGNORECASE),
         ),
         aliases=(),
     ),
@@ -751,6 +805,50 @@ SKILL_TAXONOMY: Dict[str, SkillDefinition] = {
         ),
         aliases=("Git Lab",),
     ),
+
+    # =========================================================================
+    # 10. Business and Analytics Tools (5 skills)
+    # =========================================================================
+    "SAP": SkillDefinition(
+        name="SAP",
+        category="Business and Analytics Tools",
+        patterns=(
+            re.compile(r"\b(?:SAP|ABAP|S/4\s?HANA)\b"),
+        ),
+        aliases=("ABAP", "S/4HANA"),
+    ),
+    "Salesforce": SkillDefinition(
+        name="Salesforce",
+        category="Business and Analytics Tools",
+        patterns=(
+            re.compile(r"\bsalesforce\b", re.IGNORECASE),
+        ),
+        aliases=(),
+    ),
+    "Power BI": SkillDefinition(
+        name="Power BI",
+        category="Business and Analytics Tools",
+        patterns=(
+            re.compile(r"\bpower[\s\-]?bi\b", re.IGNORECASE),
+        ),
+        aliases=("PowerBI",),
+    ),
+    "Tableau": SkillDefinition(
+        name="Tableau",
+        category="Business and Analytics Tools",
+        patterns=(
+            re.compile(r"\bTableau\b(?!\s+(?:d|de|du|des)\b)"),
+        ),
+        aliases=(),
+    ),
+    "Jira": SkillDefinition(
+        name="Jira",
+        category="Business and Analytics Tools",
+        patterns=(
+            re.compile(r"\bjira\b", re.IGNORECASE),
+        ),
+        aliases=(),
+    ),
 }
 
 
@@ -814,7 +912,7 @@ def get_categories() -> List[str]:
 
 
 def get_all_canonical_skills() -> List[str]:
-    """Returns an alphabetically sorted list of all 66 canonical skill names in the taxonomy."""
+    """Returns an alphabetically sorted list of all canonical skill names in the taxonomy."""
     return sorted(SKILL_TAXONOMY.keys())
 
 

@@ -13,6 +13,7 @@ Preserves all API calls, caching, calculations, and error isolation.
 from __future__ import annotations
 
 import logging
+from datetime import datetime
 from typing import Any, Dict, Optional
 
 import streamlit as st
@@ -90,13 +91,24 @@ def render_header() -> None:
     """Render the Market Overview page header and refresh action."""
     if render_page_header(
         title="Market Overview",
-        subtitle="Real-time hiring activity, employer concentration, and workforce distribution.",
+        subtitle="Who is hiring, for which roles, and how much of it is remote.",
         action_label="Refresh Data",
         action_key="btn_refresh_market_overview",
         action_help="Fetch the latest market metrics from the API",
     ):
         clear_market_overview_cache()
         st.rerun()
+
+
+def format_last_updated(raw_date: Any) -> Optional[str]:
+    """Format an ISO timestamp as '25 Dec 2026', or None when missing or invalid."""
+    if not isinstance(raw_date, str) or not raw_date.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(raw_date.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return f"{parsed.day} {parsed.strftime('%b %Y')}"
 
 
 def render_kpi_cards(
@@ -131,8 +143,8 @@ def render_kpi_cards(
         render_kpi_card(
             label="Total Jobs",
             value=f"{total_jobs:,}",
-            delta="Indexed active listings",
-            help_text="Total active job listings currently tracked.",
+            delta="Collected listings",
+            help_text="Total job listings collected so far. Closed jobs are not removed.",
             icon="jobs",
             accent_color=ACCENT_PRIMARY,
         )
@@ -149,8 +161,8 @@ def render_kpi_cards(
         render_kpi_card(
             label="Companies",
             value=f"{unique_companies:,}",
-            delta="Active hiring employers",
-            help_text="Distinct companies with active listings.",
+            delta="Hiring employers",
+            help_text="Distinct companies with collected listings.",
             icon="companies",
             accent_color=ACCENT_PRIMARY,
         )
@@ -158,8 +170,8 @@ def render_kpi_cards(
         render_kpi_card(
             label="Locations",
             value=f"{unique_locations:,}",
-            delta="Geographic markets",
-            help_text="Distinct cities or regions with open roles.",
+            delta="Cities and regions",
+            help_text="Distinct cities or regions with collected listings.",
             icon="locations",
             accent_color=SUCCESS,
         )
@@ -175,7 +187,7 @@ def render_market_summary(
     """
     render_section_header(
         "Market Intelligence Summary",
-        subtitle="Key indicators derived directly from current job market records.",
+        subtitle="Key figures from all jobs collected so far.",
         margin_bottom="14px",
         with_rule=True,
     )
@@ -213,12 +225,12 @@ def render_market_summary(
         top_name = str(top_co.get("company_name", "Top employer"))
         top_count = int(top_co.get("job_count", 0))
         top_share_pct = round((top_count / total_jobs) * 100, 1)
-        concentration_val = f"{avg_per_company:.1f} / co"
+        concentration_val = f"{avg_per_company:.1f}"
         concentration_delta = f"Top: {top_name} ({top_count})"
         top_share_val = f"{top_share_pct:.1f}%"
         top_share_delta = f"{top_name} ({top_count} roles)"
     else:
-        concentration_val = f"{avg_per_company:.1f} / co"
+        concentration_val = f"{avg_per_company:.1f}"
         concentration_delta = "Average listings per company"
         top_share_val = "0.0%"
         top_share_delta = "No top employer data"
@@ -234,7 +246,7 @@ def render_market_summary(
         )
     with r1_c2:
         render_kpi_card(
-            label="Hiring Concentration",
+            label="Jobs per Company",
             value=concentration_val,
             delta=concentration_delta,
             icon="trend",
@@ -255,7 +267,7 @@ def render_market_summary(
         render_kpi_card(
             label="Location Coverage",
             value=f"{loc_coverage_pct:.1f}%",
-            delta=f"{jobs_with_location:,} geotagged jobs",
+            delta=f"{jobs_with_location:,} jobs with a location",
             icon="locations",
             accent_color=SUCCESS,
         )
@@ -264,7 +276,7 @@ def render_market_summary(
     render_info_card(
         title="Dataset Snapshot",
         body=(
-            f"The live database currently indexes {total_jobs:,} job postings across "
+            f"The database holds {total_jobs:,} job postings across "
             f"{unique_companies:,} employers and {unique_locations:,} locations. "
             f"Fully remote positions account for {remote_pct:.1f}% of listings, while "
             f"on-site and hybrid roles represent {non_remote_pct:.1f}%."
@@ -321,6 +333,9 @@ def render_market_overview(client: TechPulseClient) -> None:
 
     # 1. KPI Strip
     render_kpi_cards(overview_data, remote_data, overview_err=overview_err)
+    last_updated = format_last_updated((overview_data or {}).get("last_updated"))
+    collected_label = f"Last collected {last_updated} · " if last_updated else ""
+    st.caption(f"{collected_label}Job data from [Arbeitnow](https://www.arbeitnow.com)")
     st.markdown("<div style='height: 22px;'></div>", unsafe_allow_html=True)
 
     # 2. Primary Executive Row: Prominent Top Hiring Companies + Remote Distribution
@@ -330,7 +345,7 @@ def render_market_overview(client: TechPulseClient) -> None:
         if companies_err:
             render_section_header(
                 "Top Hiring Companies",
-                subtitle="Leading organizations ranked by active technical job postings.",
+                subtitle="Leading organizations ranked by technical job postings.",
                 with_rule=True,
             )
             st.error(f"Failed to load hiring companies. {companies_err}")
@@ -340,7 +355,7 @@ def render_market_overview(client: TechPulseClient) -> None:
             render_chart_card(
                 fig_companies,
                 title="Top Hiring Companies",
-                subtitle="Leading organizations ranked by active technical job postings.",
+                subtitle="Leading organizations ranked by technical job postings.",
             )
 
     with col_remote:
@@ -368,7 +383,7 @@ def render_market_overview(client: TechPulseClient) -> None:
         if titles_err:
             render_section_header(
                 "Top Hiring Job Titles",
-                subtitle="Most frequently listed job titles ranked by open positions.",
+                subtitle="Most frequently listed job titles ranked by number of postings.",
                 with_rule=True,
             )
             st.error(f"Failed to load job titles. {titles_err}")
@@ -378,7 +393,7 @@ def render_market_overview(client: TechPulseClient) -> None:
             render_chart_card(
                 fig_titles,
                 title="Top Hiring Job Titles",
-                subtitle="Most frequently listed job titles ranked by open positions.",
+                subtitle="Most frequently listed job titles ranked by number of postings.",
             )
 
     with col_summary:

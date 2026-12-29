@@ -464,9 +464,9 @@ class TestFrontendUIFoundation(unittest.TestCase):
     def test_render_sidebar_navigation_and_status(
         self, mock_markdown, mock_button, mock_columns, mock_toggle
     ):
-        """Verify render_sidebar renders 4 nav buttons, slider toggle, branding, and API status."""
+        """Verify render_sidebar renders 5 nav buttons, slider toggle, branding, and API status."""
         mock_col = MagicMock()
-        mock_columns.return_value = [mock_col] * 7
+        mock_columns.return_value = [mock_col] * 8
         mock_client = MagicMock()
         mock_client.base_url = "http://127.0.0.1:8000"
         fake_state = {}
@@ -477,7 +477,7 @@ class TestFrontendUIFoundation(unittest.TestCase):
         self.assertEqual(selected, "Market Overview")
         self.assertEqual(fake_state["theme_mode"], "light")
         self.assertFalse(fake_state[_THEME_TOGGLE_WIDGET_KEY])
-        self.assertEqual(mock_button.call_count, 4)
+        self.assertEqual(mock_button.call_count, 5)
         # Active nav uses type="primary", remaining nav buttons use type="secondary"
         self.assertEqual(mock_button.call_args_list[0].kwargs["type"], "primary")
         self.assertEqual(mock_button.call_args_list[0].kwargs["on_click"], _on_nav_select)
@@ -485,6 +485,8 @@ class TestFrontendUIFoundation(unittest.TestCase):
         self.assertEqual(mock_button.call_args_list[1].kwargs["type"], "secondary")
         self.assertEqual(mock_button.call_args_list[1].kwargs["on_click"], _on_nav_select)
         self.assertEqual(mock_button.call_args_list[1].kwargs["args"], ("Skills Intelligence",))
+        self.assertEqual(mock_button.call_args_list[4].kwargs["type"], "secondary")
+        self.assertEqual(mock_button.call_args_list[4].kwargs["args"], ("Resume Skills",))
         mock_toggle.assert_called_once_with(
             "Dark theme",
             key=_THEME_TOGGLE_WIDGET_KEY,
@@ -503,7 +505,7 @@ class TestFrontendUIFoundation(unittest.TestCase):
     ):
         """Verify _on_theme_toggle_change syncs theme_mode and sidebar initializes toggle state."""
         mock_col = MagicMock()
-        mock_columns.return_value = [mock_col] * 7
+        mock_columns.return_value = [mock_col] * 8
         mock_client = MagicMock()
 
         fake_state = {
@@ -682,6 +684,43 @@ class TestFrontendUIFoundation(unittest.TestCase):
         disconnected_src = inspect.getsource(render_disconnected_state)
         self.assertIn("tp-disconnected-state", disconnected_src)
         self.assertIn("var(--tp-bg-card)", disconnected_src)
+
+    def test_text_tokens_meet_wcag_aa_contrast(self):
+        """Small text must reach 4.5:1 on every surface, and white on filled links."""
+
+        def luminance(hex_color):
+            channels = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+            linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+        def contrast(a, b):
+            high, low = sorted((luminance(a), luminance(b)), reverse=True)
+            return (high + 0.05) / (low + 0.05)
+
+        for theme in (LIGHT_THEME, DARK_THEME):
+            for text in ("TEXT_PRIMARY", "TEXT_BODY", "TEXT_SECONDARY", "TEXT_MUTED", "ACCENT_PRIMARY_DARK"):
+                for surface in ("BG_APP", "BG_CARD", "BG_SUBTLE"):
+                    self.assertGreaterEqual(contrast(theme[text], theme[surface]), 4.5, (text, surface))
+            self.assertGreaterEqual(contrast("#FFFFFF", theme["ACCENT_FILL"]), 4.5)
+
+    @patch("streamlit.markdown")
+    def test_headers_are_exposed_as_headings(self, mock_markdown):
+        """Page and section titles are real headings for screen readers."""
+        render_page_header("Market Overview")
+        self.assertIn('role="heading" aria-level="1"', mock_markdown.call_args_list[0][0][0])
+        mock_markdown.reset_mock()
+        render_section_header("Top Titles")
+        self.assertIn('role="heading" aria-level="2"', mock_markdown.call_args[0][0])
+
+    @patch("frontend.app.st.empty")
+    @patch("frontend.app.st.container")
+    def test_page_slot_empties_every_other_page(self, mock_container, mock_empty):
+        """Only the selected page keeps a container, so old content cannot linger."""
+        from frontend.app import NAVIGATION_PAGES, page_slot
+
+        self.assertIs(page_slot("Job Explorer"), mock_container.return_value)
+        mock_container.assert_called_once_with(key="tp_page_job_explorer")
+        self.assertEqual(mock_empty.call_count, len(NAVIGATION_PAGES) - 1)
 
     def test_link_button_high_contrast_css_rule(self):
         """Verify stLinkButton and child selectors force crisp white text on accent background."""
