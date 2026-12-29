@@ -24,6 +24,9 @@ $env:PYTHONPATH='src'; .venv\Scripts\python.exe -m techpulse.database.init_db
 # Full ETL: calls the live API and writes to the database in .env
 $env:PYTHONPATH='src'; .venv\Scripts\python.exe -m techpulse.etl.run_pipeline
 
+# Schedule the ETL daily with Windows Task Scheduler (-Time 18:30, or -Remove to stop)
+powershell -ExecutionPolicy Bypass -File scripts\schedule_daily_collect.ps1
+
 # Re-apply cleaning rules to stored jobs (report only; --apply writes, --remove-non-tech deletes)
 $env:PYTHONPATH='src'; .venv\Scripts\python.exe -m techpulse.etl.repair_jobs
 
@@ -83,7 +86,7 @@ Configuration comes from `.env` (see `.env.example`). Never print or commit it.
 - `clean_jobs()` leaves non-tech filtering and content deduplication **off** by default; `run_etl_pipeline()` turns them **on**.
 - The backfill inserts new skills but does not update the category of existing ones.
 - Jobs are never expired. Do not call them "active" or "live" in the UI; counts mean "ever collected".
-- The database keeps only the normalized `location`. Original text is in `data/raw/*.csv`.
+- The database keeps only the normalized `location`. Original text is in `data/raw/*.csv` (manual runs) and `data/daily/raw/*.csv` (scheduled runs, kept 30 days).
 - Uploads over 1 MB are spooled to a temporary file by Starlette, so do not claim resumes never touch disk.
 - `maxUploadSize` in `.streamlit/config.toml` must match `MAX_RESUME_BYTES`.
 - View fetchers cache for 5 minutes with `st.cache_data`. "Refresh Data" clears that cache; it does not run the ETL.

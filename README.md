@@ -112,6 +112,15 @@ $env:PYTHONPATH='src'
 .venv\Scripts\python.exe -m techpulse.etl.run_pipeline
 ```
 
+To collect jobs automatically every day (09:00 by default) on Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\schedule_daily_collect.ps1              # add -Time 18:30 to change the time
+powershell -ExecutionPolicy Bypass -File scripts\schedule_daily_collect.ps1 -Remove      # stop it
+```
+
+If the computer is off or asleep at that time, the run starts once it is back on. Results are written to `data/logs/daily_collect.log`.
+
 Optional pipeline flags:
 - `--input-raw-csv <path>` — Load from a local raw CSV instead of fetching from the API.
 - `--max-pages <n>` — Limit how many API pages are collected.
