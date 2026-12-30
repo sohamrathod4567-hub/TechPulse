@@ -215,6 +215,21 @@ class TestMultiPageCollection(unittest.TestCase):
         with patch.object(collector, "fetch_jobs", side_effect=effects):
             self.assertEqual(len(collector.fetch_all_jobs()), 1)
 
+    def test_waits_longer_when_rate_limited(self):
+        for header, expected in (
+            ({}, 60), ({"Retry-After": "90"}, 90), ({"Retry-After": "0"}, 3),
+            ({"Retry-After": "99999"}, 300), ({"Retry-After": "soon"}, 60),
+        ):
+            with self.subTest(header=header):
+                self.sleep.reset_mock()
+                refused = requests.exceptions.HTTPError(
+                    response=MagicMock(status_code=429, headers=header)
+                )
+                collector = JobCollector(max_pages=1)
+                with patch.object(collector, "fetch_jobs", side_effect=[refused, self._jobs("a")]):
+                    self.assertEqual(len(collector.fetch_all_jobs()), 1)
+                self.sleep.assert_called_once_with(expected)
+
     def test_later_failure_keeps_earlier_pages_but_first_failure_raises(self):
         not_found = requests.exceptions.HTTPError(response=MagicMock(status_code=404))
         collector = JobCollector(max_pages=3)
