@@ -13,7 +13,9 @@
 >
 > Later still: the work is committed (3), jobs not seen for 30 days are hidden (11), and collection runs daily (12).
 >
-> **Still open:** priorities 3 and 4. The rest of this report describes the app before these fixes.
+> On 30 December, resumes are matched to jobs (13), with a simpler score than the one described below.
+>
+> **Still open:** the rest of priority 3, and priority 4. The rest of this report describes the app before these fixes.
 
 ## Summary
 

@@ -15,13 +15,16 @@ from fastapi import Depends, FastAPI, File, HTTPException, Path, Query, Request,
 from fastapi.responses import JSONResponse
 from sqlalchemy import ColumnElement, and_, case, func, select, text, true
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 
 from techpulse.api.dependencies import get_db
 from techpulse.api.schemas import (
     AnalyticsOverviewResponse,
     CompanyCount,
     JobListResponse,
+    JobMatch,
+    JobMatchRequest,
+    JobMatchResponse,
     JobResponse,
     LocationCount,
     LocationsResponse,
@@ -31,6 +34,7 @@ from techpulse.api.schemas import (
     SkillCategoriesResponse,
     SkillCategoryCount,
     SkillCount,
+    SkillGap,
     SkillLocationCount,
     SkillsByLocationResponse,
     TitleCount,
@@ -948,4 +952,100 @@ def extract_resume_from_text(
     return response
 
 
+# Jobs are ranked by matched / (asked + MATCH_PRIOR). The prior stops a vague job that asks
+# for one or two skills (2 of 2) from ranking above a job that matches many (9 of 12).
+MATCH_PRIOR = 4
+SKILL_GAP_JOBS = 50
+SKILL_GAP_LIMIT = 6
 
+
+@app.post(
+    "/resume/match-jobs",
+    status_code=status.HTTP_200_OK,
+    response_model=JobMatchResponse,
+    summary="Rank Jobs by Skill Match",
+    tags=["Resume"],
+)
+def match_jobs(
+    payload: JobMatchRequest,
+    db: Session = Depends(get_db),
+) -> JobMatchResponse:
+    """
+    Rank recently seen jobs by how many of the skills they ask for were given.
+
+    Takes skill names only, so no resume text is sent. Jobs without any detected skill
+    cannot be compared and are left out. Equal scores are ordered newest first.
+    """
+    given = {skill.strip() for skill in payload.skills}
+
+    matched_count = func.sum(case((Skill.name.in_(given), 1), else_=0))
+    ranked = (
+        select(
+            JobSkill.job_id.label("job_id"),
+            (matched_count * 1.0 / (func.count() + MATCH_PRIOR)).label("score"),
+        )
+        .join(Skill, Skill.id == JobSkill.skill_id)
+        .join(Job, Job.id == JobSkill.job_id)
+        .where(_recently_seen(db))
+        .group_by(JobSkill.job_id)
+        .having(matched_count > 0)
+        .subquery()
+    )
+
+    total_matches = db.scalar(select(func.count()).select_from(ranked)) or 0
+    best_jobs = db.scalars(
+        select(Job)
+        .options(
+            load_only(
+                Job.title, Job.company_name, Job.location, Job.remote, Job.url, Job.created_at
+            )
+        )
+        .join(ranked, ranked.c.job_id == Job.id)
+        .order_by(ranked.c.score.desc(), Job.created_at.desc().nulls_last(), Job.id.desc())
+        .limit(max(payload.limit, SKILL_GAP_JOBS))
+    ).all()
+
+    # The gaps always describe the same number of jobs, whatever limit was requested.
+    compared_ids = [job.id for job in best_jobs[:SKILL_GAP_JOBS]]
+    gap_count = func.count(JobSkill.job_id)
+    gap_rows = db.execute(
+        select(Skill.name, Skill.category, gap_count.label("job_count"))
+        .join(JobSkill, JobSkill.skill_id == Skill.id)
+        .where(JobSkill.job_id.in_(compared_ids), Skill.name.not_in(given))
+        .group_by(Skill.id, Skill.name, Skill.category)
+        .order_by(gap_count.desc(), Skill.name.asc())
+        .limit(SKILL_GAP_LIMIT)
+    ).all()
+
+    shown_jobs = best_jobs[: payload.limit]
+    skills_by_job: Dict[int, List[str]] = {job.id: [] for job in shown_jobs}
+    for job_id, name in db.execute(
+        select(JobSkill.job_id, Skill.name)
+        .join(Skill, Skill.id == JobSkill.skill_id)
+        .where(JobSkill.job_id.in_(skills_by_job))
+        .order_by(Skill.name.asc())
+    ):
+        skills_by_job[job_id].append(name)
+
+    return JobMatchResponse(
+        total_matches=total_matches,
+        jobs=[
+            JobMatch(
+                id=job.id,
+                title=job.title,
+                company_name=job.company_name,
+                location=job.location,
+                remote=job.remote,
+                url=job.url,
+                created_at=job.created_at,
+                matched_skills=[s for s in skills_by_job[job.id] if s in given],
+                missing_skills=[s for s in skills_by_job[job.id] if s not in given],
+            )
+            for job in shown_jobs
+        ],
+        compared_jobs=len(compared_ids),
+        skill_gaps=[
+            SkillGap(skill=row.name, category=row.category, job_count=row.job_count)
+            for row in gap_rows
+        ],
+    )

@@ -22,6 +22,7 @@ from frontend.views.resume_analyzer import (
     ALLOWED_UPLOAD_TYPES,
     MAX_RESUME_BYTES,
     build_category_badges_html,
+    build_match_card_html,
     create_resume_skill_demand_chart,
     format_skills_as_csv,
     format_skills_as_json,
@@ -106,6 +107,39 @@ class TestResumeAnalyzerHelpers(unittest.TestCase):
         )
         self.assertIsInstance(fig_zero, go.Figure)
         self.assertEqual(len(fig_zero.data), 0)
+
+    def test_match_card_shows_counts_and_shortens_long_lists(self):
+        """Verify the card states the match in words and limits badges."""
+        markup = build_match_card_html({
+            "title": "Data Engineer", "company_name": "Acme", "location": None, "remote": True,
+            "url": "https://example.com/a?b=1&c=2", "created_at": "2026-12-29T10:00:00Z",
+            "matched_skills": ["Python", "SQL"],
+            "missing_skills": [f"Skill{n}" for n in range(8)],
+        })
+        self.assertIn("You have 2 of 10 skills", markup)
+        self.assertIn("width: 20%", markup)
+        self.assertIn("Acme · Location not given · Remote · 2026-12-29", markup)
+        self.assertIn("+2 more", markup)
+        self.assertNotIn("Skill6", markup)
+        self.assertIn('href="https://example.com/a?b=1&amp;c=2"', markup)
+
+    def test_match_card_escapes_text_and_rejects_unsafe_links(self):
+        """Verify job text cannot inject HTML and only http(s) links are rendered."""
+        attack = '"><script>alert(1)</script>'
+        markup = build_match_card_html({
+            "title": attack, "company_name": attack, "location": attack,
+            "url": "javascript:alert(1)", "matched_skills": [attack], "missing_skills": [attack],
+        })
+        self.assertNotIn("<script>", markup)
+        self.assertNotIn("<a ", markup)
+        self.assertIn("rel=\"noopener", build_match_card_html({"url": "https://x.com/" + attack}))
+        self.assertNotIn("<script>", build_match_card_html({"url": "https://x.com/" + attack}))
+
+    def test_match_card_without_missing_skills(self):
+        """Verify a full single-skill match reads correctly and has no Missing row."""
+        markup = build_match_card_html({"title": "Dev", "matched_skills": ["Go"], "missing_skills": []})
+        self.assertIn("You have 1 of 1 skill<", markup)
+        self.assertNotIn("Missing", markup)
 
 
 if __name__ == "__main__":

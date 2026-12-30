@@ -658,6 +658,41 @@ def get_static_css() -> str:
                 z-index: 90;
                 overflow: visible !important;
             }}
+            /* Full-width frosted backdrop, so content does not show above or through the nav.
+               It fades in on scroll; browsers without scroll timelines always show it. */
+            div[data-testid="stLayoutWrapper"]:has(.tp-brand)::before {{
+                content: "";
+                position: absolute;
+                z-index: -1;
+                top: -10px;
+                bottom: 2px;
+                left: calc(50% - 50vw);
+                width: 100vw;
+                pointer-events: none;
+                /* Same glows as the page background, so the bar keeps the page's tint */
+                background:
+                    radial-gradient(66% 400px at 50% -40px, var(--tp-hero-glow-1) 0%, transparent 74%),
+                    radial-gradient(48% 46vh at 10% 22vh, var(--tp-hero-glow-2) 0%, transparent 70%),
+                    color-mix(in srgb, var(--tp-bg-app) 78%, transparent);
+                backdrop-filter: blur(18px) saturate(160%);
+                -webkit-backdrop-filter: blur(18px) saturate(160%);
+                border-bottom: 1px solid var(--tp-border-default);
+            }}
+            @supports (animation-timeline: scroll()) {{
+                div[data-testid="stLayoutWrapper"]:has(.tp-brand)::before {{
+                    animation: tpNavBackdrop linear both;
+                    animation-timeline: scroll(nearest block);
+                    animation-range: 0 48px;
+                }}
+            }}
+            @keyframes tpNavBackdrop {{
+                from {{ opacity: 0; }}
+                to {{ opacity: 1; }}
+            }}
+            [data-testid="stMain"] {{
+                overflow-x: hidden !important;  /* the backdrop is as wide as the window */
+                overscroll-behavior-y: none;    /* no bounce that uncovers a blank strip */
+            }}
             div[data-testid="stHorizontalBlock"]:has(.tp-brand) {{
                 display: flex !important;
                 flex-wrap: nowrap !important;
@@ -1587,6 +1622,78 @@ def get_static_css() -> str:
                 margin-bottom: 20px;
             }}
 
+            /* Resume page: jobs that fit the detected skills */
+            .tp-match-grid {{
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
+                gap: 14px;
+                margin-bottom: 14px;
+            }}
+            .tp-match-card {{
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                min-width: 0;
+                padding: 14px 16px 6px;
+                border: 1px solid var(--tp-border-default);
+                border-radius: 6px;
+                background: var(--tp-bg-card);
+                overflow-wrap: anywhere;
+            }}
+            .tp-match-meta {{
+                font-size: 0.8rem;
+                color: var(--tp-text-secondary);
+            }}
+            .tp-match-score {{
+                font-size: 0.86rem;
+                font-weight: 600;
+                color: var(--tp-text-primary);
+            }}
+            .tp-match-bar {{
+                height: 4px;
+                border-radius: 999px;
+                background: var(--tp-border-default);
+                overflow: hidden;
+            }}
+            .tp-match-bar > span {{
+                display: block;
+                height: 100%;
+                background: var(--tp-accent-primary);
+            }}
+            .tp-match-row,
+            .tp-match-gaps {{
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 6px;
+            }}
+            .tp-match-gaps {{
+                margin-bottom: 20px;
+            }}
+            .tp-match-label {{
+                min-width: 58px;
+                font-size: 0.76rem;
+                color: var(--tp-text-secondary);
+            }}
+            .tp-match-card a.tp-match-link {{
+                display: inline-flex;
+                align-items: center;
+                align-self: flex-start;
+                min-height: 44px;
+                margin-top: auto;
+                font-size: 0.84rem;
+                font-weight: 600;
+                color: var(--tp-accent-primary-dark);
+            }}
+            .tp-visually-hidden {{
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
+            }}
+
             /* Each page renders in its own slot; unused slots take no space */
             div[data-testid="stElementContainer"]:has(> [data-testid="stEmpty"]) {{
                 display: none !important;
@@ -1717,7 +1824,7 @@ def get_static_css() -> str:
             div[data-testid="stColumn"]:has([class*="st-key-je_detail_box"]),
             div[data-testid="stColumn"]:has(.tp-je-detail-card) {{
                 position: sticky !important;
-                top: 64px !important;
+                top: 80px !important;
                 align-self: flex-start !important;
             }}
             div[class*="st-key-je_detail_box"],
@@ -1939,6 +2046,9 @@ def get_static_css() -> str:
                 }}
             }}
             @media (max-width: 640px) {{
+                div[data-testid="stLayoutWrapper"]:has(.tp-brand)::before {{
+                    display: none;
+                }}
                 div[data-testid="stLayoutWrapper"]:has(.tp-brand) {{
                     position: static !important;
                 }}

@@ -8,7 +8,7 @@ with support for serializing SQLAlchemy ORM instances.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Dict, List, Literal, Optional
+from typing import Annotated, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -387,9 +387,46 @@ class ResumeExtractionResponse(BaseModel):
     )
 
 
+class JobMatchRequest(BaseModel):
+    """Request schema for ranking jobs against a set of skills."""
+
+    skills: List[Annotated[str, Field(max_length=100)]] = Field(
+        ...,
+        min_length=1,
+        max_length=200,
+        description="Canonical skill names, as returned by the resume extraction endpoints",
+    )
+    limit: int = Field(10, ge=1, le=50, description="Maximum number of jobs to return (1-50)")
 
 
+class JobMatch(BaseModel):
+    """A job ranked by how well the given skills cover the skills it asks for."""
+
+    id: int = Field(..., description="Job identifier")
+    title: str = Field(..., description="Job title")
+    company_name: str = Field(..., description="Hiring company name")
+    location: Optional[str] = Field(None, description="City or region (None if not given)")
+    remote: bool = Field(False, description="Whether the position is fully remote")
+    url: str = Field(..., description="Direct URL to the original job posting")
+    created_at: Optional[datetime] = Field(None, description="Original publication timestamp")
+    matched_skills: List[str] = Field(..., description="Skills the job asks for that were given")
+    missing_skills: List[str] = Field(..., description="Skills the job asks for that were not given")
 
 
+class SkillGap(BaseModel):
+    """A skill that well-matching jobs ask for but that was not given."""
+
+    skill: str = Field(..., description="Canonical skill name")
+    category: str = Field(..., description="Taxonomy classification category")
+    job_count: int = Field(..., ge=0, description="Number of compared jobs asking for this skill")
 
 
+class JobMatchResponse(BaseModel):
+    """Response schema for jobs ranked against a set of skills."""
+
+    total_matches: int = Field(..., ge=0, description="Jobs asking for at least one given skill")
+    jobs: List[JobMatch] = Field(..., description="Best matching jobs, best first")
+    compared_jobs: int = Field(..., ge=0, description="Number of best matches used for skill_gaps")
+    skill_gaps: List[SkillGap] = Field(
+        ..., description="Missing skills asked for most often by the compared jobs"
+    )

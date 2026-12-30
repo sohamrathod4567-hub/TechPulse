@@ -13,7 +13,7 @@ import html
 import io
 import json
 import logging
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -45,6 +45,8 @@ from frontend.styles.theme import (
     get_theme_tokens,
 )
 
+from frontend.views.job_explorer import format_posting_date, is_valid_http_url
+
 logger = logging.getLogger("techpulse.frontend.views.resume_analyzer")
 
 MAX_RESUME_BYTES = 5 * 1024 * 1024
@@ -52,12 +54,37 @@ ALLOWED_UPLOAD_TYPES = ["pdf", "docx", "txt", "md"]
 
 SESSION_RESULT_KEY = "resume_extraction_result"
 SESSION_ERROR_KEY = "resume_extraction_error"
+SESSION_MATCH_LIMIT_KEY = "resume_match_limit"
+
+MATCH_PAGE_SIZE = 10
+MAX_MATCHES = 50  # The API's own limit
+MAX_SKILL_BADGES = 6
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def fetch_job_matches(
+    _client: TechPulseClient, skills: Tuple[str, ...], limit: int
+) -> Dict[str, Any]:
+    """Retrieve jobs ranked by skill match with 5-minute caching. Sends skill names only."""
+    return _client.match_jobs(list(skills), limit=limit)
+
+
+def _store_result(result: Any, error: Any = None) -> None:
+    """Keep a new extraction result or error, and start its job matches from the top."""
+    st.session_state[SESSION_RESULT_KEY] = result
+    st.session_state[SESSION_ERROR_KEY] = error
+    st.session_state[SESSION_MATCH_LIMIT_KEY] = MATCH_PAGE_SIZE
+
+
+def _show_more_matches() -> None:
+    """Show the next group of matching jobs."""
+    current = st.session_state.get(SESSION_MATCH_LIMIT_KEY, MATCH_PAGE_SIZE)
+    st.session_state[SESSION_MATCH_LIMIT_KEY] = min(current + MATCH_PAGE_SIZE, MAX_MATCHES)
 
 
 def _clear_resume_results() -> None:
     """Reset persisted resume extraction results and errors in session state."""
-    st.session_state[SESSION_RESULT_KEY] = None
-    st.session_state[SESSION_ERROR_KEY] = None
+    _store_result(None)
 
 
 def format_skills_as_csv(skills: List[Dict[str, Any]]) -> str:
@@ -216,6 +243,117 @@ def create_resume_skill_demand_chart(
     return fig
 
 
+def _skill_badges_html(label: str, skills: List[str], tone: str) -> str:
+    """Build a labelled row of skill badges, shortening long lists. Empty for no skills."""
+    if not skills:
+        return ""
+    badges = [render_status_badge(str(skill), tone=tone) for skill in skills[:MAX_SKILL_BADGES]]
+    hidden = len(skills) - MAX_SKILL_BADGES
+    if hidden > 0:
+        badges.append(render_status_badge(f"+{hidden} more", tone="neutral"))
+    return (
+        f'<div class="tp-match-row"><span class="tp-match-label">{html.escape(label)}</span>'
+        f'{"".join(badges)}</div>'
+    )
+
+
+def build_match_card_html(job: Dict[str, Any]) -> str:
+    """Build the escaped HTML card for one matching job."""
+    title = _safe_text(job.get("title"), "Untitled Position")
+    matched = list(job.get("matched_skills") or [])
+    missing = list(job.get("missing_skills") or [])
+    asked = len(matched) + len(missing)
+    details = [_safe_text(job.get("company_name"), "Unknown Company")]
+    details.append(_safe_text(job.get("location"), "") or "Location not given")
+    if job.get("remote") is True:
+        details.append("Remote")
+    details.append(format_posting_date(job.get("created_at")))
+
+    link = ""
+    if is_valid_http_url(job.get("url")):
+        link = (
+            f'<a class="tp-match-link" href="{html.escape(job["url"].strip(), quote=True)}" '
+            f'target="_blank" rel="noopener noreferrer">View posting'
+            f'<span class="tp-visually-hidden">: {html.escape(title)} (opens in a new tab)</span></a>'
+        )
+    percent = round(100 * len(matched) / asked) if asked else 0
+    return (
+        '<div class="tp-match-card">'
+        f'<div class="tp-je-card-title" role="heading" aria-level="3">{html.escape(title)}</div>'
+        f'<div class="tp-match-meta">{html.escape(" · ".join(details))}</div>'
+        f'<div class="tp-match-score">You have {len(matched)} of {asked} '
+        f'skill{"" if asked == 1 else "s"}</div>'
+        f'<div class="tp-match-bar" aria-hidden="true"><span style="width: {percent}%;"></span></div>'
+        f'{_skill_badges_html("You have", matched, "blue")}'
+        f'{_skill_badges_html("Missing", missing, "slate")}'
+        f"{link}</div>"
+    )
+
+
+def _render_job_matches(client: TechPulseClient, skills: List[Dict[str, Any]]) -> None:
+    """Render the jobs that fit the detected skills best and the skills they most often miss."""
+    names = tuple(sorted(_safe_text(item.get("skill"), "") for item in skills if item.get("skill")))
+    if not names:
+        return
+
+    limit = st.session_state.get(SESSION_MATCH_LIMIT_KEY, MATCH_PAGE_SIZE)
+    title = "Jobs That Fit Your Skills"
+    try:
+        with st.spinner("Finding matching jobs..."):
+            data = fetch_job_matches(client, names, limit)
+    except TechPulseAPIError as exc:
+        logger.warning("Error fetching job matches: %s", exc)
+        render_section_header(title, with_rule=True)
+        render_info_card("Job Matches Unavailable", exc.message, tone="danger")
+        return
+
+    jobs = list(data.get("jobs") or [])
+    total = _safe_int(data.get("total_matches"), 0)
+    if not jobs:
+        render_section_header(title, with_rule=True)
+        render_info_card(
+            "No Matching Jobs",
+            "None of the collected jobs ask for the skills found in this resume.",
+            tone="info",
+        )
+        return
+
+    render_section_header(
+        title,
+        subtitle=(
+            f"Best {len(jobs):,} of {total:,} jobs that ask for at least one of your skills. "
+            "Only skills TechPulse tracks are compared, so read the full posting too."
+        ),
+        with_rule=True,
+    )
+    st.markdown(
+        f'<div class="tp-match-grid">{"".join(build_match_card_html(job) for job in jobs)}</div>',
+        unsafe_allow_html=True,
+    )
+    if len(jobs) < min(total, MAX_MATCHES):
+        st.button("Show More Jobs", key="resume_more_matches_btn", on_click=_show_more_matches)
+
+    gaps = list(data.get("skill_gaps") or [])
+    if gaps:
+        compared = _safe_int(data.get("compared_jobs"), 0)
+        render_section_header(
+            "Skills to Learn Next",
+            subtitle=(
+                f"Skills not found in your resume that your {compared:,} best matches ask for "
+                "most. The number is how many of those jobs ask for it."
+            ),
+            with_rule=True,
+        )
+        badges = "".join(
+            render_status_badge(
+                f'{_safe_text(gap.get("skill"), "")} · {_safe_int(gap.get("job_count"), 0):,}',
+                tone="slate",
+            )
+            for gap in gaps
+        )
+        st.markdown(f'<div class="tp-match-gaps">{badges}</div>', unsafe_allow_html=True)
+
+
 def _render_input_section(client: TechPulseClient) -> None:
     """Render the tabbed file-upload / plain-text resume input panel."""
     with st.container(border=True, key="tp_panel_resume"):
@@ -261,11 +399,9 @@ def _render_input_section(client: TechPulseClient) -> None:
                                 content=file_bytes,
                                 content_type=uploaded_file.type or "application/octet-stream",
                             )
-                            st.session_state[SESSION_RESULT_KEY] = payload
-                            st.session_state[SESSION_ERROR_KEY] = None
+                            _store_result(payload)
                         except TechPulseAPIError as exc:
-                            st.session_state[SESSION_RESULT_KEY] = None
-                            st.session_state[SESSION_ERROR_KEY] = exc.message
+                            _store_result(None, exc.message)
 
         with tab_text:
             pasted_text = st.text_area(
@@ -281,19 +417,14 @@ def _render_input_section(client: TechPulseClient) -> None:
                 type="primary",
             ):
                 if not pasted_text or not pasted_text.strip():
-                    st.session_state[SESSION_RESULT_KEY] = None
-                    st.session_state[SESSION_ERROR_KEY] = (
-                        "Please paste resume text before running skill extraction."
-                    )
+                    _store_result(None, "Please paste resume text before running skill extraction.")
                 else:
                     with st.spinner("Finding skills..."):
                         try:
                             payload = client.extract_resume_text_skills(pasted_text)
-                            st.session_state[SESSION_RESULT_KEY] = payload
-                            st.session_state[SESSION_ERROR_KEY] = None
+                            _store_result(payload)
                         except TechPulseAPIError as exc:
-                            st.session_state[SESSION_RESULT_KEY] = None
-                            st.session_state[SESSION_ERROR_KEY] = exc.message
+                            _store_result(None, exc.message)
 
         if st.session_state.get(SESSION_RESULT_KEY) is not None:
             st.button(
@@ -304,8 +435,8 @@ def _render_input_section(client: TechPulseClient) -> None:
             )
 
 
-def _render_results_section(result: Dict[str, Any]) -> None:
-    """Render extraction advisories, KPI summary, categorized skills, demand chart, and exports."""
+def _render_results_section(client: TechPulseClient, result: Dict[str, Any]) -> None:
+    """Render advisories, KPI summary, skills, matching jobs, demand chart, and exports."""
     for warning in result.get("warnings") or []:
         render_info_card("Advisory", str(warning), tone="warning")
 
@@ -383,6 +514,8 @@ def _render_results_section(result: Dict[str, Any]) -> None:
             tone="info",
         )
 
+    _render_job_matches(client, skills)
+
     # Market Demand Chart
     if active_sorted:
         fig = create_resume_skill_demand_chart(skills)
@@ -448,8 +581,8 @@ def render_resume_analyzer(client: TechPulseClient) -> None:
         eyebrow="Skill Analysis",
         title="Resume Skill Extractor",
         subtitle=(
-            "Upload a resume or paste its text to see which technical skills it mentions "
-            "and how many collected jobs ask for them."
+            "Upload a resume or paste its text to see its technical skills, the jobs that "
+            "fit them best, and the skills you are missing."
         ),
     )
 
@@ -462,12 +595,12 @@ def render_resume_analyzer(client: TechPulseClient) -> None:
         st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
         render_info_card("Unable to Extract Skills", str(error_msg), tone="danger")
     elif isinstance(result, dict):
-        _render_results_section(result)
+        _render_results_section(client, result)
     else:
         st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
         render_info_card(
             "Ready to Analyze",
             "Upload a PDF, DOCX, TXT, or Markdown resume above — or paste plain text — "
-            "to map your skills against TechPulse job market demand.",
+            "to find the jobs that fit your skills best.",
             tone="info",
         )
