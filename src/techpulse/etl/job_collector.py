@@ -99,7 +99,11 @@ def _parse_max_pages(raw_val: Optional[str], default: int = 50) -> int:
 # A safety limit, not a target: collection stops at the first empty page. The API had
 # 20 pages in December 2026.
 DEFAULT_MAX_PAGES = _parse_max_pages(os.getenv("ARBEITNOW_MAX_PAGES"))
-PAGE_DELAY_SECONDS = 1.0  # Be polite: the API is free and asks not to be abused
+# Be polite: the API is free and asks not to be abused. With a 1 second delay it
+# answered 429 (too many requests) after 17 pages in 35 seconds.
+PAGE_DELAY_SECONDS = 3.0
+RATE_LIMIT_DELAY_SECONDS = 60.0  # After a 429 without a usable Retry-After header
+MAX_RATE_LIMIT_DELAY_SECONDS = 300.0
 MAX_ATTEMPTS_PER_PAGE = 3
 RETRYABLE_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
 DEFAULT_RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
@@ -117,6 +121,15 @@ REQUIRED_FIELDS: List[str] = [
     "location",
     "created_at",
 ]
+
+
+def _rate_limit_delay(response: requests.Response) -> float:
+    """Return how long to wait after a 429, following Retry-After within limits."""
+    try:
+        requested = int(response.headers.get("Retry-After", ""))
+    except (TypeError, ValueError):
+        return RATE_LIMIT_DELAY_SECONDS
+    return min(max(float(requested), PAGE_DELAY_SECONDS), MAX_RATE_LIMIT_DELAY_SECONDS)
 
 
 class JobCollector:
@@ -229,16 +242,18 @@ class JobCollector:
     def _fetch_page_with_retry(self, page: int) -> List[Dict[str, Any]]:
         """Fetch one page, retrying temporary network and server errors with backoff."""
         for attempt in range(1, MAX_ATTEMPTS_PER_PAGE + 1):
+            delay = 2.0**attempt
             try:
                 return self.fetch_jobs(page=page)
             except requests.exceptions.HTTPError as exc:
                 status_code = getattr(exc.response, "status_code", None)
                 if status_code not in RETRYABLE_STATUS_CODES or attempt == MAX_ATTEMPTS_PER_PAGE:
                     raise
+                if status_code == 429:
+                    delay = _rate_limit_delay(exc.response)
             except (requests.exceptions.Timeout, requests.exceptions.ConnectionError):
                 if attempt == MAX_ATTEMPTS_PER_PAGE:
                     raise
-            delay = 2.0**attempt
             logger.warning("Retrying page %d in %.0fs (attempt %d failed).", page, delay, attempt)
             time.sleep(delay)
         raise RuntimeError("unreachable")
