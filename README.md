@@ -49,6 +49,7 @@ The Streamlit UI features a floating oval glass top navigation bar, dual Light /
    - Job detail inspection panel with full description, tags, job types, and validated original posting link.
 5. **Resume Skills** (`frontend/views/resume_analyzer.py`)
    - Extracts skills from a PDF, DOCX, TXT, or Markdown resume (up to 5 MB) or pasted text, with market demand for each skill.
+   - Shows the jobs that fit those skills best, which skills each job asks for that are missing, and the most common gaps.
    - Resumes are not stored after processing.
 
 ## Available API Endpoints
@@ -66,6 +67,7 @@ The Streamlit UI features a floating oval glass top navigation bar, dual Light /
 - `GET /analytics/skills-by-location` — Top demanded technical skills for a specific location.
 - `POST /resume/extract` — Extract skills from an uploaded resume file.
 - `POST /resume/extract-text` — Extract skills from pasted resume text.
+- `POST /resume/match-jobs` — Rank jobs by how many of the skills they ask for are in a given list.
 
 ## Local Setup
 
