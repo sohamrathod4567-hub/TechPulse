@@ -46,11 +46,12 @@ class TestMatchJobs(unittest.TestCase):
         app.dependency_overrides.clear()
         self.engine.dispose()
 
-    def _add_job(self, slug: str, skills: str, posted_days_ago: int = 0, seen_days_ago: int = 0):
+    def _add_job(self, slug: str, skills: str, posted_days_ago: int = 0, seen_days_ago: int = 0,
+                 location: str | None = "Berlin", remote: bool = False):
         with self.Session() as db:
             job = Job(
                 slug=slug, title=slug, company_name="Acme", description="secret text",
-                location="Berlin", remote=False, url="https://example.com", tags=[], job_types=[],
+                location=location, remote=remote, url="https://example.com", tags=[], job_types=[],
                 created_at=NOW - timedelta(days=posted_days_ago),
                 updated_at=NOW - timedelta(days=seen_days_ago),
             )
@@ -121,6 +122,30 @@ class TestMatchJobs(unittest.TestCase):
         data = self._match("Python", "SQL")
         self.assertEqual((data["compared_jobs"], data["skill_gaps"]), (SKILL_GAP_JOBS, []))
 
+    def test_filters_apply_to_jobs_total_and_gaps(self) -> None:
+        self._add_job("berlin", "Python Go")
+        self._add_job("munich", "Python Rust", location="Munich")
+        self._add_job("munich-remote", "Python Java", location="Munich", remote=True)
+        self._add_job("nowhere", "Python SQL", location=None, remote=True)
+        for filters, titles in (
+            ({"location": " BERL "}, {"berlin"}),
+            ({"location": "München"}, {"munich", "munich-remote"}),
+            ({"location": "Munich", "remote": True}, {"munich-remote"}),
+            ({"remote": True}, {"munich-remote", "nowhere"}),
+            ({"remote": False}, {"berlin", "munich"}),
+            ({"location": "  ", "remote": None}, {"berlin", "munich", "munich-remote", "nowhere"}),
+            ({"location": "%"}, set()),
+        ):
+            with self.subTest(filters=filters):
+                data = self._match("Python", **filters)
+                self.assertEqual({j["title"] for j in data["jobs"]}, titles)
+                self.assertEqual(data["total_matches"], len(titles))
+                self.assertEqual(len(data["skill_gaps"]), len(titles))
+
+    def test_job_list_also_understands_local_city_names(self) -> None:
+        self._add_job("munich", "Python", location="Munich")
+        self.assertEqual(self.client.get("/jobs", params={"location": "München"}).json()["total"], 1)
+
     def test_no_match_and_empty_database(self) -> None:
         empty = {"total_matches": 0, "jobs": [], "compared_jobs": 0, "skill_gaps": []}
         self.assertEqual(self._match("Python"), empty)
@@ -131,6 +156,7 @@ class TestMatchJobs(unittest.TestCase):
         for body in (
             {"skills": []}, {}, {"skills": ["a" * 101]}, {"skills": ["Python"] * 201},
             {"skills": ["Python"], "limit": 0}, {"skills": ["Python"], "limit": 51},
+            {"skills": ["Python"], "location": "x" * 101},
         ):
             with self.subTest(body=str(body)[:50]):
                 response = self.client.post("/resume/match-jobs", json=body)

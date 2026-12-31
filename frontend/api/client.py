@@ -362,9 +362,18 @@ class TechPulseClient:
             timeout=max(self.timeout, 15.0),
         )
 
-    def match_jobs(self, skills: List[str], limit: int = 10) -> Dict[str, Any]:
+    def match_jobs(
+        self,
+        skills: List[str],
+        limit: int = 10,
+        location: Optional[str] = None,
+        remote: Optional[bool] = None,
+    ) -> Dict[str, Any]:
         """Rank jobs by how many of the skills they ask for are in the given list."""
-        return self.post("/resume/match-jobs", json={"skills": skills, "limit": limit})
+        return self.post(
+            "/resume/match-jobs",
+            json={"skills": skills, "limit": limit, "location": location, "remote": remote},
+        )
 
 
 # Reusable singleton client instance

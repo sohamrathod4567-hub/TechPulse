@@ -13,7 +13,7 @@ from typing import Dict, List, Literal, Optional
 
 from fastapi import Depends, FastAPI, File, HTTPException, Path, Query, Request, UploadFile, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import ColumnElement, and_, case, func, select, text, true
+from sqlalchemy import ColumnElement, and_, case, func, or_, select, text, true
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, load_only
 
@@ -43,6 +43,7 @@ from techpulse.api.schemas import (
     TopTitlesResponse,
 )
 from techpulse.database.models import Job, JobSkill, Skill
+from techpulse.etl.location_normalizer import normalize_location
 from techpulse.etl.skill_extractor import extract_skills
 from techpulse.matching import (
     ALLOWED_EXTENSIONS,
@@ -87,6 +88,20 @@ def _recently_seen(db: Session) -> ColumnElement[bool]:
     if latest_seen is None:
         return true()
     return Job.updated_at >= latest_seen - timedelta(days=JOB_VISIBLE_DAYS)
+
+
+def _location_contains(value: str) -> ColumnElement[bool]:
+    """
+    Match part of a location name, ignoring case.
+
+    Stored names are normalized (Munich, not München), so also try the normalized
+    form of what was typed.
+    """
+    typed = value.strip()
+    names = {typed, normalize_location(typed) or typed}
+    return or_(
+        *(Job.location.ilike(f"%{_escape_like(name)}%", escape="\\") for name in sorted(names))
+    )
 
 
 @app.exception_handler(SQLAlchemyError)
@@ -183,8 +198,7 @@ def list_jobs(
         cleaned_company = _escape_like(company.strip())
         conditions.append(Job.company_name.ilike(f"%{cleaned_company}%", escape="\\"))
     if location is not None and location.strip():
-        cleaned_location = _escape_like(location.strip())
-        conditions.append(Job.location.ilike(f"%{cleaned_location}%", escape="\\"))
+        conditions.append(_location_contains(location))
     if remote is not None:
         conditions.append(Job.remote == remote)
 
@@ -974,9 +988,15 @@ def match_jobs(
     Rank recently seen jobs by how many of the skills they ask for were given.
 
     Takes skill names only, so no resume text is sent. Jobs without any detected skill
-    cannot be compared and are left out. Equal scores are ordered newest first.
+    cannot be compared and are left out. The filters apply to the matches, their total
+    and the skill gaps. Equal scores are ordered newest first.
     """
     given = {skill.strip() for skill in payload.skills}
+    conditions = [_recently_seen(db)]
+    if payload.location and payload.location.strip():
+        conditions.append(_location_contains(payload.location))
+    if payload.remote is not None:
+        conditions.append(Job.remote == payload.remote)
 
     matched_count = func.sum(case((Skill.name.in_(given), 1), else_=0))
     ranked = (
@@ -986,7 +1006,7 @@ def match_jobs(
         )
         .join(Skill, Skill.id == JobSkill.skill_id)
         .join(Job, Job.id == JobSkill.job_id)
-        .where(_recently_seen(db))
+        .where(*conditions)
         .group_by(JobSkill.job_id)
         .having(matched_count > 0)
         .subquery()
