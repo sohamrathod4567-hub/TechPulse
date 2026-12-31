@@ -13,7 +13,7 @@ import html
 import io
 import json
 import logging
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -45,7 +45,13 @@ from frontend.styles.theme import (
     get_theme_tokens,
 )
 
-from frontend.views.job_explorer import format_posting_date, is_valid_http_url
+from frontend.views.job_explorer import (
+    REMOTE_FILTER_OPTIONS,
+    format_posting_date,
+    is_valid_http_url,
+    map_remote_filter,
+    normalize_filter_text,
+)
 
 logger = logging.getLogger("techpulse.frontend.views.resume_analyzer")
 
@@ -55,6 +61,8 @@ ALLOWED_UPLOAD_TYPES = ["pdf", "docx", "txt", "md"]
 SESSION_RESULT_KEY = "resume_extraction_result"
 SESSION_ERROR_KEY = "resume_extraction_error"
 SESSION_MATCH_LIMIT_KEY = "resume_match_limit"
+MATCH_LOCATION_KEY = "resume_match_location"
+MATCH_REMOTE_KEY = "resume_match_remote"
 
 MATCH_PAGE_SIZE = 10
 MAX_MATCHES = 50  # The API's own limit
@@ -63,10 +71,14 @@ MAX_SKILL_BADGES = 6
 
 @st.cache_data(ttl=300, show_spinner=False)
 def fetch_job_matches(
-    _client: TechPulseClient, skills: Tuple[str, ...], limit: int
+    _client: TechPulseClient,
+    skills: Tuple[str, ...],
+    limit: int,
+    location: Optional[str] = None,
+    remote: Optional[bool] = None,
 ) -> Dict[str, Any]:
     """Retrieve jobs ranked by skill match with 5-minute caching. Sends skill names only."""
-    return _client.match_jobs(list(skills), limit=limit)
+    return _client.match_jobs(list(skills), limit=limit, location=location, remote=remote)
 
 
 def _store_result(result: Any, error: Any = None) -> None:
@@ -74,6 +86,18 @@ def _store_result(result: Any, error: Any = None) -> None:
     st.session_state[SESSION_RESULT_KEY] = result
     st.session_state[SESSION_ERROR_KEY] = error
     st.session_state[SESSION_MATCH_LIMIT_KEY] = MATCH_PAGE_SIZE
+
+
+def _reset_match_limit() -> None:
+    """Start again from the best matches after a filter changes."""
+    st.session_state[SESSION_MATCH_LIMIT_KEY] = MATCH_PAGE_SIZE
+
+
+def _clear_match_filters() -> None:
+    """Show matches from every location, remote or not."""
+    st.session_state[MATCH_LOCATION_KEY] = ""
+    st.session_state[MATCH_REMOTE_KEY] = REMOTE_FILTER_OPTIONS[0]
+    _reset_match_limit()
 
 
 def _show_more_matches() -> None:
@@ -290,6 +314,37 @@ def build_match_card_html(job: Dict[str, Any]) -> str:
     )
 
 
+def _render_match_filters() -> Tuple[Optional[str], Optional[bool]]:
+    """Render the location and remote filters. Returns the values to send to the API."""
+    col_location, col_remote, col_clear = st.columns([2, 1.5, 1.2])
+    with col_location:
+        location = st.text_input(
+            "Location",
+            placeholder="e.g. Berlin, London",
+            key=MATCH_LOCATION_KEY,
+            on_change=_reset_match_limit,
+        )
+    with col_remote:
+        remote = st.selectbox(
+            "Remote Work",
+            options=REMOTE_FILTER_OPTIONS,
+            key=MATCH_REMOTE_KEY,
+            on_change=_reset_match_limit,
+        )
+    # The API accepts up to 100 characters; max_chars would add a visible counter.
+    filters = (normalize_filter_text(location[:100]), map_remote_filter(remote))
+    with col_clear:
+        st.markdown("<div class='tp-col-spacer' style='height: 28px;'></div>", unsafe_allow_html=True)
+        st.button(
+            "Clear Filters",
+            key="resume_clear_match_filters_btn",
+            width="stretch",
+            disabled=filters == (None, None),
+            on_click=_clear_match_filters,
+        )
+    return filters
+
+
 def _render_job_matches(client: TechPulseClient, skills: List[Dict[str, Any]]) -> None:
     """Render the jobs that fit the detected skills best and the skills they most often miss."""
     names = tuple(sorted(_safe_text(item.get("skill"), "") for item in skills if item.get("skill")))
@@ -297,35 +352,35 @@ def _render_job_matches(client: TechPulseClient, skills: List[Dict[str, Any]]) -
         return
 
     limit = st.session_state.get(SESSION_MATCH_LIMIT_KEY, MATCH_PAGE_SIZE)
-    title = "Jobs That Fit Your Skills"
+    render_section_header(
+        "Jobs That Fit Your Skills",
+        subtitle="Only skills TechPulse tracks are compared, so read the full posting too.",
+        with_rule=True,
+    )
+    location, remote = _render_match_filters()
+    filtered = location is not None or remote is not None
     try:
         with st.spinner("Finding matching jobs..."):
-            data = fetch_job_matches(client, names, limit)
+            data = fetch_job_matches(client, names, limit, location, remote)
     except TechPulseAPIError as exc:
         logger.warning("Error fetching job matches: %s", exc)
-        render_section_header(title, with_rule=True)
         render_info_card("Job Matches Unavailable", exc.message, tone="danger")
         return
 
     jobs = list(data.get("jobs") or [])
     total = _safe_int(data.get("total_matches"), 0)
     if not jobs:
-        render_section_header(title, with_rule=True)
         render_info_card(
             "No Matching Jobs",
-            "None of the collected jobs ask for the skills found in this resume.",
+            "No jobs with these filters ask for your skills. Try another location or clear the filters."
+            if filtered
+            else "None of the collected jobs ask for the skills found in this resume.",
             tone="info",
         )
         return
 
-    render_section_header(
-        title,
-        subtitle=(
-            f"Best {len(jobs):,} of {total:,} jobs that ask for at least one of your skills. "
-            "Only skills TechPulse tracks are compared, so read the full posting too."
-        ),
-        with_rule=True,
-    )
+    scope = "jobs with these filters" if filtered else "jobs"
+    st.caption(f"Best {len(jobs):,} of {total:,} {scope} that ask for at least one of your skills")
     st.markdown(
         f'<div class="tp-match-grid">{"".join(build_match_card_html(job) for job in jobs)}</div>',
         unsafe_allow_html=True,

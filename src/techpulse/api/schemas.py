@@ -397,6 +397,10 @@ class JobMatchRequest(BaseModel):
         description="Canonical skill names, as returned by the resume extraction endpoints",
     )
     limit: int = Field(10, ge=1, le=50, description="Maximum number of jobs to return (1-50)")
+    location: Optional[str] = Field(
+        None, max_length=100, description="Case-insensitive partial match on job location"
+    )
+    remote: Optional[bool] = Field(None, description="Filter by remote job status (true/false)")
 
 
 class JobMatch(BaseModel):
@@ -424,7 +428,7 @@ class SkillGap(BaseModel):
 class JobMatchResponse(BaseModel):
     """Response schema for jobs ranked against a set of skills."""
 
-    total_matches: int = Field(..., ge=0, description="Jobs asking for at least one given skill")
+    total_matches: int = Field(..., ge=0, description="Jobs that pass the filters and ask for at least one given skill")
     jobs: List[JobMatch] = Field(..., description="Best matching jobs, best first")
     compared_jobs: int = Field(..., ge=0, description="Number of best matches used for skill_gaps")
     skill_gaps: List[SkillGap] = Field(

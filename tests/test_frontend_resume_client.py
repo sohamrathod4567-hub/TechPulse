@@ -138,12 +138,14 @@ class TestTechPulseClientResumeMethods(unittest.TestCase):
                 timeout=15.0,
             )
 
-    def test_match_jobs_sends_only_skill_names(self):
-        """Verify match_jobs posts skill names and the limit, and nothing else."""
+    def test_match_jobs_sends_skill_names_and_filters(self):
+        """Verify match_jobs posts skill names, the limit and the filters, and nothing else."""
         with patch.object(self.client, "post", return_value={"jobs": []}) as mock_post:
-            self.assertEqual(self.client.match_jobs(["Python"], limit=20), {"jobs": []})
+            result = self.client.match_jobs(["Python"], limit=20, location="Berlin", remote=True)
+            self.assertEqual(result, {"jobs": []})
             mock_post.assert_called_once_with(
-                "/resume/match-jobs", json={"skills": ["Python"], "limit": 20}
+                "/resume/match-jobs",
+                json={"skills": ["Python"], "limit": 20, "location": "Berlin", "remote": True},
             )
 
 
