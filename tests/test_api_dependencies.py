@@ -15,6 +15,7 @@ if str(SRC_DIR) not in sys.path:
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+
 from techpulse.api.dependencies import SessionLocal, get_db
 from techpulse.database.connection import get_engine
 
@@ -76,6 +77,7 @@ class TestApiDependencies(unittest.TestCase):
     def test_lazy_initialization_does_not_call_get_engine_on_import(self):
         """Verify reloading dependencies.py does not eagerly call get_engine()."""
         import importlib
+
         import techpulse.api.dependencies as deps_mod
 
         try:

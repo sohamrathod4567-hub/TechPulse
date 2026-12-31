@@ -15,6 +15,8 @@
 >
 > On 30 December, resumes are matched to jobs (13), with a simpler score than the one described below.
 >
+> On 31 December: Ruff and a dependency check run in CI, all packages are pinned, resume uploads have limits on PDF pages, unpacked DOCX size and text length, and the database is backed up after each daily run.
+>
 > **Still open:** the rest of priority 3, and priority 4. The rest of this report describes the app before these fixes.
 
 ## Summary

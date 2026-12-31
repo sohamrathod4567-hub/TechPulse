@@ -19,12 +19,12 @@ from techpulse.database.connection import (
     load_database_config,
     test_connection,
 )
+from techpulse.database.init_db import (
+    create_tables,
+)
 from techpulse.database.models import (
     Base,
     Job,
-)
-from techpulse.database.init_db import (
-    create_tables,
 )
 
 __all__ = [

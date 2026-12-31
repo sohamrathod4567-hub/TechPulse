@@ -29,7 +29,6 @@ from frontend.api.client import (
     TechPulseClient,
 )
 from frontend.components.ui import (
-    render_filter_panel,
     render_page_header,
     render_section_header,
     render_status_badge,

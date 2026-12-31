@@ -37,7 +37,6 @@ from frontend.components.ui import (
     render_status_badge,
 )
 from frontend.styles.theme import ACCENT_PRIMARY, ACCENT_SECONDARY, SUCCESS
-
 from frontend.views.job_explorer import open_jobs_for_skill
 
 logger = logging.getLogger("techpulse.frontend.views.skills_intelligence")

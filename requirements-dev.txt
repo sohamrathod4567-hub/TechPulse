@@ -1,0 +1,3 @@
+# Tools for checking the code, used by CI. The app does not need them.
+pip-audit==2.10.1
+ruff==0.17.8

@@ -19,7 +19,6 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from sqlalchemy import (
-    ForeignKey,
     Integer,
     String,
     UniqueConstraint,
@@ -29,7 +28,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import DeclarativeBase, Session
+from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateTable
 
 from techpulse.database.models import Base, Job, JobSkill, Skill

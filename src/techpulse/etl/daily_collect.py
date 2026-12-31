@@ -6,6 +6,7 @@ Set up or remove the schedule with scripts/schedule_daily_collect.ps1.
 - Output goes to data/logs/daily_collect.log, because nobody is watching a console.
 - CSV files go to data/daily/ and are deleted after KEEP_DAYS. Files in data/raw and
   data/processed come from manual runs and are never touched.
+- After a successful run the database is backed up to data/backups/.
 - A failed run is retried, in case the network or PostgreSQL is not up yet.
 """
 
@@ -68,6 +69,18 @@ def run_daily(attempts: int = MAX_ATTEMPTS, delay: float = RETRY_DELAY_SECONDS) 
     return False
 
 
+def run_backup() -> bool:
+    """Back up the database. A failure is logged, because the collected jobs are already saved."""
+    from techpulse.database.backup import create_backup
+
+    try:
+        create_backup()
+        return True
+    except Exception:
+        logger.exception("DAILY BACKUP FAILED. The collected jobs are saved.")
+        return False
+
+
 def main() -> int:
     """Run once with all output in the log file. Returns the process exit code."""
     LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -85,7 +98,8 @@ def main() -> int:
                 force=True,
             )
             try:
-                succeeded = run_daily()
+                # A failed backup also gives exit code 1, so Task Scheduler shows it.
+                succeeded = run_daily() and run_backup()
                 logger.info("Removed %d old CSV file(s).", prune_old_files())
                 return 0 if succeeded else 1
             finally:

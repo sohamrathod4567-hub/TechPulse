@@ -15,7 +15,7 @@ if str(SRC_DIR) not in sys.path:
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from techpulse.api.dependencies import get_db

@@ -6,7 +6,7 @@ import sys
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 # Ensure src is in sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -19,7 +19,6 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from techpulse.database.connection import get_engine
-from techpulse.database.models import Job
 from techpulse.etl.db_loader import (
     DatabaseLoader,
     parse_datetime_field,

@@ -29,7 +29,6 @@ from typing import Any, Dict, List, Optional, Tuple
 import pandas as pd
 from sqlalchemy import Connection, Engine, func, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.exc import SQLAlchemyError
 
 # ---------------------------------------------------------------------------
 # Path & Environment Setup

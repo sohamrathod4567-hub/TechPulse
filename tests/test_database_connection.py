@@ -42,6 +42,7 @@ class TestDatabaseConnection(unittest.TestCase):
     def test_get_engine_sets_pool_pre_ping_true(self):
         """Verify get_engine defaults pool_pre_ping=True on create_engine."""
         from unittest.mock import MagicMock, patch
+
         from sqlalchemy import URL
 
         fake_url = URL.create(

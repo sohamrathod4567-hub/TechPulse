@@ -24,9 +24,6 @@ import plotly.graph_objects as go
 
 from frontend.components.charts import (
     CHART_BG_COLOR,
-    MUTED_TEXT_COLOR,
-    PRIMARY_BLUE,
-    TEXT_COLOR,
     create_category_coverage_chart,
     create_empty_chart,
     create_location_comparison_chart,

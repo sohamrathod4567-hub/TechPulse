@@ -16,12 +16,12 @@ import pandas as pd
 
 from techpulse.etl.data_cleaner import (
     DataCleaner,
-    remove_duplicates,
-    remove_content_duplicates,
-    filter_non_tech_jobs,
-    handle_missing_values,
     clean_html_text,
     convert_dates,
+    filter_non_tech_jobs,
+    handle_missing_values,
+    remove_content_duplicates,
+    remove_duplicates,
     standardize_text,
     validate_data,
 )
@@ -106,6 +106,7 @@ class TestDataCleaner(unittest.TestCase):
     def test_save_processed_data_avoids_same_second_collisions(self):
         import tempfile
         from unittest.mock import patch
+
         from techpulse.etl.data_cleaner import save_processed_data
 
         df = pd.DataFrame({"slug": ["a"], "title": ["Dev"], "company_name": ["Corp"]})
