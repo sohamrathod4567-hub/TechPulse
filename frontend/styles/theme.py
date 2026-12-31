@@ -1209,6 +1209,7 @@ def get_static_css() -> str:
 
             /* Inputs, Selectboxes & Popovers (React Aria + BaseWeb) */
             div[data-testid="stTextInput"] label,
+            div[data-testid="stMultiSelect"] label,
             div[data-testid="stSelectbox"] label {{
                 font-size: 0.74rem !important;
                 font-weight: 600 !important;
@@ -1219,6 +1220,7 @@ def get_static_css() -> str:
             }}
             div[data-testid="stTextInputRootElement"],
             div[data-testid="stSelectbox"] [role="group"],
+            div[data-testid="stMultiSelect"] div[role="group"],
             div[data-baseweb="select"] > div {{
                 background-color: var(--tp-bg-card) !important;
                 border-color: var(--tp-border-default) !important;
@@ -1226,11 +1228,13 @@ def get_static_css() -> str:
                 transition: background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.2s ease !important;
             }}
             div[data-testid="stTextInputRootElement"]:focus-within,
+            div[data-testid="stMultiSelect"] div[role="group"]:focus-within,
             div[data-testid="stSelectbox"] [role="group"]:focus-within {{
                 border-color: var(--tp-ink-black) !important;
                 box-shadow: 0 0 0 2px var(--tp-focus-ring) !important;
             }}
             div[data-testid="stTextInput"] input,
+            div[data-testid="stMultiSelect"] input,
             div[data-testid="stSelectbox"] input {{
                 background-color: transparent !important;
                 border: none !important;
@@ -1239,8 +1243,31 @@ def get_static_css() -> str:
                 transition: color 0.3s ease !important;
             }}
             div[data-testid="stTextInput"] input::placeholder,
+            div[data-testid="stMultiSelect"] input::placeholder,
             div[data-testid="stSelectbox"] input::placeholder {{
                 color: var(--tp-text-muted) !important;
+            }}
+            div[data-testid="stMultiSelect"] [data-tag] {{
+                background-color: var(--tp-accent-primary-soft) !important;
+                border: 1px solid var(--tp-accent-primary-border) !important;
+                border-radius: 999px !important;
+                color: var(--tp-accent-primary-dark) !important;
+            }}
+            div[data-testid="stMultiSelect"] [data-tag] * {{
+                color: var(--tp-accent-primary-dark) !important;
+            }}
+            div[data-testid="stMultiSelect"] div[role="group"] > button {{
+                color: var(--tp-text-secondary) !important;
+            }}
+            div[data-testid="stMultiSelect"] [data-tag] button {{
+                min-width: 24px !important;
+                min-height: 24px !important;
+            }}
+            [role="listbox"] * {{
+                color: var(--tp-text-primary) !important;
+            }}
+            div[class*="st-key-si_top_skills_chart"] .nsewdrag {{
+                cursor: pointer !important;
             }}
             div[data-testid="stSelectbox"] span,
             div[data-testid="stSelectbox"] svg,
@@ -2026,6 +2053,7 @@ def get_static_css() -> str:
                 div[class*="st-key-btn_view_job_"] button,
                 div[data-testid="stTextInputRootElement"],
                 div[data-testid="stSelectbox"] [role="group"],
+                div[data-testid="stMultiSelect"] div[role="group"],
                 div[data-testid="stTabs"] [role="tab"],
                 div[class*="st-key-_theme_toggle_switch"] label {{
                     min-height: 44px !important;

@@ -146,6 +146,25 @@ class TestMatchJobs(unittest.TestCase):
         self._add_job("munich", "Python", location="Munich")
         self.assertEqual(self.client.get("/jobs", params={"location": "München"}).json()["total"], 1)
 
+    def test_job_list_filters_by_every_given_skill(self) -> None:
+        self._add_job("both", "Python SQL Go")
+        self._add_job("python", "Python")
+        self._add_job("gone", "Python SQL", seen_days_ago=31)
+        self._add_job("none", "")
+        for skills, titles in (
+            (["Python"], {"both", "python"}),
+            (["python", " SQL ", "SQL"], {"both"}),
+            (["Python", "Rust"], set()),
+            (["Pyth"], set()),
+            ([""], {"both", "python", "none"}),
+        ):
+            with self.subTest(skills=skills):
+                data = self.client.get("/jobs", params={"skill": skills}).json()
+                self.assertEqual({j["title"] for j in data["jobs"]}, titles)
+                self.assertEqual(data["total"], len(titles))
+        self.assertEqual(self.client.get("/jobs?skill=" + "x" * 101).status_code, 422)
+        self.assertEqual(self.client.get("/jobs", params={"skill": ["a"] * 21}).status_code, 422)
+
     def test_no_match_and_empty_database(self) -> None:
         empty = {"total_matches": 0, "jobs": [], "compared_jobs": 0, "skill_gaps": []}
         self.assertEqual(self._match("Python"), empty)

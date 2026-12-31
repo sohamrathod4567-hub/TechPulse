@@ -213,6 +213,7 @@ class TestTechPulseClient(unittest.TestCase):
                     "company": None,
                     "location": None,
                     "remote": None,
+                    "skill": None,
                 },
             )
 

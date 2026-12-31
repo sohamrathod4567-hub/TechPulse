@@ -9,7 +9,7 @@ and resource endpoints.
 import logging
 from datetime import timedelta
 from pathlib import Path as FilePath
-from typing import Dict, List, Literal, Optional
+from typing import Annotated, Dict, List, Literal, Optional
 
 from fastapi import Depends, FastAPI, File, HTTPException, Path, Query, Request, UploadFile, status
 from fastapi.responses import JSONResponse
@@ -175,6 +175,11 @@ def list_jobs(
         default=None,
         description="Filter by remote job status (true/false)",
     ),
+    skill: List[Annotated[str, Query(max_length=100)]] = Query(
+        default=[],
+        max_length=20,
+        description="Skill the job asks for. Repeat it to require several skills at once",
+    ),
     db: Session = Depends(get_db),
 ) -> JobListResponse:
     """
@@ -183,9 +188,10 @@ def list_jobs(
     Features:
         - Hides jobs that have not been seen for JOB_VISIBLE_DAYS.
         - Retrieves the total count of matching jobs directly in PostgreSQL.
-        - Applies optional filters (title, company, location, remote) at the database level using SQL AND conjunction.
+        - Applies optional filters (title, company, location, remote, skills) at the database level using SQL AND conjunction.
         - Case-insensitive partial matching for textual fields (title, company_name, location).
         - Exact boolean matching for remote status.
+        - Jobs must ask for every given skill (case-insensitive full name).
         - Applies pagination (OFFSET and LIMIT) directly in SQL for optimal performance.
         - Orders listings by publication date, newest first, with ID as tie-breaker.
     """
@@ -201,6 +207,14 @@ def list_jobs(
         conditions.append(_location_contains(location))
     if remote is not None:
         conditions.append(Job.remote == remote)
+    for name in {value.strip().lower() for value in skill if value.strip()}:
+        conditions.append(
+            Job.id.in_(
+                select(JobSkill.job_id)
+                .join(Skill, Skill.id == JobSkill.skill_id)
+                .where(func.lower(Skill.name) == name)
+            )
+        )
 
     # Base query for counting matching records
     count_stmt = select(func.count(Job.id)).where(*conditions)

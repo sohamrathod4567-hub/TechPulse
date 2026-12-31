@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 import requests
 
@@ -318,6 +318,7 @@ class TechPulseClient:
         company: Optional[str] = None,
         location: Optional[str] = None,
         remote: Optional[bool] = None,
+        skills: Optional[Sequence[str]] = None,
     ) -> Dict[str, Any]:
         """Retrieve paginated and optionally filtered job listings."""
         effective_offset = offset if offset is not None else skip
@@ -330,6 +331,7 @@ class TechPulseClient:
                 "company": company,
                 "location": location,
                 "remote": remote,
+                "skill": list(skills) if skills else None,
             },
         )
 

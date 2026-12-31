@@ -44,7 +44,8 @@ The Streamlit UI features a floating oval glass top navigation bar, dual Light /
    - Side-by-side Location Comparison highlighting shared skills, exclusive skills, and grouped demand charts.
 4. **Job Explorer** (`frontend/views/job_explorer.py`)
    - Split-Pane Master–Detail layout for browsing listings alongside full job details.
-   - Server-side search and filtering by Job Title, Company, Location, and Remote Work status (`All`, `Remote`, `Non-remote`).
+   - Server-side search and filtering by Job Title, Company, Location, Remote Work status (`All`, `Remote`, `Non-remote`), and Skills (jobs must ask for all chosen skills).
+   - Clicking a bar in the top skills chart on Skills Intelligence opens the jobs that ask for that skill.
    - Server-side pagination (20 listings per page) with **Previous** / **Next** controls.
    - Job detail inspection panel with full description, tags, job types, and validated original posting link.
 5. **Resume Skills** (`frontend/views/resume_analyzer.py`)
@@ -55,7 +56,7 @@ The Streamlit UI features a floating oval glass top navigation bar, dual Light /
 ## Available API Endpoints
 
 - `GET /health` — Backend service health check verifying PostgreSQL connectivity (`200` healthy / `503` unavailable).
-- `GET /jobs` — Paginated and filtered job listings (`limit`, `offset`, `title`, `company`, `location`, `remote`).
+- `GET /jobs` — Paginated and filtered job listings (`limit`, `offset`, `title`, `company`, `location`, `remote`, and `skill`, which can be repeated).
 - `GET /jobs/{job_id}` — Detailed record for a single job listing.
 - `GET /analytics/overview` — Aggregate job, company, location, and remote counts.
 - `GET /analytics/top-titles` — Most frequent job titles.

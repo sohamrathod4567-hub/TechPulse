@@ -469,7 +469,7 @@ def create_top_skills_chart(
         paper_bgcolor=CHART_BG_COLOR,
         plot_bgcolor=PLOT_BG_COLOR,
         dragmode=False,
-        clickmode="none",
+        clickmode="event+select",
         height=430,
         bargap=0.34,
         font=dict(color=t["TEXT_PRIMARY"], family=FONT_FAMILY),
