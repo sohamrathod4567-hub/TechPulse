@@ -45,7 +45,7 @@ The Streamlit UI features a floating oval glass top navigation bar, dual Light /
 4. **Job Explorer** (`frontend/views/job_explorer.py`)
    - Split-Pane Master–Detail layout for browsing listings alongside full job details.
    - Server-side search and filtering by Job Title, Company, Location, Remote Work status (`All`, `Remote`, `Non-remote`), and Skills (jobs must ask for all chosen skills).
-   - Clicking a bar in the top skills chart on Skills Intelligence opens the jobs that ask for that skill.
+   - Clicking a bar for a skill, company, job title, or location on the other pages opens the matching jobs here. Title, company, and location match part of a name, so the list can be longer than the bar's count.
    - Server-side pagination (20 listings per page) with **Previous** / **Next** controls.
    - Job detail inspection panel with full description, tags, job types, and validated original posting link.
 5. **Resume Skills** (`frontend/views/resume_analyzer.py`)

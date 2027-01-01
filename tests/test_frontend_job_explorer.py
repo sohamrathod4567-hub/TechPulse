@@ -54,7 +54,7 @@ from frontend.views.job_explorer import (
     is_valid_http_url,
     map_remote_filter,
     normalize_filter_text,
-    open_jobs_for_skill,
+    open_jobs,
     render_job_details_panel,
     render_job_explorer,
     render_job_preview_pane,
@@ -384,11 +384,43 @@ class TestFrontendJobExplorer(unittest.TestCase):
             self.assertEqual([c.kwargs["is_selected"] for c in mock_card.call_args_list], expected)
             self.assertEqual(mock_button.called, selected is not None)
 
+    def test_open_jobs_sets_only_the_given_filters(self):
+        """Each chart sets its own filters; anything left from before is dropped."""
+        for given, key, value in (
+            ({"title": "Data Engineer"}, "je_filter_title", "Data Engineer"),
+            ({"company": "AT&T <b>"}, "je_filter_company", "AT&T <b>"),
+            ({"location": "Berlin"}, "je_filter_location", "Berlin"),
+            ({"skill": "SQL"}, "je_filter_skills", ["SQL"]),
+        ):
+            state = {
+                "je_filter_title": "old",
+                "je_filter_company": "old",
+                "je_filter_location": "old",
+                "je_filter_remote": "Remote",
+                "je_filter_skills": ["old"],
+                "je_current_page": 7,
+            }
+            with self.subTest(given=given), patch(
+                "frontend.views.job_explorer.st.session_state", state
+            ):
+                open_jobs(**given)
+                empty = {
+                    "je_filter_title": "",
+                    "je_filter_company": "",
+                    "je_filter_location": "",
+                    "je_filter_remote": "All",
+                    "je_filter_skills": [],
+                    "je_current_page": 1,
+                }
+                expected = {**empty, key: value}
+                self.assertEqual({name: state[name] for name in empty}, expected)
+                self.assertEqual(state["active_page"], "Job Explorer")
+
     def test_open_jobs_for_skill_clears_other_filters(self):
         """Opening a skill's jobs must show all of them, so old filters are dropped."""
         fake_state = {"je_filter_title": "Lead", "active_page": "Skills Intelligence"}
         with patch("frontend.views.job_explorer.st.session_state", fake_state):
-            open_jobs_for_skill("Python")
+            open_jobs(skill="Python")
         self.assertEqual(fake_state["je_filter_skills"], ["Python"])
         self.assertEqual(fake_state["je_filter_title"], "")
         self.assertEqual(fake_state["active_page"], "Job Explorer")

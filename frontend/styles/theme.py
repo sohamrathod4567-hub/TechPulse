@@ -1266,7 +1266,8 @@ def get_static_css() -> str:
             [role="listbox"] * {{
                 color: var(--tp-text-primary) !important;
             }}
-            div[class*="st-key-si_top_skills_chart"] .nsewdrag {{
+            div[class*="st-key-si_top_skills_chart"] .nsewdrag,
+            div[class*="_link_chart"] .nsewdrag {{
                 cursor: pointer !important;
             }}
             div[data-testid="stSelectbox"] span,

@@ -17,6 +17,8 @@
 >
 > On 31 December: Ruff and a dependency check run in CI, all packages are pinned, resume uploads have limits on PDF pages, unpacked DOCX size and text length, and the database is backed up after each daily run.
 >
+> On 1 January 2027: company, job title, location and skill bars open the matching jobs (15, except filters in the URL).
+>
 > **Still open:** the rest of priority 3, and priority 4. The rest of this report describes the app before these fixes.
 
 ## Summary

@@ -96,6 +96,7 @@ Configuration comes from `.env` (see `.env.example`). Never print or commit it.
 - Backups named `techpulse_auto_*` are pruned to the newest 14. Name a backup you want to keep differently.
 - Uploads over 1 MB are spooled to a temporary file by Starlette, so do not claim resumes never touch disk.
 - `maxUploadSize` in `.streamlit/config.toml` must match `MAX_RESUME_BYTES`.
+- To make a chart open Job Explorer: set `clickmode="event+select"`, put the full name first in `customdata`, pass `on_click` and a key containing `_link_chart` to `render_chart_card`, and call `open_jobs()` in the callback.
 - View fetchers cache for 5 minutes with `st.cache_data`. "Refresh Data" clears that cache; it does not run the ETL.
 - `theme.py` relies on Streamlit's internal `data-testid` attributes. Check the UI visually after upgrading Streamlit.
 - `.stitch/DESIGN.md` and `docs/dashboard_ui_ux_audit.md` describe earlier versions of the UI. Trust `theme.py`.

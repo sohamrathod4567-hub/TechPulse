@@ -28,6 +28,7 @@ from frontend.components.charts import (
     create_top_skills_chart,
 )
 from frontend.components.ui import (
+    get_clicked_bar,
     render_chart_card,
     render_data_table,
     render_filter_panel,
@@ -37,7 +38,7 @@ from frontend.components.ui import (
     render_status_badge,
 )
 from frontend.styles.theme import ACCENT_PRIMARY, ACCENT_SECONDARY, SUCCESS
-from frontend.views.job_explorer import open_jobs_for_skill
+from frontend.views.job_explorer import open_jobs
 
 logger = logging.getLogger("techpulse.frontend.views.skills_intelligence")
 
@@ -91,11 +92,9 @@ def compute_total_associations(
 
 def _open_clicked_skill() -> None:
     """Chart callback: show the jobs behind the clicked skill bar."""
-    event = st.session_state.get(TOP_SKILLS_CHART_KEY) or {}
-    points = (event.get("selection") or {}).get("points") or []
-    details = points[0].get("customdata") if points else None
-    if details:
-        open_jobs_for_skill(str(details[0]))
+    skill = get_clicked_bar(TOP_SKILLS_CHART_KEY)
+    if skill:
+        open_jobs(skill=skill)
 
 
 def prepare_skills_table_rows(

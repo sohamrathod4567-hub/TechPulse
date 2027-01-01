@@ -30,6 +30,7 @@ from frontend.components.charts import (
     create_top_titles_chart,
 )
 from frontend.components.ui import (
+    get_clicked_bar,
     render_chart_card,
     render_info_card,
     render_kpi_card,
@@ -37,8 +38,13 @@ from frontend.components.ui import (
     render_section_header,
 )
 from frontend.styles.theme import ACCENT_PRIMARY, ACCENT_SECONDARY, SUCCESS
+from frontend.views.job_explorer import open_jobs
 
 logger = logging.getLogger("techpulse.frontend.views.market_overview")
+
+# theme.py shows a pointer cursor on charts whose key contains "_link_chart".
+COMPANIES_CHART_KEY = "mo_companies_link_chart"
+TITLES_CHART_KEY = "mo_titles_link_chart"
 
 
 # ---------------------------------------------------------------------------
@@ -98,6 +104,20 @@ def render_header() -> None:
     ):
         clear_market_overview_cache()
         st.rerun()
+
+
+def _open_clicked_company() -> None:
+    """Chart callback: show the jobs behind the clicked company bar."""
+    company = get_clicked_bar(COMPANIES_CHART_KEY)
+    if company:
+        open_jobs(company=company)
+
+
+def _open_clicked_title() -> None:
+    """Chart callback: show the jobs whose title contains the clicked one."""
+    title = get_clicked_bar(TITLES_CHART_KEY)
+    if title:
+        open_jobs(title=title)
 
 
 def format_last_updated(raw_date: Any) -> Optional[str]:
@@ -358,7 +378,9 @@ def render_market_overview(client: TechPulseClient) -> None:
             render_chart_card(
                 fig_companies,
                 title="Top Hiring Companies",
-                subtitle="Leading organizations ranked by technical job postings.",
+                subtitle="Ranked by technical job postings. Click a bar to see those jobs.",
+                on_click=_open_clicked_company if companies_list else None,
+                key=COMPANIES_CHART_KEY,
             )
 
     with col_remote:
@@ -396,7 +418,12 @@ def render_market_overview(client: TechPulseClient) -> None:
             render_chart_card(
                 fig_titles,
                 title="Top Hiring Job Titles",
-                subtitle="Most frequently listed job titles ranked by number of postings.",
+                subtitle=(
+                    "Most common exact titles. "
+                    "Click a bar to see every job with those words in its title."
+                ),
+                on_click=_open_clicked_title if titles_list else None,
+                key=TITLES_CHART_KEY,
             )
 
     with col_summary:
