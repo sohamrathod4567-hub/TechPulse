@@ -7,6 +7,7 @@ from __future__ import annotations
 import io
 import sys
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -18,7 +19,10 @@ if str(SRC_DIR) not in sys.path:
 import docx
 
 from techpulse.matching.resume_parser import (
+    MAX_DOCX_UNPACKED_BYTES,
+    MAX_PDF_PAGES,
     MAX_RESUME_BYTES,
+    MAX_RESUME_CHARS,
     CorruptedDocumentError,
     EmptyDocumentError,
     FileTooLargeError,
@@ -147,6 +151,35 @@ class TestResumeParser(unittest.TestCase):
 
         with self.assertRaises(EmptyDocumentError):
             extract_text_from_bytes("whitespace.txt", b"   \r\n\t  ")
+
+    def test_docx_that_unpacks_too_large_is_rejected_before_parsing(self):
+        buf = io.BytesIO(_build_docx_bytes())
+        with zipfile.ZipFile(buf, "a", zipfile.ZIP_DEFLATED) as archive:
+            with archive.open("word/media/filler.bin", "w") as entry:
+                for _ in range(MAX_DOCX_UNPACKED_BYTES // (1024 * 1024) + 1):
+                    entry.write(bytes(1024 * 1024))
+        self.assertLess(len(buf.getvalue()), MAX_RESUME_BYTES)
+        with patch("techpulse.matching.resume_parser.docx.Document") as document:
+            with self.assertRaises(FileTooLargeError):
+                extract_text_from_bytes("bomb.docx", buf.getvalue())
+        document.assert_not_called()
+
+    def test_pdf_page_and_text_limits(self):
+        page = MagicMock()
+        page.extract_text.return_value = "a" * (MAX_RESUME_CHARS // 2 + 1)
+        for pages, reads in (([page] * (MAX_PDF_PAGES + 1), 0), ([page] * 10, 2)):
+            page.extract_text.reset_mock()
+            reader = MagicMock(is_encrypted=False, pages=pages)
+            with patch("techpulse.matching.resume_parser.pypdf.PdfReader", return_value=reader):
+                with self.assertRaises(FileTooLargeError):
+                    extract_text_from_bytes("long.pdf", b"%PDF-1.4")
+            self.assertEqual(page.extract_text.call_count, reads)
+
+    def test_text_length_limit(self):
+        at_limit = b"a" * MAX_RESUME_CHARS
+        self.assertEqual(len(extract_text_from_bytes("ok.txt", at_limit)), MAX_RESUME_CHARS)
+        with self.assertRaises(FileTooLargeError):
+            extract_text_from_bytes("long.txt", at_limit + b"a")
 
     def test_whitespace_and_null_byte_normalization(self):
         raw = b"  Python\x00   Developer \r\n\r\n\r\n\r\n  FastAPI\t\tPostgreSQL  \r  AWS "

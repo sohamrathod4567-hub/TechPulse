@@ -37,8 +37,11 @@ from frontend.components.ui import (
     render_status_badge,
 )
 from frontend.styles.theme import ACCENT_PRIMARY, ACCENT_SECONDARY, SUCCESS
+from frontend.views.job_explorer import open_jobs_for_skill
 
 logger = logging.getLogger("techpulse.frontend.views.skills_intelligence")
+
+TOP_SKILLS_CHART_KEY = "si_top_skills_chart"
 
 
 # ---------------------------------------------------------------------------
@@ -84,6 +87,15 @@ def compute_total_associations(
     if not isinstance(categories, list):
         return None
     return sum(int(item.get("total_job_associations", 0)) for item in categories)
+
+
+def _open_clicked_skill() -> None:
+    """Chart callback: show the jobs behind the clicked skill bar."""
+    event = st.session_state.get(TOP_SKILLS_CHART_KEY) or {}
+    points = (event.get("selection") or {}).get("points") or []
+    details = points[0].get("customdata") if points else None
+    if details:
+        open_jobs_for_skill(str(details[0]))
 
 
 def prepare_skills_table_rows(
@@ -344,7 +356,9 @@ def render_skills_intelligence(client: TechPulseClient) -> None:
             render_chart_card(
                 fig_skills,
                 title="Most Demanded Skills (Top 15)",
-                subtitle="Top 3 skills highlighted; ranked by jobs requiring each skill.",
+                subtitle="Ranked by jobs requiring each skill. Click a bar to see those jobs.",
+                on_click=_open_clicked_skill if skills_list else None,
+                key=TOP_SKILLS_CHART_KEY,
             )
 
     with col_coverage:

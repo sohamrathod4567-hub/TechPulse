@@ -27,6 +27,9 @@ $env:PYTHONPATH='src'; .venv\Scripts\python.exe -m techpulse.etl.run_pipeline
 # Schedule the ETL daily with Windows Task Scheduler (-Time 18:30, or -Remove to stop)
 powershell -ExecutionPolicy Bypass -File scripts\schedule_daily_collect.ps1
 
+# Back up the database and test-restore it into a temporary one (needs CREATEDB)
+$env:PYTHONPATH='src'; .venv\Scripts\python.exe -m techpulse.database.backup --verify
+
 # Re-apply cleaning rules to stored jobs (report only; --apply writes, --remove-non-tech deletes)
 $env:PYTHONPATH='src'; .venv\Scripts\python.exe -m techpulse.etl.repair_jobs
 
@@ -40,7 +43,7 @@ $env:PYTHONPATH='src'; .venv\Scripts\python.exe -m uvicorn techpulse.api.main:ap
 $env:PYTHONPATH='src;.'; .venv\Scripts\streamlit.exe run frontend/app.py --server.port 8501
 ```
 
-Ruff is configured in `pyproject.toml` but is not installed in `.venv` or run in CI. CI (`.github/workflows/ci.yml`) runs a syntax check and the unit tests on Python 3.12.
+CI (`.github/workflows/ci.yml`) runs `ruff check .`, `pip-audit`, a syntax check and the unit tests on Python 3.12. Ruff and pip-audit are pinned in `requirements-dev.txt`. `requirements.txt` lists every installed package, including indirect ones: after changing a dependency, update it from `pip freeze` (without the dev tools).
 
 Configuration comes from `.env` (see `.env.example`). Never print or commit it.
 
@@ -51,6 +54,7 @@ Configuration comes from `.env` (see `.env.example`). Never print or commit it.
 | `src/techpulse/api/main.py` | All FastAPI routes; response models are in `schemas.py` |
 | `src/techpulse/api/dependencies.py` | `get_db` session dependency; tests override it |
 | `src/techpulse/database/models.py` | `Job`, `Skill`, `JobSkill` (SQLAlchemy 2.x) |
+| `src/techpulse/database/backup.py` | Backup, test restore, and restore into a new database |
 | `src/techpulse/etl/skill_extractor.py` | `SKILL_TAXONOMY`: 76 skills in 10 categories, plus `extract_skills()` |
 | `src/techpulse/etl/location_normalizer.py` | Merges spellings of a place; add new ones to `_CITY_ALIASES` |
 | `src/techpulse/etl/run_pipeline.py` | Runs the four ETL stages |
@@ -69,6 +73,7 @@ Configuration comes from `.env` (see `.env.example`). Never print or commit it.
 - **Use theme tokens** (`var(--tp-*)`, `get_theme_tokens()`) instead of hard-coded colours, and check both light and dark themes.
 - **Show errors, not zeros.** Views catch `TechPulseAPIError` per section, so one failed call does not blank the page.
 - **Do not log resume text or database credentials.** Resume content is not stored in the database.
+- **Bound what a resume expands to.** New resume formats need limits on unpacked size and text length, like those in `resume_parser.py`.
 - No emojis in the UI.
 
 ## Common changes
@@ -77,7 +82,7 @@ Configuration comes from `.env` (see `.env.example`). Never print or commit it.
 
 **Add a page:** create `frontend/views/<name>.py`, add it to `NAVIGATION_ITEMS` and the column list in `sidebar.py`, and route it in `app.py`. The nav CSS in `theme.py` and `tests/test_frontend_ui_foundation.py` depend on the nav items.
 
-**Change a table:** there are no migrations. `init_db` only creates missing tables, so an existing database needs a manual `ALTER TABLE`.
+**Change a table:** there are no migrations. `init_db` only creates missing tables, so an existing database needs a manual `ALTER TABLE`. Back up first, and make changes that the old code can still read (add a column, move the data, drop the old one later), because undoing a commit does not undo the data.
 
 ## Gotchas
 
@@ -88,10 +93,11 @@ Configuration comes from `.env` (see `.env.example`). Never print or commit it.
 - Jobs are never deleted, but every list and count hides those not seen for `JOB_VISIBLE_DAYS` (30) before the latest collection. New queries on jobs or skills must add `_recently_seen(db)` from `main.py`; `GET /jobs/{id}` is the only exception. The UI copy also says "30 days".
 - `updated_at` means "last seen by a collection". Code that edits a job for another reason must keep its value, as `repair_jobs` does. Unseen is not proof of closed, so do not call jobs "active" or "live" in the UI.
 - The database keeps only the normalized `location`. Original text is in `data/raw/*.csv` (manual runs) and `data/daily/raw/*.csv` (scheduled runs, kept 30 days).
+- Backups named `techpulse_auto_*` are pruned to the newest 14. Name a backup you want to keep differently.
 - Uploads over 1 MB are spooled to a temporary file by Starlette, so do not claim resumes never touch disk.
 - `maxUploadSize` in `.streamlit/config.toml` must match `MAX_RESUME_BYTES`.
 - View fetchers cache for 5 minutes with `st.cache_data`. "Refresh Data" clears that cache; it does not run the ETL.
 - `theme.py` relies on Streamlit's internal `data-testid` attributes. Check the UI visually after upgrading Streamlit.
 - `.stitch/DESIGN.md` and `docs/dashboard_ui_ux_audit.md` describe earlier versions of the UI. Trust `theme.py`.
 
-See `docs/improvement_report.md` for known problems and priorities.
+See `docs/improvement_report.md` for known problems and priorities, and `docs/runbook.md` for recovery steps.

@@ -6,9 +6,45 @@ on:
   pull_request:
     branches: [main]
 
+# The jobs only read the code, so the token gets no other access.
+permissions:
+  contents: read
+
+# A newer push replaces the run for the same pull request.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install tools
+        run: |
+          pip install --only-binary :all: -r requirements-dev.txt
+
+      - name: Lint
+        run: ruff check .
+
+      # CVE-2026-137940 has no fixed Pillow release yet. It needs PIL.ImageMath, which
+      # TechPulse does not use. Remove the exception once a fix is out.
+      - name: Check dependencies for known vulnerabilities
+        run: pip-audit -r requirements.txt --no-deps --ignore-vuln CVE-2026-137940
+
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     # tests/test_db_loader.py runs against a real database. This one is created
     # empty for each run and thrown away afterwards; the password is not a secret.
@@ -45,10 +81,12 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
+      # Wheels only: building a source package would run its code during installation.
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install --only-binary :all: -r requirements.txt
+          pip check
 
       - name: Check Python syntax (py_compile)
         run: |

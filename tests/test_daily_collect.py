@@ -56,6 +56,35 @@ class TestDailyCollect(unittest.TestCase):
             self.assertEqual(daily_collect.prune_old_files(Path(tmp), keep_days=30), 1)
             self.assertEqual(sorted(f.name for f in raw.iterdir()), ["new.csv", "old.txt"])
 
+    def _run_main(self, collected, backup):
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(daily_collect, "LOG_FILE", Path(tmp) / "run.log"), patch.object(
+                daily_collect, "run_daily", return_value=collected
+            ), patch.object(daily_collect, "prune_old_files", return_value=0), patch(
+                "techpulse.database.backup.create_backup", **backup
+            ) as create, patch.object(daily_collect.logging, "shutdown"):
+                root = daily_collect.logging.getLogger()
+                handlers, level = root.handlers[:], root.level
+                try:
+                    code = daily_collect.main()
+                finally:
+                    root.handlers[:] = handlers
+                    root.setLevel(level)
+                return code, create, (Path(tmp) / "run.log").read_text(encoding="utf-8")
+
+    def test_backs_up_after_success_only(self):
+        code, create, _ = self._run_main(True, {})
+        self.assertEqual(code, 0)
+        create.assert_called_once_with()
+        code, create, _ = self._run_main(False, {})
+        self.assertEqual(code, 1)
+        create.assert_not_called()
+
+    def test_backup_failure_is_logged_and_reported(self):
+        code, _, log = self._run_main(True, {"side_effect": RuntimeError("no pg_dump")})
+        self.assertEqual(code, 1)
+        self.assertIn("DAILY BACKUP FAILED", log)
+
 
 if __name__ == "__main__":
     unittest.main()

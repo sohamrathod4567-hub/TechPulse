@@ -28,7 +28,6 @@ from requests.exceptions import Timeout as ReqTimeout
 from frontend.api.client import (
     APIConnectionError,
     APIResponseError,
-    TechPulseAPIError,
     TechPulseClient,
     get_api_client,
 )
@@ -213,6 +212,7 @@ class TestTechPulseClient(unittest.TestCase):
                     "company": None,
                     "location": None,
                     "remote": None,
+                    "skill": None,
                 },
             )
 

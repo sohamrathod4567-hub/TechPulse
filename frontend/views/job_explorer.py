@@ -29,7 +29,6 @@ from frontend.api.client import (
     TechPulseClient,
 )
 from frontend.components.ui import (
-    render_filter_panel,
     render_page_header,
     render_section_header,
     render_status_badge,
@@ -40,6 +39,11 @@ logger = logging.getLogger("techpulse.frontend.views.job_explorer")
 
 DEFAULT_PAGE_SIZE = 20
 REMOTE_FILTER_OPTIONS = ("All", "Remote", "Non-remote")
+MAX_SKILL_FILTERS = 5
+
+# Title, company, location, remote, skills
+JobFilters = Tuple[Optional[str], Optional[str], Optional[str], Optional[bool], Tuple[str, ...]]
+NO_FILTERS: JobFilters = (None, None, None, None, ())
 
 
 # ---------------------------------------------------------------------------
@@ -56,6 +60,7 @@ def fetch_jobs_data(
     company: Optional[str] = None,
     location: Optional[str] = None,
     remote: Optional[bool] = None,
+    skills: Tuple[str, ...] = (),
 ) -> Dict[str, Any]:
     """Retrieve paginated and filtered job listings with 5-minute caching."""
     return _client.get_jobs(
@@ -65,7 +70,15 @@ def fetch_jobs_data(
         company=company,
         location=location,
         remote=remote,
+        skills=skills,
     )
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def fetch_skill_options(_client: TechPulseClient) -> List[str]:
+    """Retrieve the skills that jobs ask for, most wanted first, with 5-minute caching."""
+    data = _client.get_top_skills(limit=100)
+    return [str(item["skill"]) for item in data.get("skills") or [] if item.get("skill")]
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -78,6 +91,7 @@ def clear_job_explorer_cache() -> None:
     """Invalidate all cached job listing and job detail responses."""
     fetch_jobs_data.clear()
     fetch_job_detail_data.clear()
+    fetch_skill_options.clear()
     logger.info("Job explorer cache cleared by user.")
 
 
@@ -260,10 +274,10 @@ def compute_pagination_state(
 
 
 def apply_filter_change_reset(
-    current_filters: Tuple[Optional[str], Optional[str], Optional[str], Optional[bool]],
-    last_filters: Optional[Tuple[Optional[str], Optional[str], Optional[str], Optional[bool]]],
+    current_filters: JobFilters,
+    last_filters: Optional[JobFilters],
     current_page: int,
-) -> Tuple[int, Tuple[Optional[str], Optional[str], Optional[str], Optional[bool]]]:
+) -> Tuple[int, JobFilters]:
     """Reset page to 1 whenever active filters change."""
     if last_filters is not None and current_filters != last_filters:
         return 1, current_filters
@@ -294,12 +308,49 @@ def _reset_job_filters() -> None:
     st.session_state["je_filter_company"] = ""
     st.session_state["je_filter_location"] = ""
     st.session_state["je_filter_remote"] = "All"
+    st.session_state["je_filter_skills"] = []
     st.session_state["je_current_page"] = 1
-    st.session_state["je_last_filters"] = (None, None, None, None)
+    st.session_state["je_last_filters"] = NO_FILTERS
     st.session_state["je_selected_job_id"] = None
 
 
-def render_search_filters() -> Tuple[Optional[str], Optional[str], Optional[str], Optional[bool]]:
+def open_jobs_for_skill(skill: str) -> None:
+    """
+    Switch to Job Explorer, showing every job that asks for a skill. Call from a callback.
+
+    Other filters are cleared, so the result matches the count that was clicked.
+    """
+    _reset_job_filters()
+    st.session_state["je_filter_skills"] = [skill]
+    st.session_state["active_page"] = "Job Explorer"
+
+
+def _render_skill_filter(client: TechPulseClient) -> Tuple[str, ...]:
+    """Render the skill picker. Returns the chosen skills in a stable order."""
+    chosen = list(st.session_state["je_filter_skills"])
+    try:
+        options = fetch_skill_options(client)
+        placeholder = "e.g. Python, Docker"
+    except TechPulseAPIError as exc:
+        logger.warning("Error fetching skill options: %s", exc)
+        options = []
+        placeholder = "Skills could not be loaded"
+    # A chosen skill must stay in the options, or Streamlit raises an error.
+    options = options + [skill for skill in chosen if skill not in options]
+    selected = st.multiselect(
+        label="Skills (jobs must ask for all)",
+        options=options,
+        placeholder=placeholder,
+        max_selections=MAX_SKILL_FILTERS,
+        disabled=not options,
+        select_all=False,  # Enter would pick every match, and no job asks for all of them
+        wrap=True,
+        key="je_filter_skills",
+    )
+    return tuple(sorted(selected))
+
+
+def render_search_filters(client: TechPulseClient) -> JobFilters:
     """
     Render search inputs, remote selector, Clear Filters, and active filter feedback.
     """
@@ -308,6 +359,7 @@ def render_search_filters() -> Tuple[Optional[str], Optional[str], Optional[str]
         ("je_filter_company", ""),
         ("je_filter_location", ""),
         ("je_filter_remote", "All"),
+        ("je_filter_skills", []),
         ("je_current_page", 1),
         ("je_selected_job_id", None),
     ):
@@ -316,7 +368,7 @@ def render_search_filters() -> Tuple[Optional[str], Optional[str], Optional[str]
 
     with st.container(key="je_filter_box"):
         render_section_header("Search & Filters", margin_bottom="8px")
-        col1, col2, col3, col4, col5 = st.columns([2, 2, 2, 1.5, 1.2])
+        col1, col2, col3, col4 = st.columns([2, 2, 2, 1.5])
 
         with col1:
             st.text_input(
@@ -342,7 +394,11 @@ def render_search_filters() -> Tuple[Optional[str], Optional[str], Optional[str]
                 options=REMOTE_FILTER_OPTIONS,
                 key="je_filter_remote",
             )
-        with col5:
+
+        col_skills, col_clear = st.columns([6, 1.5])
+        with col_skills:
+            skills_val = _render_skill_filter(client)
+        with col_clear:
             st.markdown("<div class='tp-col-spacer' style='height: 28px;'></div>", unsafe_allow_html=True)
             st.button(
                 "Clear Filters",
@@ -374,7 +430,7 @@ def render_search_filters() -> Tuple[Optional[str], Optional[str], Optional[str]
                 unsafe_allow_html=True,
             )
 
-    return (title_val, company_val, location_val, remote_val)
+    return (title_val, company_val, location_val, remote_val, skills_val)
 
 
 def render_job_card(
@@ -719,7 +775,7 @@ def render_job_explorer(client: TechPulseClient) -> None:
     st.html(get_job_detail_scroll_script(), unsafe_allow_javascript=True)
     render_header()
 
-    active_filters = render_search_filters()
+    active_filters = render_search_filters(client)
     prev_filters = st.session_state.get("je_last_filters")
     if prev_filters is not None and active_filters != prev_filters:
         st.session_state["je_selected_job_id"] = None
@@ -734,7 +790,7 @@ def render_job_explorer(client: TechPulseClient) -> None:
 
     selected_job_id = st.session_state.get("je_selected_job_id")
 
-    title_f, company_f, location_f, remote_f = active_filters
+    title_f, company_f, location_f, remote_f, skills_f = active_filters
     offset = max(0, (current_page - 1) * DEFAULT_PAGE_SIZE)
 
     jobs_data: Optional[Dict[str, Any]] = None
@@ -750,6 +806,7 @@ def render_job_explorer(client: TechPulseClient) -> None:
                 company=company_f,
                 location=location_f,
                 remote=remote_f,
+                skills=skills_f,
             )
         except (APIConnectionError, APIResponseError, TechPulseAPIError) as exc:
             jobs_err = str(exc)

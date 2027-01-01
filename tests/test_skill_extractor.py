@@ -9,7 +9,6 @@ and rigorous false-positive prevention across all 9 categories.
 from __future__ import annotations
 
 import unittest
-from typing import List
 
 from techpulse.etl.skill_extractor import (
     SKILL_TAXONOMY,

@@ -44,7 +44,8 @@ The Streamlit UI features a floating oval glass top navigation bar, dual Light /
    - Side-by-side Location Comparison highlighting shared skills, exclusive skills, and grouped demand charts.
 4. **Job Explorer** (`frontend/views/job_explorer.py`)
    - Split-Pane Master–Detail layout for browsing listings alongside full job details.
-   - Server-side search and filtering by Job Title, Company, Location, and Remote Work status (`All`, `Remote`, `Non-remote`).
+   - Server-side search and filtering by Job Title, Company, Location, Remote Work status (`All`, `Remote`, `Non-remote`), and Skills (jobs must ask for all chosen skills).
+   - Clicking a bar in the top skills chart on Skills Intelligence opens the jobs that ask for that skill.
    - Server-side pagination (20 listings per page) with **Previous** / **Next** controls.
    - Job detail inspection panel with full description, tags, job types, and validated original posting link.
 5. **Resume Skills** (`frontend/views/resume_analyzer.py`)
@@ -55,7 +56,7 @@ The Streamlit UI features a floating oval glass top navigation bar, dual Light /
 ## Available API Endpoints
 
 - `GET /health` — Backend service health check verifying PostgreSQL connectivity (`200` healthy / `503` unavailable).
-- `GET /jobs` — Paginated and filtered job listings (`limit`, `offset`, `title`, `company`, `location`, `remote`).
+- `GET /jobs` — Paginated and filtered job listings (`limit`, `offset`, `title`, `company`, `location`, `remote`, and `skill`, which can be repeated).
 - `GET /jobs/{job_id}` — Detailed record for a single job listing.
 - `GET /analytics/overview` — Aggregate job, company, location, and remote counts.
 - `GET /analytics/top-titles` — Most frequent job titles.
@@ -78,7 +79,7 @@ The Streamlit UI features a floating oval glass top navigation bar, dual Light /
    ```
 2. **Install dependencies**:
    ```powershell
-   pip install -r requirements.txt
+   pip install --only-binary :all: -r requirements.txt
    ```
 3. **Configure environment variables**:
    Ensure PostgreSQL is running, then copy `.env.example` to `.env` and fill in your local credentials:
@@ -98,6 +99,8 @@ The Streamlit UI features a floating oval glass top navigation bar, dual Light /
 | `ARBEITNOW_API_URL` | No | `https://www.arbeitnow.com/api/job-board-api` | Arbeitnow API endpoint override |
 | `ARBEITNOW_MAX_PAGES` | No | `50` | Safety limit on API pages per run. Collection stops at the last page, which is usually well before this |
 | `REQUEST_TIMEOUT` | No | `15` | HTTP timeout (seconds) for ETL requests |
+| `BACKUP_COPY_DIR` | No | — | Folder that gets a second copy of each backup |
+| `PG_BIN` | No | — | PostgreSQL `bin` folder, if `pg_dump` is not found automatically |
 | `TECHPULSE_API_URL` | No | `http://127.0.0.1:8000` | FastAPI base URL for the Streamlit client |
 
 ## Database Initialization & ETL Pipeline
@@ -121,7 +124,15 @@ powershell -ExecutionPolicy Bypass -File scripts\schedule_daily_collect.ps1     
 powershell -ExecutionPolicy Bypass -File scripts\schedule_daily_collect.ps1 -Remove      # stop it
 ```
 
-If the computer is off or asleep at that time, the run starts once it is back on. Results are written to `data/logs/daily_collect.log`.
+If the computer is off or asleep at that time, the run starts once it is back on. Results are written to `data/logs/daily_collect.log`. Each successful run also backs up the database to `data/backups/`, keeping the newest 14.
+
+To back up by hand and prove that the backup can be restored:
+```powershell
+$env:PYTHONPATH='src'
+.venv\Scripts\python.exe -m techpulse.database.backup --verify
+```
+
+See [docs/runbook.md](docs/runbook.md) for restoring data, undoing a release, and other recovery steps.
 
 Optional pipeline flags:
 - `--input-raw-csv <path>` — Load from a local raw CSV instead of fetching from the API.
@@ -163,6 +174,14 @@ Run the complete automated test suite using Python's `unittest` runner:
 
 ```powershell
 .venv\Scripts\python.exe -m unittest discover -s tests
+```
+
+Lint the code and check the dependencies for known vulnerabilities, as CI does:
+
+```powershell
+pip install -r requirements-dev.txt
+ruff check .
+pip-audit -r requirements.txt --no-deps
 ```
 
 ## Planned Future Enhancements

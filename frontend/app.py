@@ -37,7 +37,6 @@ from frontend.styles.theme import (
     RADIUS_SM,
     get_entrance_animation_script,
     get_static_css,
-    get_theme_tokens,
     get_theme_vars_css,
     get_toggle_drag_script,
 )

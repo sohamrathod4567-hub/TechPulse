@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import re
+import zipfile
 from pathlib import Path
 from typing import Optional
 
@@ -16,6 +17,10 @@ import docx
 import pypdf
 
 MAX_RESUME_BYTES: int = 5 * 1024 * 1024  # 5 MB
+# A small file can expand into a very large one, so limit what comes out as well.
+MAX_PDF_PAGES: int = 100
+MAX_DOCX_UNPACKED_BYTES: int = 50 * 1024 * 1024  # 50 MB
+MAX_RESUME_CHARS: int = 200_000  # Same limit as pasted text (ResumeTextRequest)
 ALLOWED_EXTENSIONS: set[str] = {".pdf", ".docx", ".txt", ".md"}
 
 _PDF_MAGIC = b"%PDF"
@@ -31,7 +36,7 @@ class UnsupportedFileTypeError(ResumeParseError):
 
 
 class FileTooLargeError(ResumeParseError):
-    """Raised when an uploaded resume exceeds MAX_RESUME_BYTES."""
+    """Raised when a resume exceeds a limit on size, pages, unpacked size, or text length."""
 
 
 class EmptyDocumentError(ResumeParseError):
@@ -74,6 +79,14 @@ def validate_resume_file(filename: str, size: int) -> str:
     return ext
 
 
+def _check_text_length(char_count: int) -> None:
+    """Raise FileTooLargeError if a resume holds more text than MAX_RESUME_CHARS."""
+    if char_count > MAX_RESUME_CHARS:
+        raise FileTooLargeError(
+            f"Resume contains more than {MAX_RESUME_CHARS:,} characters of text."
+        )
+
+
 def _normalize_extracted_text(raw_text: str) -> str:
     """Normalize line endings, null bytes, and excessive whitespace."""
     cleaned = raw_text.replace("\x00", "")
@@ -100,9 +113,18 @@ def _extract_pdf_text(content: bytes) -> str:
                     "Password-protected PDF files are not supported."
                 )
 
-        pages = [(page.extract_text() or "") for page in reader.pages]
+        if len(reader.pages) > MAX_PDF_PAGES:
+            raise FileTooLargeError(f"Resume PDF has more than {MAX_PDF_PAGES} pages.")
+
+        pages: list[str] = []
+        char_count = 0
+        for page in reader.pages:
+            page_text = page.extract_text() or ""
+            char_count += len(page_text)
+            _check_text_length(char_count)
+            pages.append(page_text)
         return "\n".join(pages)
-    except CorruptedDocumentError:
+    except ResumeParseError:
         raise
     except Exception as exc:
         raise CorruptedDocumentError(
@@ -113,6 +135,12 @@ def _extract_pdf_text(content: bytes) -> str:
 def _extract_docx_text(content: bytes) -> str:
     """Extract paragraph and table text from an in-memory DOCX payload."""
     try:
+        # zipfile never reads more than the size declared here, so the sum is a real limit.
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            unpacked_bytes = sum(entry.file_size for entry in archive.infolist())
+        if unpacked_bytes > MAX_DOCX_UNPACKED_BYTES:
+            raise FileTooLargeError("Resume DOCX is too large once unpacked.")
+
         document = docx.Document(io.BytesIO(content))
         parts: list[str] = []
 
@@ -136,6 +164,8 @@ def _extract_docx_text(content: bytes) -> str:
                     parts.append(" | ".join(row_values))
 
         return "\n".join(parts)
+    except ResumeParseError:
+        raise
     except Exception as exc:
         raise CorruptedDocumentError(
             "Unable to read DOCX file. The document may be corrupted or malformed."
@@ -169,7 +199,7 @@ def extract_text_from_bytes(filename: str, content: bytes) -> str:
 
     Raises:
         UnsupportedFileTypeError: If the extension is unsupported.
-        FileTooLargeError: If content exceeds MAX_RESUME_BYTES.
+        FileTooLargeError: If the file or its extracted text exceeds a size limit.
         EmptyDocumentError: If content or extracted text is empty.
         CorruptedDocumentError: If magic bytes fail or document parsing fails.
     """
@@ -199,4 +229,5 @@ def extract_text_from_bytes(filename: str, content: bytes) -> str:
             )
         raise EmptyDocumentError("No readable text content found in the uploaded file.")
 
+    _check_text_length(len(normalized))
     return normalized

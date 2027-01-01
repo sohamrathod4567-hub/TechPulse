@@ -646,6 +646,7 @@ class TestFrontendUIFoundation(unittest.TestCase):
     def test_audit_bug_regressions(self):
         """Verify regressions for theme cleanup, rapid nav cancel, donut contrast, disconnected state, afterplot, and initial reveal."""
         import inspect
+
         from frontend.app import render_disconnected_state
 
         drag_script = get_toggle_drag_script()

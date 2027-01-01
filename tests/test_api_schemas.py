@@ -14,6 +14,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from pydantic import ValidationError
+
 from techpulse.api.schemas import (
     AnalyticsOverviewResponse,
     CompanyCount,

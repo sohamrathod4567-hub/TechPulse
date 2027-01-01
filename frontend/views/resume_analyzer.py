@@ -44,7 +44,6 @@ from frontend.styles.theme import (
     PLOT_BG_COLOR,
     get_theme_tokens,
 )
-
 from frontend.views.job_explorer import (
     REMOTE_FILTER_OPTIONS,
     format_posting_date,

@@ -243,7 +243,7 @@ class TestApiSkillAnalytics(unittest.TestCase):
         """Verify skills present in taxonomy/database but with zero job associations are excluded."""
         job = self._create_job(slug="job-active")
         active_skill = self._create_skill("PostgreSQL", "Databases")
-        unused_skill = self._create_skill("Redis", "Databases")
+        self._create_skill("Redis", "Databases")
 
         self._create_association(job.id, active_skill.id)
         # unused_skill has NO associations

@@ -12,7 +12,7 @@ import sys
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
 from unittest.mock import patch
 
 # Ensure src is in sys.path
@@ -30,7 +30,7 @@ from techpulse.etl.skill_backfill import (
     SkillBackfill,
     backfill_skills,
 )
-from techpulse.etl.skill_extractor import SKILL_TAXONOMY, get_taxonomy
+from techpulse.etl.skill_extractor import get_taxonomy
 
 
 class TestSkillBackfill(unittest.TestCase):
@@ -358,7 +358,7 @@ class TestSkillBackfill(unittest.TestCase):
 
     def test_unmatched_skills_reported(self) -> None:
         """Verify unmatched skill names returned by extractor are reported in metrics."""
-        job = self._create_job("Developer", "Python and MysterySkill")
+        self._create_job("Developer", "Python and MysterySkill")
 
         backfill = SkillBackfill(engine=self.engine)
 

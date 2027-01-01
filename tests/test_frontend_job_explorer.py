@@ -36,7 +36,9 @@ from frontend.api.client import (
     TechPulseClient,
 )
 from frontend.views.job_explorer import (
+    NO_FILTERS,
     _go_to_page,
+    _render_skill_filter,
     _reset_job_filters,
     _select_job,
     apply_filter_change_reset,
@@ -52,6 +54,7 @@ from frontend.views.job_explorer import (
     is_valid_http_url,
     map_remote_filter,
     normalize_filter_text,
+    open_jobs_for_skill,
     render_job_details_panel,
     render_job_explorer,
     render_job_preview_pane,
@@ -82,6 +85,7 @@ class TestFrontendJobExplorer(unittest.TestCase):
                     company="TechCorp",
                     location="Paris",
                     remote=True,
+                    skills=("Python", "SQL"),
                 )
                 mock_get.assert_called_once_with(
                     "/jobs",
@@ -92,6 +96,7 @@ class TestFrontendJobExplorer(unittest.TestCase):
                         "company": "TechCorp",
                         "location": "Paris",
                         "remote": True,
+                        "skill": ["Python", "SQL"],
                     },
                 )
         finally:
@@ -108,6 +113,7 @@ class TestFrontendJobExplorer(unittest.TestCase):
             company="Acme",
             location="Berlin",
             remote=False,
+            skills=("Go",),
         )
         self.assertEqual(result["total"], 2)
         self.mock_client.get_jobs.assert_called_once_with(
@@ -117,6 +123,7 @@ class TestFrontendJobExplorer(unittest.TestCase):
             company="Acme",
             location="Berlin",
             remote=False,
+            skills=("Go",),
         )
 
     def test_filter_normalization_and_remote_mapping(self):
@@ -275,8 +282,9 @@ class TestFrontendJobExplorer(unittest.TestCase):
             "je_filter_company": "Acme",
             "je_filter_location": "Paris",
             "je_filter_remote": "Remote",
+            "je_filter_skills": ["SQL"],
             "je_current_page": 5,
-            "je_last_filters": ("Python", "Acme", "Paris", True),
+            "je_last_filters": ("Python", "Acme", "Paris", True, ("SQL",)),
             "je_selected_job_id": 42,
         }
         with patch("frontend.views.job_explorer.st.session_state", fake_state):
@@ -285,15 +293,16 @@ class TestFrontendJobExplorer(unittest.TestCase):
         self.assertEqual(fake_state["je_filter_company"], "")
         self.assertEqual(fake_state["je_filter_location"], "")
         self.assertEqual(fake_state["je_filter_remote"], "All")
+        self.assertEqual(fake_state["je_filter_skills"], [])
         self.assertEqual(fake_state["je_current_page"], 1)
-        self.assertEqual(fake_state["je_last_filters"], (None, None, None, None))
+        self.assertEqual(fake_state["je_last_filters"], NO_FILTERS)
         self.assertIsNone(fake_state["je_selected_job_id"])
 
     @patch("frontend.views.job_explorer.render_pagination_controls")
     @patch("frontend.views.job_explorer.render_job_card")
     @patch("frontend.views.job_explorer.st.markdown")
     @patch("frontend.views.job_explorer.render_job_details_panel")
-    @patch("frontend.views.job_explorer.render_search_filters", return_value=("Python", None, None, None))
+    @patch("frontend.views.job_explorer.render_search_filters", return_value=("Python", None, None, None, ()))
     @patch("frontend.views.job_explorer.render_header")
     def test_render_job_explorer_exits_detail_view_when_filters_change(
         self,
@@ -306,7 +315,7 @@ class TestFrontendJobExplorer(unittest.TestCase):
     ):
         """Verify changing filters while viewing job details exits detail view and fetches jobs."""
         fake_state = {
-            "je_last_filters": (None, None, None, None),
+            "je_last_filters": NO_FILTERS,
             "je_current_page": 1,
             "je_selected_job_id": 99,
         }
@@ -323,7 +332,7 @@ class TestFrontendJobExplorer(unittest.TestCase):
         mock_job_card.assert_called_once()
 
     @patch("frontend.views.job_explorer.st.rerun")
-    @patch("frontend.views.job_explorer.render_search_filters", return_value=(None, None, None, None))
+    @patch("frontend.views.job_explorer.render_search_filters", return_value=NO_FILTERS)
     @patch("frontend.views.job_explorer.render_header")
     def test_render_job_explorer_clamps_out_of_bounds_page_and_reruns(
         self,
@@ -333,7 +342,7 @@ class TestFrontendJobExplorer(unittest.TestCase):
     ):
         """Verify out-of-bounds page clamps to last valid page and triggers rerun."""
         fake_state = {
-            "je_last_filters": (None, None, None, None),
+            "je_last_filters": NO_FILTERS,
             "je_current_page": 5,
             "je_selected_job_id": None,
         }
@@ -352,7 +361,7 @@ class TestFrontendJobExplorer(unittest.TestCase):
     @patch("frontend.views.job_explorer.render_job_preview_pane")
     @patch("frontend.views.job_explorer.render_job_card")
     @patch("frontend.views.job_explorer.st.button")
-    @patch("frontend.views.job_explorer.render_search_filters", return_value=(None, None, None, None))
+    @patch("frontend.views.job_explorer.render_search_filters", return_value=NO_FILTERS)
     @patch("frontend.views.job_explorer.render_header")
     def test_back_button_only_for_a_job_the_user_opened(
         self, mock_header, mock_filters, mock_button, mock_card, mock_pane, mock_pagination
@@ -366,7 +375,7 @@ class TestFrontendJobExplorer(unittest.TestCase):
             mock_button.reset_mock()
             mock_card.reset_mock()
             fake_state = {
-                "je_last_filters": (None, None, None, None),
+                "je_last_filters": NO_FILTERS,
                 "je_current_page": 1,
                 "je_selected_job_id": selected,
             }
@@ -374,6 +383,25 @@ class TestFrontendJobExplorer(unittest.TestCase):
                 render_job_explorer(self.mock_client)
             self.assertEqual([c.kwargs["is_selected"] for c in mock_card.call_args_list], expected)
             self.assertEqual(mock_button.called, selected is not None)
+
+    def test_open_jobs_for_skill_clears_other_filters(self):
+        """Opening a skill's jobs must show all of them, so old filters are dropped."""
+        fake_state = {"je_filter_title": "Lead", "active_page": "Skills Intelligence"}
+        with patch("frontend.views.job_explorer.st.session_state", fake_state):
+            open_jobs_for_skill("Python")
+        self.assertEqual(fake_state["je_filter_skills"], ["Python"])
+        self.assertEqual(fake_state["je_filter_title"], "")
+        self.assertEqual(fake_state["active_page"], "Job Explorer")
+
+    def test_skill_filter_keeps_chosen_skills_when_options_fail(self):
+        """A failed options request must not drop or crash on the skills already chosen."""
+        self.mock_client.get_top_skills.side_effect = APIConnectionError("down")
+        with (
+            patch("frontend.views.job_explorer.st.session_state", {"je_filter_skills": ["SQL"]}),
+            patch("frontend.views.job_explorer.st.multiselect", return_value=["SQL"]) as picker,
+        ):
+            self.assertEqual(_render_skill_filter(self.mock_client), ("SQL",))
+        self.assertEqual(picker.call_args.kwargs["options"], ["SQL"])
 
     def test_split_job_type_chips_truncates_and_deduplicates(self):
         """Verify split_job_type_chips splits comma items, deduplicates case-insensitively, and truncates."""

@@ -22,8 +22,6 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from frontend.api.client import (
-    APIConnectionError,
-    APIResponseError,
     TechPulseClient,
 )
 from frontend.views.market_overview import (

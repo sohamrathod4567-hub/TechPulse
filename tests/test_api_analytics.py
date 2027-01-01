@@ -1268,6 +1268,7 @@ class TestAnalyticsEndpoint(unittest.TestCase):
     def test_sqlalchemy_error_returns_503(self):
         """Verify SQLAlchemyError is handled cleanly and returns HTTP 503."""
         from unittest.mock import MagicMock
+
         from sqlalchemy.exc import OperationalError
 
         failing_session = MagicMock()

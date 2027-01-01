@@ -12,4 +12,9 @@ exclude = [".venv", "data", ".stitch"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
-ignore = ["E501"]
+# E402: modules and tests put src/ on sys.path before importing from it.
+ignore = ["E501", "E402"]
+
+[tool.ruff.lint.per-file-ignores]
+# Imported so that SQLAlchemy registers every table.
+"src/techpulse/database/init_db.py" = ["F401"]

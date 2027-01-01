@@ -285,15 +285,24 @@ def render_chart_card(
     title: str,
     subtitle: Optional[str] = None,
     config: Optional[Dict[str, Any]] = None,
+    on_click: Optional[Callable[[], None]] = None,
+    key: Optional[str] = None,
 ) -> None:
     """
     Render a Plotly figure as a borderless editorial section with top hairline rule.
+
+    With on_click, bars can be clicked; the callback reads the point from
+    st.session_state[key].
     """
+    clickable: Dict[str, Any] = (
+        {"on_select": on_click, "selection_mode": "points", "key": key} if on_click else {}
+    )
     render_section_header(title, subtitle=subtitle, margin_bottom="6px", with_rule=True)
     st.plotly_chart(
         fig,
         use_container_width=True,
         config=config or {"displayModeBar": False, "scrollZoom": False, "doubleClick": False},
+        **clickable,
     )
 
 
