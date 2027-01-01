@@ -291,8 +291,8 @@ def render_chart_card(
     """
     Render a Plotly figure as a borderless editorial section with top hairline rule.
 
-    With on_click, bars can be clicked; the callback reads the point from
-    st.session_state[key].
+    With on_click, bars can be clicked; the callback gets the bar with
+    get_clicked_bar(key). The figure also needs clickmode="event+select".
     """
     clickable: Dict[str, Any] = (
         {"on_select": on_click, "selection_mode": "points", "key": key} if on_click else {}
@@ -304,6 +304,17 @@ def render_chart_card(
         config=config or {"displayModeBar": False, "scrollZoom": False, "doubleClick": False},
         **clickable,
     )
+
+
+def get_clicked_bar(key: str) -> Optional[str]:
+    """Return the full name behind the clicked bar of a chart, or None if nothing is selected."""
+    event = st.session_state.get(key) or {}
+    points = (event.get("selection") or {}).get("points") or []
+    details = points[0].get("customdata") if points else None
+    # Some charts attach only the name; others attach a list that starts with it.
+    if isinstance(details, (list, tuple)):
+        details = details[0] if details else None
+    return str(details) if details else None
 
 
 def render_info_card(

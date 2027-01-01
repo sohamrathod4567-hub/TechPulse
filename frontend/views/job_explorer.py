@@ -314,14 +314,25 @@ def _reset_job_filters() -> None:
     st.session_state["je_selected_job_id"] = None
 
 
-def open_jobs_for_skill(skill: str) -> None:
+def open_jobs(
+    *,
+    title: str = "",
+    company: str = "",
+    location: str = "",
+    skill: str = "",
+) -> None:
     """
-    Switch to Job Explorer, showing every job that asks for a skill. Call from a callback.
+    Switch to Job Explorer with only these filters set. Call from a callback.
 
-    Other filters are cleared, so the result matches the count that was clicked.
+    All other filters are cleared, so the result fits the chart bar that was clicked. It can
+    hold more jobs than the bar: text filters match part of a name, so "London" also finds
+    "London, Paris".
     """
     _reset_job_filters()
-    st.session_state["je_filter_skills"] = [skill]
+    st.session_state["je_filter_title"] = title
+    st.session_state["je_filter_company"] = company
+    st.session_state["je_filter_location"] = location
+    st.session_state["je_filter_skills"] = [skill] if skill else []
     st.session_state["active_page"] = "Job Explorer"
 
 

@@ -15,6 +15,7 @@ Preserves all API calls, caching, calculations, and error isolation.
 from __future__ import annotations
 
 import logging
+from functools import partial
 from typing import Any, Dict, List, Optional
 
 import streamlit as st
@@ -31,6 +32,7 @@ from frontend.components.charts import (
     create_top_locations_chart,
 )
 from frontend.components.ui import (
+    get_clicked_bar,
     render_chart_card,
     render_data_table,
     render_filter_panel,
@@ -39,8 +41,13 @@ from frontend.components.ui import (
     render_section_header,
 )
 from frontend.styles.theme import ACCENT_PRIMARY, ACCENT_SECONDARY, SUCCESS
+from frontend.views.job_explorer import open_jobs
 
 logger = logging.getLogger("techpulse.frontend.views.location_intelligence")
+
+# theme.py shows a pointer cursor on charts whose key contains "_link_chart".
+LOCATIONS_CHART_KEY = "li_locations_link_chart"
+LOCATION_SKILLS_CHART_KEY = "li_location_skills_link_chart"
 
 
 # ---------------------------------------------------------------------------
@@ -312,6 +319,20 @@ def render_location_kpis(
             )
 
 
+def _open_clicked_location() -> None:
+    """Chart callback: show the jobs in the clicked location."""
+    location = get_clicked_bar(LOCATIONS_CHART_KEY)
+    if location:
+        open_jobs(location=location)
+
+
+def _open_clicked_location_skill(location: str) -> None:
+    """Chart callback: show the jobs in a location that ask for the clicked skill."""
+    skill = get_clicked_bar(LOCATION_SKILLS_CHART_KEY)
+    if skill:
+        open_jobs(location=location, skill=skill)
+
+
 def render_location_explorer_section(
     client: TechPulseClient,
     location_options: List[str],
@@ -398,7 +419,9 @@ def render_location_explorer_section(
         render_chart_card(
             fig_loc_skills,
             title=f"Top 10 Skills in {selected_location}",
-            subtitle="Ranked by number of jobs requiring each skill. Hover for category details.",
+            subtitle="Ranked by jobs requiring each skill. Click a bar to see those jobs.",
+            on_click=partial(_open_clicked_location_skill, selected_location),
+            key=LOCATION_SKILLS_CHART_KEY,
         )
 
     with col_table:
@@ -655,7 +678,9 @@ def render_location_intelligence(client: TechPulseClient) -> None:
             render_chart_card(
                 fig_locations,
                 title="Top 10 Hiring Locations",
-                subtitle="Cities and regions with the highest volume of job postings.",
+                subtitle="Cities and regions with the most job postings. Click a bar to see those jobs.",
+                on_click=_open_clicked_location if locations_list else None,
+                key=LOCATIONS_CHART_KEY,
             )
 
         st.markdown("<div style='height: 22px;'></div>", unsafe_allow_html=True)
